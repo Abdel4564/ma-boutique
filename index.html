@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#0f766e">
+<title>Ma Boutique</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--pri:#0f766e;--pri2:#14b8a6;--bg:#f1f5f4;--card:#fff;--txt:#1f2937;--mut:#6b7280;--red:#dc2626;--org:#ea580c;--grn:#16a34a;--bd:#e5e7eb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);font-size:16px;padding-bottom:140px}
+header{background:var(--pri);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0}
+header small{opacity:.85}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid var(--bd);z-index:6}
+nav button{flex:1;border:0;background:none;padding:8px 2px;font-size:12px;color:var(--mut)}
+nav button b{display:block;font-size:22px}
+nav button.on{color:var(--pri);font-weight:700}
+main{padding:12px;max-width:900px;margin:auto}
+input,select{font-size:16px;padding:10px;border:1px solid var(--bd);border-radius:10px;width:100%;background:#fff}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;background:var(--pri);color:#fff;cursor:pointer}
+.btn.sec{background:#e2e8f0;color:var(--txt)}.btn.red{background:var(--red)}.btn.org{background:var(--org)}
+.btn.full{width:100%}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+.chip{border:1px solid var(--bd);background:#fff;border-radius:20px;padding:8px 14px;white-space:nowrap;font-size:14px}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}
+.tile{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;border:2px solid transparent;cursor:pointer;min-height:100px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 1px 2px #0001}
+.tile:active{border-color:var(--pri2)}
+.tile .ico{font-size:30px}.tile .nm{font-size:13px;font-weight:600;margin-top:4px;line-height:1.2}
+.tile .pr{font-size:11px;color:var(--mut)}.tile.low{border-color:#fdba74}.tile.out{opacity:.45}
+.card{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px #0001}
+.list .it{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd);gap:8px}
+.list .it:last-child{border:0}
+.mut{color:var(--mut);font-size:13px}.big{font-size:26px;font-weight:800}
+.red{color:var(--red)}.grn{color:var(--grn)}.org{color:var(--org)}
+.cart{position:fixed;bottom:58px;left:0;right:0;background:#111827;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:6}
+.cart .t{flex:1}.cart .t b{font-size:20px}
+.modal{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:#fff;width:100%;max-width:600px;border-radius:18px 18px 0 0;padding:16px;max-height:92vh;overflow:auto}
+.sheet h2{margin:0 0 10px;font-size:20px}
+.fmts{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:10px 0}
+.fmt{background:#ecfdf5;border:2px solid #a7f3d0;border-radius:14px;padding:14px 6px;text-align:center;font-weight:700;font-size:18px;cursor:pointer}
+.fmt small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.qty{display:flex;align-items:center;gap:10px;justify-content:center;margin:8px 0}
+.qty button{width:46px;height:46px;border-radius:50%;border:0;font-size:24px;background:#e2e8f0}
+.qty span{font-size:24px;font-weight:700;min-width:40px;text-align:center}
+.pay{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.pay button{padding:14px;border-radius:12px;border:2px solid var(--bd);background:#fff;font-size:15px;font-weight:600}
+.pay button.on{border-color:var(--pri);background:#ecfdf5}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.quick button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:#fff;font-weight:600}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:20px;z-index:20}
+.frow{display:grid;grid-template-columns:2fr 1.2fr 1.2fr auto;gap:6px;margin-bottom:6px}
+.x{border:0;background:#fee2e2;color:var(--red);border-radius:8px;padding:0 10px;font-size:18px}
+</style>
+</head>
+<body>
+<header><div><h1 id="shopName">🏪 Ma Boutique</h1><small id="today"></small></div><div style="text-align:right"><small>Caisse du jour</small><div id="hdrTotal" style="font-weight:800;font-size:18px">0 F</div></div></header>
+<main id="app"></main>
+<div id="cartBar"></div>
+<nav id="nav"></nav>
+<div id="modalRoot"></div>
+
+<script>
+// ===================== DONNÉES =====================
+const KEY='maboutique_v1';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const CATS=['Alimentation','Boissons','Hygiène & Beauté','Pharmacie','Papeterie','Électrique','Divers'];
+const UNITES={piece:'pièce',g:'g',ml:'ml'};
+
+function demo(){
+  const P=(nom,cat,ico,unite,stock,cout,seuil,formats)=>({id:uid(),nom,cat,ico,unite,stock,cout,seuil,formats:formats.map(([label,prix,qte])=>({id:uid(),label,prix,qte}))});
+  const D=j=>{const d=new Date();d.setDate(d.getDate()+j);return d.toISOString().slice(0,10)};
+  const EXP={'Lait Nido 400g':D(20),'Paracétamol':D(5),'Jus Fresh':D(45),'Biscuit Parle-G':D(12),'Petits pois Rocky':D(200)};
+  return {
+    boutique:'Ma Boutique',reglages:{joursExp:30},
+    produits:[
+      P('Sucre','Alimentation','🍚','g',25000,0.65,3000,[['Sachet 25F',25,30],['Sachet 50F',50,65],['Sachet 100F',100,135],['1 kg',800,1000]]),
+      P('Cube Maggi','Alimentation','🧂','piece',300,12,50,[['2 à 25F',25,2],['1 cube',15,1],['Paquet (100)',1300,100]]),
+      P('Spaghetti 500g','Alimentation','🍝','piece',40,300,10,[['1 paquet',400,1]]),
+      P('Lait Nido 400g','Alimentation','🥛','piece',12,2200,3,[['1 boîte',2600,1]]),
+      P('Lait en poudre (détail)','Alimentation','🥛','g',2500,6,500,[['Sachet 50F',50,7],['Sachet 100F',100,15]]),
+      P('Petits pois Rocky','Alimentation','🥫','piece',20,350,5,[['1 boîte',450,1]]),
+      P('Biscuit Parle-G','Alimentation','🍪','piece',120,40,20,[['1 paquet',50,1],['Carton (48)',2200,48]]),
+      P('Bonbons','Alimentation','🍬','piece',500,8,50,[['2 à 25F',25,2],['5 à 50F',50,5]]),
+      P('Huile (détail)','Alimentation','🫒','ml',5000,1.4,1000,[['Sachet 100F',100,60],['Sachet 200F',200,125],['1 litre',1500,1000]]),
+      P('Jus Fresh','Boissons','🧃','piece',60,70,12,[['1 sachet',100,1]]),
+      P('Canette boisson','Boissons','🥤','piece',24,350,6,[['1 canette',500,1]]),
+      P('Savon','Hygiène & Beauté','🧼','piece',48,150,10,[['1 morceau',200,1]]),
+      P('Vaseline','Hygiène & Beauté','🫙','piece',30,350,6,[['Petit pot',500,1]]),
+      P('Cigarette','Divers','🚬','piece',400,40,40,[['1 tige',50,1],['Paquet (20)',1000,20]]),
+      P('Paracétamol','Pharmacie','💊','piece',200,10,30,[['1 comprimé',25,1],['Plaquette (10)',200,10]]),
+      P('Mevigrip','Pharmacie','💊','piece',60,80,10,[['1 sachet',100,1]]),
+      P('Cahier 100 pages','Papeterie','📒','piece',80,150,15,[['1 cahier',250,1]]),
+      P('Stylo BIC','Papeterie','🖊️','piece',100,60,20,[['1 stylo',100,1]]),
+      P('Ampoule LED','Électrique','💡','piece',25,500,5,[['1 ampoule',1000,1]]),
+      P('Lampe torche','Électrique','🔦','piece',10,1200,3,[['1 lampe',2000,1]]),
+      P('Sandales','Divers','🩴','piece',40,700,8,[['1 paire',1000,1]]),
+    ].map(p=>({...p,exp:EXP[p.nom]||''})),
+    clients:[{id:uid(),nom:'Maman Awa',tel:''},{id:uid(),nom:'Papa Jean',tel:''}],
+    ventes:[],paiements:[],achats:[]
+  };
+}
+let S;
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!S)S=demo();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ Sauvegarde impossible')}}
+load();
+
+// ===================== OUTILS =====================
+const F=n=>Math.round(n).toLocaleString('fr-FR').replace(/ /g,' ')+' F';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const prod=id=>S.produits.find(p=>p.id===id);
+const cli=id=>S.clients.find(c=>c.id===id);
+const isToday=d=>new Date(d).toDateString()===new Date().toDateString();
+function fq(p,q){
+  if(p.unite==='g')return q>=1000?(q/1000).toLocaleString('fr-FR',{maximumFractionDigits:2})+' kg':Math.round(q)+' g';
+  if(p.unite==='ml')return q>=1000?(q/1000).toLocaleString('fr-FR',{maximumFractionDigits:2})+' L':Math.round(q)+' ml';
+  return (Math.round(q*100)/100)+' pcs';
+}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1800)}
+function dette(cid){
+  return S.ventes.filter(v=>v.paiement==='credit'&&v.clientId===cid&&!v.annule).reduce((a,v)=>a+v.total,0)
+        -S.paiements.filter(p=>p.clientId===cid).reduce((a,p)=>a+p.montant,0);
+}
+const PAY={cash:'💵 Espèces',momo:'📱 MTN MoMo',om:'🟠 Orange Money',credit:'📒 Crédit'};
+
+// ===================== NAVIGATION =====================
+let tab='vendre',cat='Tout',search='',cart=[];
+const TABS=[['vendre','🛒','Vendre'],['stock','📦','Stock'],['clients','📒','Crédits'],['rapport','📊','Caisse'],['plus','⚙️','Plus']];
+function render(){
+  $('#shopName').textContent='🏪 '+S.boutique;
+  $('#today').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  $('#hdrTotal').textContent=F(S.ventes.filter(v=>isToday(v.date)&&!v.annule&&v.paiement!=='credit').reduce((a,v)=>a+v.total,0)+S.paiements.filter(p=>isToday(p.date)).reduce((a,p)=>a+p.montant,0));
+  $('#nav').innerHTML=TABS.map(([k,i,l])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')"><b>${i}</b>${l}</button>`).join('');
+  ({vendre:vVendre,stock:vStock,clients:vClients,rapport:vRapport,plus:vPlus})[tab]();
+  renderCart();
+}
+function go(t){tab=t;render();scrollTo(0,0)}
+
+// ===================== VENDRE =====================
+function vVendre(){
+  const ps=S.produits.filter(p=>(cat==='Tout'||p.cat===cat)&&p.nom.toLowerCase().includes(search.toLowerCase()));
+  $('#app').innerHTML=`
+   <input id="srch" placeholder="🔍 Chercher un produit..." value="${esc(search)}" oninput="search=this.value;vVendreGrid()">
+   <div class="chips">${['Tout',...CATS].map(c=>`<button class="chip ${c===cat?'on':''}" onclick="cat='${c}';render()">${c}</button>`).join('')}</div>
+   <div class="grid" id="pgrid"></div>`;
+  vVendreGrid();
+}
+function vVendreGrid(){
+  const ps=S.produits.filter(p=>(cat==='Tout'||p.cat===cat)&&p.nom.toLowerCase().includes(search.toLowerCase()));
+  $('#pgrid').innerHTML=`<div class="tile" onclick="mDivers()" style="background:#fef3c7"><div class="ico">✏️</div><div class="nm">Divers</div><div class="pr">taper un montant</div></div>`+
+   ps.map(p=>`<div class="tile ${p.stock<=0?'out':p.stock<=p.seuil?'low':''}" onclick="mProduit('${p.id}')">
+     <div class="ico">${p.ico||'📦'}</div><div class="nm">${esc(p.nom)}</div>
+     <div class="pr">${p.formats.map(f=>f.prix).sort((a,b)=>a-b).slice(0,3).join(' · ')} F</div></div>`).join('');
+}
+function modal(html){$('#modalRoot').innerHTML=`<div class="modal" onclick="if(event.target===this)closeM()"><div class="sheet">${html}</div></div>`}
+function closeM(){$('#modalRoot').innerHTML=''}
+
+let mq=1;
+function mProduit(id){
+  const p=prod(id);mq=1;
+  modal(`<h2>${p.ico||''} ${esc(p.nom)}</h2>
+   <div class="mut">Stock : <b class="${p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b></div>
+   <div class="qty"><button onclick="mq=Math.max(1,mq-1);$('#mq').textContent=mq">−</button><span id="mq">1</span><button onclick="mq++;$('#mq').textContent=mq">+</button></div>
+   <div class="fmts">${p.formats.map(f=>`<div class="fmt" onclick="addCart('${p.id}','${f.id}')">${F(f.prix)}<small>${esc(f.label)}</small></div>`).join('')}</div>
+   <label>💰 Vendre au montant (« donne-moi pour 150 »)</label>
+   <div class="row"><input id="mt" type="number" inputmode="numeric" placeholder="Montant en F"><button class="btn" style="flex:0" onclick="addMontant('${p.id}')">OK</button></div>
+   <button class="btn sec full" style="margin-top:12px" onclick="closeM()">Fermer</button>`);
+}
+function addCart(pid,fid){
+  const p=prod(pid),f=p.formats.find(x=>x.id===fid);
+  const ex=cart.find(l=>l.pid===pid&&l.fid===fid);
+  if(ex)ex.n+=mq;else cart.push({pid,fid,nom:p.nom,label:f.label,prix:f.prix,qte:f.qte,n:mq});
+  closeM();toast(`+ ${mq} × ${p.nom} ${f.label}`);renderCart();
+}
+function addMontant(pid){
+  const p=prod(pid),m=+$('#mt').value;if(!m||m<=0)return;
+  // prix au détail de référence = format le plus petit
+  const ref=[...p.formats].sort((a,b)=>a.qte-b.qte)[0];
+  const qte=m*ref.qte/ref.prix;
+  cart.push({pid,fid:null,nom:p.nom,label:`pour ${F(m)}`,prix:m,qte,n:1});
+  closeM();toast(`+ ${p.nom} pour ${F(m)}`);renderCart();
+}
+function mDivers(){
+  modal(`<h2>✏️ Vente divers</h2><div class="mut">Quand on n'a pas le temps : seul le montant compte.</div>
+   <label>Montant</label><input id="dm" type="number" inputmode="numeric" autofocus>
+   <label>Note (facultatif)</label><input id="dn" placeholder="ex: piles">
+   <button class="btn full" style="margin-top:12px" onclick="const m=+$('#dm').value;if(m>0){cart.push({pid:null,fid:null,nom:$('#dn').value||'Divers',label:'',prix:m,qte:0,n:1});closeM();renderCart()}">Ajouter</button>`);
+  setTimeout(()=>$('#dm')?.focus(),50);
+}
+const cartTotal=()=>cart.reduce((a,l)=>a+l.prix*l.n,0);
+function renderCart(){
+  if(tab!=='vendre'||!cart.length){$('#cartBar').innerHTML='';return}
+  $('#cartBar').innerHTML=`<div class="cart"><div class="t" onclick="mPanier()"><span class="mut" style="color:#9ca3af">${cart.reduce((a,l)=>a+l.n,0)} article(s) — voir</span><br><b>${F(cartTotal())}</b></div>
+   <button class="btn" onclick="mEncaisser()">Encaisser ✓</button></div>`;
+}
+function mPanier(){
+  modal(`<h2>🧺 Panier</h2><div class="list">${cart.map((l,i)=>`<div class="it"><div><b>${l.n} × ${esc(l.nom)}</b><div class="mut">${esc(l.label)}</div></div><div class="row" style="flex:0;white-space:nowrap"><b>${F(l.prix*l.n)}</b><button class="x" onclick="cart.splice(${i},1);cart.length?mPanier():closeM();renderCart()">×</button></div></div>`).join('')}</div>
+   <div class="row" style="margin-top:12px"><button class="btn red" onclick="cart=[];closeM();renderCart()">Vider</button><button class="btn" onclick="mEncaisser()">Encaisser</button></div>`);
+}
+let payMode='cash',payCli='';
+function mEncaisser(){
+  const t=cartTotal();payMode='cash';payCli='';
+  const q=[...new Set([t,Math.ceil(t/500)*500,Math.ceil(t/1000)*1000,Math.ceil(t/5000)*5000,10000])].filter(x=>x>=t).slice(0,4);
+  modal(`<h2>Encaisser</h2><div class="big">${F(t)}</div>
+   <div class="pay">${Object.entries(PAY).map(([k,l])=>`<button id="pm_${k}" class="${k==='cash'?'on':''}" onclick="setPay('${k}')">${l}</button>`).join('')}</div>
+   <div id="cashBox"><label>Le client donne :</label><div class="quick">${q.map(x=>`<button onclick="$('#recu').value=${x};rendu()">${F(x)}</button>`).join('')}</div>
+     <input id="recu" type="number" inputmode="numeric" placeholder="Montant reçu" oninput="rendu()"><div id="rendu" class="big grn" style="margin-top:8px"></div></div>
+   <div id="cliBox" style="display:none"><label>Client</label><select id="cliSel"><option value="">— Choisir —</option>${S.clients.map(c=>`<option value="${c.id}">${esc(c.nom)} (doit ${F(dette(c.id))})</option>`).join('')}<option value="__new">+ Nouveau client</option></select>
+     <input id="cliNew" placeholder="Nom du nouveau client" style="display:none;margin-top:6px"></div>
+   <button class="btn full" style="margin-top:14px;padding:16px" onclick="valider()">✓ Valider la vente</button>`);
+  $('#cliSel').onchange=e=>{$('#cliNew').style.display=e.target.value==='__new'?'block':'none'};
+}
+function setPay(k){payMode=k;Object.keys(PAY).forEach(x=>$('#pm_'+x).classList.toggle('on',x===k));$('#cashBox').style.display=k==='cash'?'block':'none';$('#cliBox').style.display=k==='credit'?'block':'none'}
+function rendu(){const r=+$('#recu').value-cartTotal();$('#rendu').innerHTML=$('#recu').value?(r>=0?'Rendre : '+F(r):'<span class="red">Manque '+F(-r)+'</span>'):''}
+function valider(){
+  let clientId=null;
+  if(payMode==='credit'){
+    let v=$('#cliSel').value;
+    if(v==='__new'){const n=$('#cliNew').value.trim();if(!n)return toast('Nom du client ?');const c={id:uid(),nom:n,tel:''};S.clients.push(c);v=c.id}
+    if(!v)return toast('Choisir le client');clientId=v;
+  }
+  const lignes=cart.map(l=>({...l}));
+  lignes.forEach(l=>{if(l.pid){const p=prod(l.pid);if(p)p.stock-=l.qte*l.n}});
+  S.ventes.push({id:uid(),date:new Date().toISOString(),lignes,total:cartTotal(),paiement:payMode,clientId});
+  save();cart=[];closeM();toast('✅ Vente enregistrée');render();
+}
+
+// ===================== STOCK =====================
+function vStock(){
+  const low=S.produits.filter(p=>p.stock<=p.seuil);
+  const val=S.produits.reduce((a,p)=>a+Math.max(0,p.stock)*p.cout,0);
+  $('#app').innerHTML=`
+   <div class="stats"><div class="card"><div class="mut">Valeur du stock</div><div class="big">${F(val)}</div></div>
+   <div class="card"><div class="mut">À racheter</div><div class="big ${low.length?'org':''}">${low.length}</div></div></div>
+   ${(()=>{const J=S.reglages?.joursExp??30,ex=S.produits.filter(p=>p.exp&&p.stock>0&&joursRest(p.exp)<=J).sort((a,b)=>a.exp.localeCompare(b.exp));
+     return ex.length?`<div class="card" style="background:#fef2f2"><b class="red">📅 Expiration proche (moins de ${J} jours)</b><div class="list">${ex.map(p=>{const j=joursRest(p.exp);return`<div class="it" onclick="mEditProd('${p.id}')"><span>${esc(p.nom)} <span class="mut">${fq(p,p.stock)}</span></span><b class="${j<=7?'red':'org'}">${j<0?'PÉRIMÉ':j===0?"aujourd'hui":j+' j'} <span class="mut">${new Date(p.exp).toLocaleDateString('fr-FR')}</span></b></div>`}).join('')}</div></div>`:''})()}
+   <div class="row" style="margin-bottom:10px"><button class="btn" onclick="mEditProd()">+ Produit</button><button class="btn org" onclick="mArrivage()">🚚 Arrivage</button></div>
+   <input placeholder="🔍 Chercher..." oninput="search=this.value;vStockList()" value="${esc(search)}">
+   <div class="card list" id="slist" style="margin-top:10px"></div>`;
+  vStockList();
+}
+function vStockList(){
+  const ps=S.produits.filter(p=>p.nom.toLowerCase().includes(search.toLowerCase())).sort((a,b)=>(a.stock/(a.seuil||1))-(b.stock/(b.seuil||1)));
+  $('#slist').innerHTML=ps.map(p=>`<div class="it" onclick="mEditProd('${p.id}')"><div>${p.ico||'📦'} <b>${esc(p.nom)}</b><div class="mut">${esc(p.cat)} · ${p.formats.length} format(s)${p.exp?' · exp. '+new Date(p.exp).toLocaleDateString('fr-FR'):''}</div></div>
+   <div style="text-align:right"><b class="${p.stock<=0?'red':p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b><div class="mut">${p.stock<=p.seuil?'⚠️ à racheter':''}</div></div></div>`).join('')||'<div class="mut">Aucun produit</div>';
+}
+let ef=[];
+function mEditProd(id){
+  const p=id?prod(id):{nom:'',cat:'Alimentation',ico:'📦',unite:'piece',stock:0,cout:0,seuil:5,formats:[]};
+  ef=p.formats.length?p.formats.map(f=>({...f})):[{id:uid(),label:'1 pièce',prix:0,qte:1}];
+  modal(`<h2>${id?'Modifier':'Nouveau'} produit</h2>
+   <div class="row"><div style="flex:0 0 70px"><label>Icône</label><input id="e_ico" value="${esc(p.ico)}"></div><div><label>Nom</label><input id="e_nom" value="${esc(p.nom)}"></div></div>
+   <div class="row"><div><label>Catégorie</label><select id="e_cat">${CATS.map(c=>`<option ${c===p.cat?'selected':''}>${c}</option>`).join('')}</select></div>
+   <div><label>Compté en</label><select id="e_un" onchange="drawF()">${Object.entries(UNITES).map(([k,l])=>`<option value="${k}" ${k===p.unite?'selected':''}>${l}</option>`).join('')}</select></div></div>
+   <div class="row"><div><label>Stock actuel (<span class="un"></span>)</label><input id="e_st" type="number" value="${Math.round(p.stock*100)/100}"></div>
+   <div><label>Alerte si moins de</label><input id="e_se" type="number" value="${p.seuil}"></div></div>
+   <div class="row"><div><label>Prix d'achat par <span class="un"></span></label><input id="e_co" type="number" step="any" value="${p.cout}"></div>
+   <div><label>📅 Date d'expiration</label><input id="e_ex" type="date" value="${p.exp||''}"></div></div>
+   <h3 style="margin:14px 0 4px">Formats de vente</h3><div class="mut">Ex : « Sachet 50F », prix 50, quantité 65 (g)</div>
+   <div class="frow mut" style="margin-top:6px"><span>Nom</span><span>Prix F</span><span>Qté (<span class="un"></span>)</span><span></span></div>
+   <div id="flist"></div><button class="btn sec full" onclick="ef.push({id:uid(),label:'',prix:0,qte:1});drawF()">+ Ajouter un format</button>
+   <div class="row" style="margin-top:14px">${id?`<button class="btn red" style="flex:0" onclick="if(confirm('Supprimer ce produit ?')){S.produits=S.produits.filter(x=>x.id!=='${id}');save();closeM();render()}">🗑</button>`:''}
+   <button class="btn sec" onclick="closeM()">Annuler</button><button class="btn" onclick="saveProd('${id||''}')">Enregistrer</button></div>`);
+  drawF();
+}
+function drawF(){
+  const u=UNITES[$('#e_un').value];document.querySelectorAll('.un').forEach(e=>e.textContent=u);
+  $('#flist').innerHTML=ef.map((f,i)=>`<div class="frow"><input value="${esc(f.label)}" oninput="ef[${i}].label=this.value" placeholder="Sachet 50F">
+   <input type="number" value="${f.prix}" oninput="ef[${i}].prix=+this.value"><input type="number" step="any" value="${f.qte}" oninput="ef[${i}].qte=+this.value">
+   <button class="x" onclick="ef.splice(${i},1);drawF()">×</button></div>`).join('');
+}
+function saveProd(id){
+  const nom=$('#e_nom').value.trim();if(!nom)return toast('Nom ?');
+  const fs=ef.filter(f=>f.prix>0&&f.qte>0).map(f=>({...f,label:f.label||F(f.prix)}));if(!fs.length)return toast('Au moins un format avec prix et quantité');
+  const d={nom,ico:$('#e_ico').value||'📦',cat:$('#e_cat').value,unite:$('#e_un').value,stock:+$('#e_st').value||0,seuil:+$('#e_se').value||0,cout:+$('#e_co').value||0,exp:$('#e_ex').value||'',formats:fs};
+  if(id)Object.assign(prod(id),d);else S.produits.push({id:uid(),...d});
+  save();closeM();render();toast('✅ Enregistré');
+}
+function mArrivage(){
+  modal(`<h2>🚚 Arrivage (achat en gros)</h2><div class="mut">Ex : 1 sac de sucre de 50 kg acheté 32 000 F.</div>
+   <label>Produit</label><select id="a_p" onchange="arrInfo()">${S.produits.map(p=>`<option value="${p.id}">${esc(p.nom)}</option>`).join('')}</select>
+   <div class="row"><div><label>Quantité reçue</label><input id="a_q" type="number" step="any" oninput="arrInfo()"></div>
+   <div><label>Unité</label><select id="a_u" onchange="arrInfo()"></select></div></div>
+   <div class="row"><div><label>Prix total payé (F)</label><input id="a_c" type="number" oninput="arrInfo()"></div>
+   <div><label>📅 Expire le</label><input id="a_e" type="date"></div></div>
+   <div id="a_info" class="card" style="background:#f0fdfa;margin-top:10px"></div>
+   <button class="btn full" onclick="saveArr()">Ajouter au stock</button>`);
+  arrInfo(true);
+}
+function arrUnits(p){return p.unite==='g'?[['g',1],['kg',1000],['sac 25 kg',25000],['sac 50 kg',50000]]:p.unite==='ml'?[['ml',1],['litre',1000],['bidon 5 L',5000],['bidon 20 L',20000]]:[['pièce',1],...p.formats.filter(f=>f.qte>1).map(f=>[f.label,f.qte])]}
+function arrInfo(reset){
+  const p=prod($('#a_p').value);if(!p)return;
+  if(reset||$('#a_u').dataset.p!==p.id){$('#a_u').innerHTML=arrUnits(p).map(([l,m])=>`<option value="${m}">${esc(l)}</option>`).join('');$('#a_u').dataset.p=p.id}
+  const base=(+$('#a_q').value||0)*(+$('#a_u').value),cost=+$('#a_c').value||0;
+  if(!base){$('#a_info').innerHTML=`Stock actuel : <b>${fq(p,p.stock)}</b>`;return}
+  const best=[...p.formats].sort((a,b)=>a.qte-b.qte)[0];
+  const ca=base*best.prix/best.qte;
+  $('#a_info').innerHTML=`= <b>${fq(p,base)}</b> ajoutés<br>Si tout est vendu en « ${esc(best.label)} » : <b>${F(ca)}</b>`+(cost?`<br>Bénéfice prévu : <b class="${ca-cost>0?'grn':'red'}">${F(ca-cost)}</b>`:'');
+}
+function saveArr(){
+  const p=prod($('#a_p').value),base=(+$('#a_q').value||0)*(+$('#a_u').value),cost=+$('#a_c').value||0;
+  if(!base)return toast('Quantité ?');
+  if(cost){const old=Math.max(0,p.stock)*p.cout;p.cout=(old+cost)/(Math.max(0,p.stock)+base)}
+  const ex=$('#a_e').value;
+  // on garde la date la plus proche (le stock le plus ancien part en premier)
+  if(ex&&(!p.exp||p.stock<=0||ex<p.exp))p.exp=ex;
+  p.stock+=base;S.achats.push({id:uid(),date:new Date().toISOString(),pid:p.id,qte:base,cout:cost,exp:ex});
+  save();closeM();render();toast('✅ Stock mis à jour');
+}
+
+// ===================== CRÉDITS =====================
+function vClients(){
+  const cs=S.clients.map(c=>({...c,d:dette(c.id)})).sort((a,b)=>b.d-a.d);
+  const tot=cs.reduce((a,c)=>a+Math.max(0,c.d),0);
+  $('#app').innerHTML=`<div class="card"><div class="mut">Total des crédits dehors</div><div class="big red">${F(tot)}</div></div>
+   <button class="btn full" style="margin-bottom:10px" onclick="mClient()">+ Nouveau client</button>
+   <div class="card list">${cs.map(c=>`<div class="it" onclick="mClientDet('${c.id}')"><div><b>${esc(c.nom)}</b><div class="mut">${esc(c.tel)}</div></div><b class="${c.d>0?'red':'grn'}">${c.d>0?F(c.d):'✓ à jour'}</b></div>`).join('')||'<div class="mut">Aucun client</div>'}</div>`;
+}
+function mClient(id){
+  const c=id?cli(id):{nom:'',tel:''};
+  modal(`<h2>${id?'Modifier':'Nouveau'} client</h2><label>Nom</label><input id="c_n" value="${esc(c.nom)}"><label>Téléphone</label><input id="c_t" type="tel" value="${esc(c.tel)}">
+   <button class="btn full" style="margin-top:12px" onclick="const n=$('#c_n').value.trim();if(!n)return;${id?`Object.assign(cli('${id}'),{nom:n,tel:$('#c_t').value})`:`S.clients.push({id:uid(),nom:n,tel:$('#c_t').value})`};save();closeM();render()">Enregistrer</button>`);
+}
+function mClientDet(id){
+  const c=cli(id),d=dette(id);
+  const h=[...S.ventes.filter(v=>v.clientId===id&&v.paiement==='credit'&&!v.annule).map(v=>({date:v.date,t:'Achat : '+v.lignes.map(l=>l.nom).join(', '),m:v.total})),
+           ...S.paiements.filter(p=>p.clientId===id).map(p=>({date:p.date,t:'Paiement reçu',m:-p.montant}))].sort((a,b)=>b.date.localeCompare(a.date));
+  const msg=encodeURIComponent(`Bonjour ${c.nom}, votre crédit à la boutique ${S.boutique} est de ${F(d)}. Merci.`);
+  modal(`<h2>${esc(c.nom)}</h2><div class="mut">Doit</div><div class="big ${d>0?'red':'grn'}">${F(d)}</div>
+   <button class="btn org full" style="margin-top:10px" onclick="mBon('${id}')">📝 Nouveau bon (prend à crédit)</button>
+   <div class="card" style="background:#fff7ed;margin-top:10px"><b>⏰ Rappel de paiement</b>
+    ${c.rappel?`<div>Prévu le <b>${new Date(c.rappel).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}</b> ${c.rappelNote?'· '+esc(c.rappelNote):''} <button class="x" onclick="delete cli('${id}').rappel;save();mClientDet('${id}');render()">×</button></div>`:'<div class="mut">Aucun rappel</div>'}
+    <div class="row" style="margin-top:6px"><input id="r_d" type="datetime-local"><button class="btn" style="flex:0" onclick="setRappel('${id}')">OK</button></div>
+    <input id="r_n" placeholder="Note (ex: paie à la fin du mois)" style="margin-top:6px"></div>
+   <label>Il/elle paie maintenant :</label><div class="row"><input id="p_m" type="number" inputmode="numeric" placeholder="Montant"><button class="btn" style="flex:0" onclick="const m=+$('#p_m').value;if(m>0){S.paiements.push({id:uid(),date:new Date().toISOString(),clientId:'${id}',montant:m});save();toast('✅ Paiement noté');mClientDet('${id}');render()}">Payer</button></div>
+   ${d>0&&c.tel?`<a class="btn sec full" style="display:block;text-align:center;margin-top:8px;text-decoration:none" href="https://wa.me/${c.tel.replace(/\D/g,'')}?text=${msg}" target="_blank">💬 Rappel WhatsApp</a>`:''}
+   <h3>Historique</h3><div class="list">${h.map(x=>`<div class="it"><div>${esc(x.t)}<div class="mut">${new Date(x.date).toLocaleString('fr-FR')}</div></div><b class="${x.m>0?'red':'grn'}">${x.m>0?'+':''}${F(x.m)}</b></div>`).join('')||'<div class="mut">Rien</div>'}</div>
+   <div class="row" style="margin-top:12px"><button class="btn sec" onclick="mClient('${id}')">Modifier</button><button class="btn sec" onclick="closeM()">Fermer</button></div>`);
+}
+
+function setRappel(id){
+  const v=$('#r_d').value;if(!v)return toast('Choisir date et heure');
+  const c=cli(id);c.rappel=new Date(v).toISOString();c.rappelNote=$('#r_n').value;
+  save();askNotif();toast('⏰ Rappel enregistré');mClientDet(id);
+}
+// ---- Bon : liste à cocher ----
+let bon={};
+function mBon(cid){
+  bon={};
+  modal(`<h2>📝 Bon de ${esc(cli(cid).nom)}</h2><div class="mut">📅 ${new Date().toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}</div>
+   <input placeholder="🔍 Chercher..." oninput="bonList(this.value)" style="margin-top:8px">
+   <div class="list" id="bonL" style="max-height:45vh;overflow:auto"></div>
+   <div class="card" style="background:#111827;color:#fff;margin-top:10px"><div id="bonR" class="mut" style="color:#9ca3af"></div><div class="row"><span>TOTAL</span><b id="bonT" style="font-size:24px;text-align:right">0 F</b></div></div>
+   <div class="row"><button class="btn sec" onclick="mClientDet('${cid}')">Annuler</button><button class="btn" onclick="saveBon('${cid}')">✓ Enregistrer le bon</button></div>`);
+  bonList('');
+}
+function bonList(q){
+  $('#bonL').innerHTML=S.produits.filter(p=>p.nom.toLowerCase().includes(q.toLowerCase())).map(p=>{const b=bon[p.id];return`
+   <div class="it"><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--txt);font-size:15px;flex:1">
+    <input type="checkbox" style="width:24px;height:24px" ${b?'checked':''} onchange="bonTog('${p.id}',this.checked)">${p.ico||''} ${esc(p.nom)}</label>
+    ${b?`<select style="width:auto;padding:6px" onchange="bon['${p.id}'].fid=this.value;bonTot()">${p.formats.map(f=>`<option value="${f.id}" ${f.id===b.fid?'selected':''}>${esc(f.label)} ${F(f.prix)}</option>`).join('')}</select>
+    <input type="number" min="1" value="${b.n}" style="width:60px;padding:6px" oninput="bon['${p.id}'].n=Math.max(1,+this.value||1);bonTot()">`:''}</div>`}).join('');
+  bonTot();
+}
+function bonTog(pid,on){if(on)bon[pid]={fid:prod(pid).formats[0].id,n:1};else delete bon[pid];bonList(document.querySelector('.sheet input:not([type])')?.value||'')}
+function bonLignes(){return Object.entries(bon).map(([pid,b])=>{const p=prod(pid),f=p.formats.find(x=>x.id===b.fid);return{pid,fid:f.id,nom:p.nom,label:f.label,prix:f.prix,qte:f.qte,n:b.n}})}
+function bonTot(){const L=bonLignes();$('#bonR').innerHTML=L.map(l=>`${l.n} × ${esc(l.nom)} (${esc(l.label)}) = ${F(l.prix*l.n)}`).join('<br>');$('#bonT').textContent=F(L.reduce((a,l)=>a+l.prix*l.n,0))}
+function saveBon(cid){
+  const L=bonLignes();if(!L.length)return toast('Cocher au moins un produit');
+  L.forEach(l=>prod(l.pid).stock-=l.qte*l.n);
+  S.ventes.push({id:uid(),date:new Date().toISOString(),lignes:L,total:L.reduce((a,l)=>a+l.prix*l.n,0),paiement:'credit',clientId:cid,bon:true});
+  save();toast('✅ Bon enregistré');mClientDet(cid);render();
+}
+
+// ===================== NOTIFICATIONS =====================
+function askNotif(){if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}
+function notify(key,titre,corps){
+  S.notifLog=S.notifLog||{};const today=new Date().toDateString();
+  if(S.notifLog[key]===today)return;S.notifLog[key]=today;save();
+  if('Notification' in window&&Notification.permission==='granted'){
+    if(navigator.serviceWorker?.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(titre,{body:corps,icon:'icon.svg'}));
+    else try{new Notification(titre,{body:corps,icon:'icon.svg'})}catch(e){toast('🔔 '+titre+' — '+corps)}
+  }else toast('🔔 '+titre+' — '+corps);
+}
+const joursRest=d=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(d+'T00:00:00')-t)/86400000)};
+function checkAlerts(){
+  const now=new Date();
+  S.clients.forEach(c=>{if(c.rappel&&new Date(c.rappel)<=now){const d=dette(c.id);
+    if(d>0)notify('cr_'+c.id+c.rappel,'⏰ Rappel crédit : '+c.nom,`Doit ${F(d)}${c.rappelNote?' — '+c.rappelNote:''}`);}});
+  const J=S.reglages?.joursExp??30;
+  const exp=S.produits.filter(p=>p.exp&&p.stock>0&&joursRest(p.exp)<=J);
+  if(exp.length){const per=exp.filter(p=>joursRest(p.exp)<0).length;
+    notify('exp','📅 Dates d\'expiration',`${exp.length} produit(s) expirent dans moins de ${J} jours${per?` (dont ${per} déjà périmé)`:''} : ${exp.slice(0,4).map(p=>p.nom).join(', ')}`);}
+}
+setInterval(checkAlerts,60000);
+
+// ===================== CAISSE / RAPPORT =====================
+let rDay=0;
+let rMode='jour',rWeek=0;
+function vRapport(){
+  $('#app').innerHTML=`<div class="chips"><button class="chip ${rMode==='jour'?'on':''}" onclick="rMode='jour';render()">📅 Jour</button><button class="chip ${rMode==='sem'?'on':''}" onclick="rMode='sem';render()">📆 Semaine</button></div><div id="rBody"></div>`;
+  rMode==='jour'?vJour():vSemaine();
+}
+function vSemaine(){
+  const d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-((d0.getDay()+6)%7)+rWeek*7); // lundi
+  const d1=new Date(d0);d1.setDate(d1.getDate()+7);
+  const vs=S.ventes.filter(v=>!v.annule&&new Date(v.date)>=d0&&new Date(v.date)<d1);
+  const st={};S.produits.forEach(p=>st[p.id]={p,m:0,q:0,n:0});
+  let ca=0,cout=0;const jours=[0,0,0,0,0,0,0];
+  vs.forEach(v=>{jours[(new Date(v.date).getDay()+6)%7]+=v.total;v.lignes.forEach(l=>{ca+=l.prix*l.n;const s=l.pid&&st[l.pid];if(s){s.m+=l.prix*l.n;s.q+=l.qte*l.n;s.n+=l.n;cout+=s.p.cout*l.qte*l.n}})});
+  const arr=Object.values(st),top=arr.filter(s=>s.m>0).sort((a,b)=>b.m-a.m),flop=arr.filter(s=>s.p.stock>0).sort((a,b)=>a.m-b.m).slice(0,10);
+  const mx=Math.max(1,...jours),fin=new Date(d1);fin.setDate(fin.getDate()-1);
+  const row=(s,i)=>`<div class="it"><span>${i+1}. ${s.p.ico||''} ${esc(s.p.nom)}<div class="mut">${fq(s.p,s.q)} vendus</div></span><b>${F(s.m)}</b></div>`;
+  $('#rBody').innerHTML=`
+   <div class="row" style="margin-bottom:10px"><button class="btn sec" style="flex:0" onclick="rWeek--;render()">◀</button><b style="text-align:center">${rWeek===0?'Cette semaine':d0.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' → '+fin.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</b><button class="btn sec" style="flex:0" onclick="if(rWeek<0){rWeek++;render()}">▶</button></div>
+   <div class="stats"><div class="card"><div class="mut">Total vendu</div><div class="big">${F(ca)}</div></div><div class="card"><div class="mut">Bénéfice estimé</div><div class="big grn">${F(ca-cout)}</div></div></div>
+   <div class="card"><b>Ventes par jour</b><div style="display:flex;gap:4px;align-items:flex-end;height:110px;margin-top:8px">${jours.map((j,i)=>`<div style="flex:1;text-align:center;font-size:10px"><div style="background:var(--pri2);height:${Math.round(j/mx*80)}px;border-radius:4px 4px 0 0"></div>${'LMMJVSD'[i]}</div>`).join('')}</div></div>
+   <div class="card"><b class="grn">🏆 Les plus vendus</b><div class="list">${top.slice(0,10).map(row).join('')||'<div class="mut">Aucune vente</div>'}</div></div>
+   <div class="card"><b class="org">🐢 Les moins vendus (en stock)</b><div class="mut">À mettre en avant ou à moins racheter</div><div class="list">${flop.map((s,i)=>`<div class="it"><span>${i+1}. ${s.p.ico||''} ${esc(s.p.nom)}<div class="mut">stock ${fq(s.p,s.p.stock)}</div></span><b class="${s.m?'':'red'}">${s.m?F(s.m):'0 vente'}</b></div>`).join('')}</div></div>`;
+}
+function vJour(){
+  const day=new Date();day.setDate(day.getDate()+rDay);const ds=day.toDateString();
+  const vs=S.ventes.filter(v=>new Date(v.date).toDateString()===ds&&!v.annule);
+  const ps=S.paiements.filter(p=>new Date(p.date).toDateString()===ds);
+  const by=k=>vs.filter(v=>v.paiement===k).reduce((a,v)=>a+v.total,0);
+  const rec=ps.reduce((a,p)=>a+p.montant,0);
+  let ca=0,cout=0;const top={};
+  vs.forEach(v=>v.lignes.forEach(l=>{ca+=l.prix*l.n;const p=l.pid&&prod(l.pid);if(p)cout+=p.cout*l.qte*l.n;top[l.nom]=(top[l.nom]||0)+l.prix*l.n}));
+  const tops=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const low=S.produits.filter(p=>p.stock<=p.seuil);
+  $('#rBody').innerHTML=`
+   <div class="row" style="margin-bottom:10px"><button class="btn sec" style="flex:0" onclick="rDay--;render()">◀</button><b style="text-align:center">${rDay===0?"Aujourd'hui":day.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</b><button class="btn sec" style="flex:0" onclick="if(rDay<0){rDay++;render()}">▶</button></div>
+   <div class="card" style="background:#ecfdf5"><div class="mut">💵 Il doit y avoir dans la caisse (espèces)</div><div class="big grn">${F(by('cash')+rec)}</div><div class="mut">dont ${F(rec)} de crédits remboursés</div></div>
+   <div class="stats">
+    <div class="card"><div class="mut">Total vendu</div><div class="big">${F(ca)}</div><div class="mut">${vs.length} vente(s)</div></div>
+    <div class="card"><div class="mut">Bénéfice estimé</div><div class="big grn">${F(ca-cout)}</div></div>
+    <div class="card"><div class="mut">📱 Mobile Money</div><div class="big">${F(by('momo')+by('om'))}</div></div>
+    <div class="card"><div class="mut">📒 Donné à crédit</div><div class="big red">${F(by('credit'))}</div></div></div>
+   ${tops.length?`<div class="card"><b>🏆 Meilleures ventes</b><div class="list">${tops.map(([n,m])=>`<div class="it"><span>${esc(n)}</span><b>${F(m)}</b></div>`).join('')}</div></div>`:''}
+   ${low.length?`<div class="card"><b class="org">⚠️ À racheter</b><div class="list">${low.map(p=>`<div class="it"><span>${esc(p.nom)}</span><b class="org">${fq(p,p.stock)}</b></div>`).join('')}</div></div>`:''}
+   <div class="card"><b>🧾 Ventes</b><div class="list">${[...vs].reverse().map(v=>`<div class="it"><div>${new Date(v.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${PAY[v.paiement]}${v.clientId?' · '+esc(cli(v.clientId)?.nom):''}<div class="mut">${v.lignes.map(l=>esc(l.n+'× '+l.nom+' '+l.label)).join(', ')}</div></div>
+     <div style="text-align:right;white-space:nowrap"><b>${F(v.total)}</b><br><button class="x" style="font-size:12px;padding:4px 8px" onclick="annuler('${v.id}')">annuler</button></div></div>`).join('')||'<div class="mut">Aucune vente</div>'}</div></div>`;
+}
+function annuler(id){
+  if(!confirm('Annuler cette vente ? Le stock sera remis.'))return;
+  const v=S.ventes.find(x=>x.id===id);v.annule=true;
+  v.lignes.forEach(l=>{const p=l.pid&&prod(l.pid);if(p)p.stock+=l.qte*l.n});
+  save();render();toast('Vente annulée');
+}
+
+// ===================== PLUS =====================
+function vPlus(){
+  $('#app').innerHTML=`<div class="card"><label>Nom de la boutique</label><div class="row"><input id="bn" value="${esc(S.boutique)}"><button class="btn" style="flex:0" onclick="S.boutique=$('#bn').value||'Ma Boutique';save();render()">OK</button></div></div>
+   <div class="card"><b>🔔 Notifications</b>
+    <div class="mut">État : <b>${!('Notification' in window)?'non supportées':Notification.permission==='granted'?'✅ activées':Notification.permission==='denied'?'❌ bloquées (autoriser dans le navigateur)':'pas encore activées'}</b></div>
+    <button class="btn full" style="margin-top:8px" onclick="Notification.requestPermission().then(()=>render())">Activer les notifications</button>
+    <label>Prévenir pour l'expiration quand il reste moins de (jours)</label>
+    <div class="row"><input id="jx" type="number" min="1" value="${S.reglages?.joursExp??30}"><button class="btn" style="flex:0" onclick="S.reglages={...S.reglages,joursExp:Math.max(1,+$('#jx').value||30)};S.notifLog={};save();checkAlerts();toast('✅ Réglé')">OK</button></div>
+    <button class="btn sec full" style="margin-top:8px" onclick="S.notifLog={};checkAlerts()">Tester les alertes maintenant</button></div>
+   <div class="card"><b>💾 Sauvegarde</b><div class="mut">Les données sont dans ce téléphone. Faites une sauvegarde régulièrement.</div>
+   <div class="row" style="margin-top:10px"><button class="btn" onclick="exporter()">⬇️ Exporter</button><label class="btn sec" style="text-align:center;margin:0;color:var(--txt);font-size:16px">⬆️ Importer<input type="file" accept=".json" style="display:none" onchange="importer(this)"></label></div></div>
+   <div class="card"><b>Données</b><div class="mut">${S.produits.length} produits · ${S.clients.length} clients · ${S.ventes.length} ventes</div>
+   <button class="btn red full" style="margin-top:10px" onclick="if(confirm('Tout effacer et recommencer avec le catalogue exemple ?')&&confirm('Vraiment ? Pensez à exporter avant.')){S=demo();save();render()}">Réinitialiser</button></div>`;
+}
+function exporter(){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
+  a.download=`boutique-${new Date().toISOString().slice(0,10)}.json`;a.click();
+}
+function importer(inp){
+  const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.produits)throw 0;if(confirm('Remplacer les données actuelles ?')){S=d;save();render();toast('✅ Importé')}}catch(e){toast('Fichier invalide')}};
+  r.readAsText(inp.files[0]);
+}
+
+render();
+setTimeout(checkAlerts,1500);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
