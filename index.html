@@ -351,12 +351,20 @@ function setRappel(id){
   save();askNotif();toast('⏰ Rappel enregistré');mClientDet(id);
 }
 // ---- Bon : liste à cocher ----
-let bon={};
+let bon={},bonX=[];
+function bonAddLibre(){
+  const nom=$('#bx_n').value.trim(),prix=+$('#bx_p').value,n=Math.max(1,+$('#bx_q').value||1);
+  if(!nom||!(prix>0))return toast('Nom et prix ?');
+  bonX.push({nom,prix,n});$('#bx_n').value='';$('#bx_p').value='';$('#bx_q').value=1;$('#bx_n').focus();bonTot();
+}
 function mBon(cid){
-  bon={};
+  bon={};bonX=[];
   modal(`<h2>📝 Bon de ${esc(cli(cid).nom)}</h2><div class="mut">📅 ${new Date().toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}</div>
    <input placeholder="🔍 Chercher..." oninput="bonList(this.value)" style="margin-top:8px">
-   <div class="list" id="bonL" style="max-height:45vh;overflow:auto"></div>
+   <div class="list" id="bonL" style="max-height:40vh;overflow:auto"></div>
+   <div class="card" style="background:#fef3c7;margin-top:8px"><b>✏️ Écrire un produit soi-même</b>
+    <div class="row" style="margin-top:6px"><input id="bx_n" placeholder="Nom (ex: piles)" style="flex:2"><input id="bx_p" type="number" inputmode="numeric" placeholder="Prix F"><input id="bx_q" type="number" inputmode="numeric" value="1" style="flex:0 0 60px"><button class="btn" style="flex:0" onclick="bonAddLibre()">+</button></div>
+    <div id="bonX"></div></div>
    <div class="card" style="background:#111827;color:#fff;margin-top:10px"><div id="bonR" class="mut" style="color:#9ca3af"></div><div class="row"><span>TOTAL</span><b id="bonT" style="font-size:24px;text-align:right">0 F</b></div></div>
    <div class="row"><button class="btn sec" onclick="mClientDet('${cid}')">Annuler</button><button class="btn" onclick="saveBon('${cid}')">✓ Enregistrer le bon</button></div>`);
   bonList('');
@@ -370,11 +378,12 @@ function bonList(q){
   bonTot();
 }
 function bonTog(pid,on){if(on)bon[pid]={fid:prod(pid).formats[0].id,n:1};else delete bon[pid];bonList(document.querySelector('.sheet input:not([type])')?.value||'')}
-function bonLignes(){return Object.entries(bon).map(([pid,b])=>{const p=prod(pid),f=p.formats.find(x=>x.id===b.fid);return{pid,fid:f.id,nom:p.nom,label:f.label,prix:f.prix,qte:f.qte,n:b.n}})}
-function bonTot(){const L=bonLignes();$('#bonR').innerHTML=L.map(l=>`${l.n} × ${esc(l.nom)} (${esc(l.label)}) = ${F(l.prix*l.n)}`).join('<br>');$('#bonT').textContent=F(L.reduce((a,l)=>a+l.prix*l.n,0))}
+function bonLignes(){return Object.entries(bon).map(([pid,b])=>{const p=prod(pid),f=p.formats.find(x=>x.id===b.fid);return{pid,fid:f.id,nom:p.nom,label:f.label,prix:f.prix,qte:f.qte,n:b.n}}).concat(bonX.map(x=>({pid:null,fid:null,nom:x.nom,label:'(écrit)',prix:x.prix,qte:0,n:x.n})))}
+function bonTot(){const L=bonLignes();
+  $('#bonX').innerHTML=bonX.map((x,i)=>`<div class="it"><span>${x.n} × ${esc(x.nom)}</span><span class="row" style="flex:0;white-space:nowrap"><b>${F(x.prix*x.n)}</b><button class="x" onclick="bonX.splice(${i},1);bonTot()">×</button></span></div>`).join('');$('#bonR').innerHTML=L.map(l=>`${l.n} × ${esc(l.nom)} (${esc(l.label)}) = ${F(l.prix*l.n)}`).join('<br>');$('#bonT').textContent=F(L.reduce((a,l)=>a+l.prix*l.n,0))}
 function saveBon(cid){
   const L=bonLignes();if(!L.length)return toast('Cocher au moins un produit');
-  L.forEach(l=>prod(l.pid).stock-=l.qte*l.n);
+  L.forEach(l=>{if(l.pid)prod(l.pid).stock-=l.qte*l.n});
   S.ventes.push({id:uid(),date:new Date().toISOString(),lignes:L,total:L.reduce((a,l)=>a+l.prix*l.n,0),paiement:'credit',clientId:cid,bon:true});
   save();toast('✅ Bon enregistré');mClientDet(cid);render();
 }
