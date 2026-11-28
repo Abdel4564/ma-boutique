@@ -437,7 +437,25 @@ function vSemaine(){
    <div class="stats"><div class="card"><div class="mut">Total vendu</div><div class="big">${F(ca)}</div></div><div class="card"><div class="mut">Bénéfice estimé</div><div class="big grn">${F(ca-cout)}</div></div></div>
    <div class="card"><b>Ventes par jour</b><div style="display:flex;gap:4px;align-items:flex-end;height:110px;margin-top:8px">${jours.map((j,i)=>`<div style="flex:1;text-align:center;font-size:10px"><div style="background:var(--pri2);height:${Math.round(j/mx*80)}px;border-radius:4px 4px 0 0"></div>${'LMMJVSD'[i]}</div>`).join('')}</div></div>
    <div class="card"><b class="grn">🏆 Les plus vendus</b><div class="list">${top.slice(0,10).map(row).join('')||'<div class="mut">Aucune vente</div>'}</div></div>
-   <div class="card"><b class="org">🐢 Les moins vendus (en stock)</b><div class="mut">À mettre en avant ou à moins racheter</div><div class="list">${flop.map((s,i)=>`<div class="it"><span>${i+1}. ${s.p.ico||''} ${esc(s.p.nom)}<div class="mut">stock ${fq(s.p,s.p.stock)}</div></span><b class="${s.m?'':'red'}">${s.m?F(s.m):'0 vente'}</b></div>`).join('')}</div></div>`;
+   <div class="card"><b class="org">🐢 Les moins vendus (en stock)</b><div class="mut">À mettre en avant ou à moins racheter</div><div class="list">${flop.map((s,i)=>`<div class="it"><span>${i+1}. ${s.p.ico||''} ${esc(s.p.nom)}<div class="mut">stock ${fq(s.p,s.p.stock)}</div></span><b class="${s.m?'':'red'}">${s.m?F(s.m):'0 vente'}</b></div>`).join('')}</div></div>
+   <div class="card"><b>🧾 Historique de la semaine</b><div class="mut">Touchez un jour pour voir chaque vente</div>${histJours(vs,d0)}</div>`;
+}
+function ligneVente(v){
+  return `<div class="it"><div><b>${new Date(v.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</b> · ${PAY[v.paiement]}${v.clientId?' · '+esc(cli(v.clientId)?.nom):''}${v.bon?' · 📝 bon':''}
+   <div class="mut">${v.lignes.map(l=>esc(l.n+'× '+l.nom+' '+l.label)).join(', ')}</div></div><b style="white-space:nowrap">${F(v.total)}</b></div>`;
+}
+function histJours(vs,d0){
+  let h='';
+  for(let i=6;i>=0;i--){
+    const d=new Date(d0);d.setDate(d.getDate()+i);const ds=d.toDateString();
+    const vj=vs.filter(v=>new Date(v.date).toDateString()===ds).sort((a,b)=>b.date.localeCompare(a.date));
+    if(!vj.length)continue;
+    const by=k=>vj.filter(v=>v.paiement===k).reduce((a,v)=>a+v.total,0);
+    h+=`<details style="border-top:1px solid var(--bd);padding:8px 0"><summary style="cursor:pointer;display:flex;justify-content:space-between;list-style:none">
+      <span><b>${d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'})}</b><br><span class="mut">${vj.length} vente(s) · 💵 ${F(by('cash'))} · 📱 ${F(by('momo')+by('om'))} · 📒 ${F(by('credit'))}</span></span>
+      <b>${F(vj.reduce((a,v)=>a+v.total,0))} ▾</b></summary><div class="list">${vj.map(ligneVente).join('')}</div></details>`;
+  }
+  return h||'<div class="mut">Aucune vente cette semaine</div>';
 }
 function vJour(){
   const day=new Date();day.setDate(day.getDate()+rDay);const ds=day.toDateString();
