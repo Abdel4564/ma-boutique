@@ -136,7 +136,7 @@ const TABS=[['vendre','🛒','Vendre'],['stock','📦','Stock'],['clients','📒
 function render(){
   $('#shopName').textContent='🏪 '+S.boutique;
   $('#today').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  $('#hdrTotal').textContent=F(S.ventes.filter(v=>isToday(v.date)&&!v.annule&&v.paiement!=='credit').reduce((a,v)=>a+v.total,0)+S.paiements.filter(p=>isToday(p.date)).reduce((a,p)=>a+p.montant,0));
+  $('#hdrTotal').textContent=F(S.ventes.filter(v=>isToday(v.date)&&!v.annule&&v.paiement!=='credit').reduce((a,v)=>a+v.total,0)+S.paiements.filter(p=>isToday(p.date)).reduce((a,p)=>a+p.montant,0)-pretsDu(new Date().toDateString()));
   $('#nav').innerHTML=TABS.map(([k,i,l])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')"><b>${i}</b>${l}</button>`).join('');
   ({vendre:vVendre,stock:vStock,clients:vClients,rapport:vRapport,plus:vPlus})[tab]();
   renderCart();
@@ -365,6 +365,8 @@ function mBon(cid){
    <div class="card" style="background:#fef3c7;margin-top:8px"><b>✏️ Écrire un produit soi-même</b>
     <div class="row" style="margin-top:6px"><input id="bx_n" placeholder="Nom (ex: piles)" style="flex:2"><input id="bx_p" type="number" inputmode="numeric" placeholder="Prix F"><input id="bx_q" type="number" inputmode="numeric" value="1" style="flex:0 0 60px"><button class="btn" style="flex:0" onclick="bonAddLibre()">+</button></div>
     <div id="bonX"></div></div>
+   <div class="card" style="background:#dcfce7;margin-top:8px"><b>💵 Argent liquide prêté</b>
+    <div class="row" style="margin-top:6px"><input id="bx_c" type="number" inputmode="numeric" placeholder="Somme donnée en F"><button class="btn" style="flex:0" onclick="const m=+$('#bx_c').value;if(m>0){bonX.push({nom:'💵 Argent liquide',prix:m,n:1,cash:true});$('#bx_c').value='';bonTot()}">+</button></div></div>
    <div class="card" style="background:#111827;color:#fff;margin-top:10px"><div id="bonR" class="mut" style="color:#9ca3af"></div><div class="row"><span>TOTAL</span><b id="bonT" style="font-size:24px;text-align:right">0 F</b></div></div>
    <div class="row"><button class="btn sec" onclick="mClientDet('${cid}')">Annuler</button><button class="btn" onclick="saveBon('${cid}')">✓ Enregistrer le bon</button></div>`);
   bonList('');
@@ -378,7 +380,9 @@ function bonList(q){
   bonTot();
 }
 function bonTog(pid,on){if(on)bon[pid]={fid:prod(pid).formats[0].id,n:1};else delete bon[pid];bonList(document.querySelector('.sheet input:not([type])')?.value||'')}
-function bonLignes(){return Object.entries(bon).map(([pid,b])=>{const p=prod(pid),f=p.formats.find(x=>x.id===b.fid);return{pid,fid:f.id,nom:p.nom,label:f.label,prix:f.prix,qte:f.qte,n:b.n}}).concat(bonX.map(x=>({pid:null,fid:null,nom:x.nom,label:'(écrit)',prix:x.prix,qte:0,n:x.n})))}
+function bonLignes(){return Object.entries(bon).map(([pid,b])=>{const p=prod(pid),f=p.formats.find(x=>x.id===b.fid);return{pid,fid:f.id,nom:p.nom,label:f.label,prix:f.prix,qte:f.qte,n:b.n}}).concat(bonX.map(x=>({pid:null,fid:null,nom:x.nom,label:x.cash?'(prêt)':'(écrit)',prix:x.prix,qte:0,n:x.n,cash:!!x.cash})))}
+// argent liquide prêté (sort de la caisse, n'est pas une vente)
+const pretsDu=ds=>S.ventes.filter(v=>!v.annule&&new Date(v.date).toDateString()===ds).reduce((a,v)=>a+v.lignes.filter(l=>l.cash).reduce((b,l)=>b+l.prix*l.n,0),0);
 function bonTot(){const L=bonLignes();
   $('#bonX').innerHTML=bonX.map((x,i)=>`<div class="it"><span>${x.n} × ${esc(x.nom)}</span><span class="row" style="flex:0;white-space:nowrap"><b>${F(x.prix*x.n)}</b><button class="x" onclick="bonX.splice(${i},1);bonTot()">×</button></span></div>`).join('');$('#bonR').innerHTML=L.map(l=>`${l.n} × ${esc(l.nom)} (${esc(l.label)}) = ${F(l.prix*l.n)}`).join('<br>');$('#bonT').textContent=F(L.reduce((a,l)=>a+l.prix*l.n,0))}
 function saveBon(cid){
@@ -423,7 +427,7 @@ function vSemaine(){
   const vs=S.ventes.filter(v=>!v.annule&&new Date(v.date)>=d0&&new Date(v.date)<d1);
   const st={};S.produits.forEach(p=>st[p.id]={p,m:0,q:0,n:0});
   let ca=0,cout=0;const jours=[0,0,0,0,0,0,0];
-  vs.forEach(v=>{jours[(new Date(v.date).getDay()+6)%7]+=v.total;v.lignes.forEach(l=>{ca+=l.prix*l.n;const s=l.pid&&st[l.pid];if(s){s.m+=l.prix*l.n;s.q+=l.qte*l.n;s.n+=l.n;cout+=s.p.cout*l.qte*l.n}})});
+  vs.forEach(v=>{jours[(new Date(v.date).getDay()+6)%7]+=v.total;v.lignes.forEach(l=>{if(l.cash)return;ca+=l.prix*l.n;const s=l.pid&&st[l.pid];if(s){s.m+=l.prix*l.n;s.q+=l.qte*l.n;s.n+=l.n;cout+=s.p.cout*l.qte*l.n}})});
   const arr=Object.values(st),top=arr.filter(s=>s.m>0).sort((a,b)=>b.m-a.m),flop=arr.filter(s=>s.p.stock>0).sort((a,b)=>a.m-b.m).slice(0,10);
   const mx=Math.max(1,...jours),fin=new Date(d1);fin.setDate(fin.getDate()-1);
   const row=(s,i)=>`<div class="it"><span>${i+1}. ${s.p.ico||''} ${esc(s.p.nom)}<div class="mut">${fq(s.p,s.q)} vendus</div></span><b>${F(s.m)}</b></div>`;
@@ -441,12 +445,13 @@ function vJour(){
   const by=k=>vs.filter(v=>v.paiement===k).reduce((a,v)=>a+v.total,0);
   const rec=ps.reduce((a,p)=>a+p.montant,0);
   let ca=0,cout=0;const top={};
-  vs.forEach(v=>v.lignes.forEach(l=>{ca+=l.prix*l.n;const p=l.pid&&prod(l.pid);if(p)cout+=p.cout*l.qte*l.n;top[l.nom]=(top[l.nom]||0)+l.prix*l.n}));
+  vs.forEach(v=>v.lignes.forEach(l=>{if(l.cash)return;ca+=l.prix*l.n;const p=l.pid&&prod(l.pid);if(p)cout+=p.cout*l.qte*l.n;top[l.nom]=(top[l.nom]||0)+l.prix*l.n}));
+  const pret=pretsDu(ds);
   const tops=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const low=S.produits.filter(p=>p.stock<=p.seuil);
   $('#rBody').innerHTML=`
    <div class="row" style="margin-bottom:10px"><button class="btn sec" style="flex:0" onclick="rDay--;render()">◀</button><b style="text-align:center">${rDay===0?"Aujourd'hui":day.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</b><button class="btn sec" style="flex:0" onclick="if(rDay<0){rDay++;render()}">▶</button></div>
-   <div class="card" style="background:#ecfdf5"><div class="mut">💵 Il doit y avoir dans la caisse (espèces)</div><div class="big grn">${F(by('cash')+rec)}</div><div class="mut">dont ${F(rec)} de crédits remboursés</div></div>
+   <div class="card" style="background:#ecfdf5"><div class="mut">💵 Il doit y avoir dans la caisse (espèces)</div><div class="big grn">${F(by('cash')+rec-pret)}</div><div class="mut">+ ${F(rec)} de crédits remboursés${pret?` · − ${F(pret)} d'argent liquide prêté`:''}</div></div>
    <div class="stats">
     <div class="card"><div class="mut">Total vendu</div><div class="big">${F(ca)}</div><div class="mut">${vs.length} vente(s)</div></div>
     <div class="card"><div class="mut">Bénéfice estimé</div><div class="big grn">${F(ca-cout)}</div></div>
