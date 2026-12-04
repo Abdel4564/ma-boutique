@@ -14,7 +14,7 @@ header{background:var(--pri);color:#fff;padding:12px 16px;display:flex;justify-c
 header h1{font-size:18px;margin:0}
 header small{opacity:.85}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid var(--bd);z-index:6}
-nav button{flex:1;border:0;background:none;padding:8px 2px;font-size:12px;color:var(--mut)}
+nav button{flex:1;border:0;background:none;padding:8px 0;font-size:11px;color:var(--mut);min-width:0}
 nav button b{display:block;font-size:22px}
 nav button.on{color:var(--pri);font-weight:700}
 main{padding:12px;max-width:900px;margin:auto}
@@ -132,14 +132,14 @@ function dette(cid){
 const PAY={cash:'💵 Espèces',momo:'📱 MTN MoMo',om:'🟠 Orange Money',credit:'📒 Crédit'};
 
 // ===================== NAVIGATION =====================
-let tab='vendre',cat='Tout',search='',cart=[];
-const TABS=[['vendre','🛒','Vendre'],['stock','📦','Stock'],['clients','📒','Crédits'],['rapport','📊','Caisse'],['plus','⚙️','Plus']];
+let tab='accueil',cat='Tout',search='',cart=[];
+const TABS=[['accueil','🏠','Accueil'],['vendre','🛒','Vendre'],['stock','📦','Stock'],['clients','📒','Crédits'],['rapport','📊','Caisse'],['plus','⚙️','Plus']];
 function render(){
   $('#shopName').textContent='🏪 '+S.boutique;
   $('#today').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   $('#hdrTotal').textContent=F(S.ventes.filter(v=>isToday(v.date)&&!v.annule&&v.paiement!=='credit').reduce((a,v)=>a+v.total,0)+S.paiements.filter(p=>isToday(p.date)).reduce((a,p)=>a+p.montant,0)-pretsDu(new Date().toDateString()));
   $('#nav').innerHTML=TABS.map(([k,i,l])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')"><b>${i}</b>${l}</button>`).join('');
-  ({vendre:vVendre,stock:vStock,clients:vClients,rapport:vRapport,plus:vPlus})[tab]();
+  ({accueil:vAccueil,vendre:vVendre,stock:vStock,clients:vClients,rapport:vRapport,plus:vPlus})[tab]();
   renderCart();
 }
 function go(t){tab=t;render();scrollTo(0,0)}
@@ -408,12 +408,129 @@ function checkAlerts(){
   const now=new Date();
   S.clients.forEach(c=>{if(c.rappel&&new Date(c.rappel)<=now){const d=dette(c.id);
     if(d>0)notify('cr_'+c.id+c.rappel,'⏰ Rappel crédit : '+c.nom,`Doit ${F(d)}${c.rappelNote?' — '+c.rappelNote:''}`);}});
+  const RJ=S.reglages?.rapport||{on:true,heure:21};
+  if(RJ.on&&now.getHours()>=RJ.heure){
+    const c=chiffres(jour0(),plusJ(jour0(),1));
+    notify('rapport','📊 Rapport du jour',c.ventes?`${c.ventes} vente(s) · vendu ${F(c.ca)} · en caisse ${F(c.caisse)} · bénéfice ${F(c.benef)}`:'Aucune vente enregistrée aujourd\'hui. Avez-vous oublié de noter des ventes ?');
+  }
   const J=S.reglages?.joursExp??30;
   const exp=S.produits.filter(p=>p.exp&&p.stock>0&&joursRest(p.exp)<=J);
   if(exp.length){const per=exp.filter(p=>joursRest(p.exp)<0).length;
     notify('exp','📅 Dates d\'expiration',`${exp.length} produit(s) expirent dans moins de ${J} jours${per?` (dont ${per} déjà périmé)`:''} : ${exp.slice(0,4).map(p=>p.nom).join(', ')}`);}
 }
 setInterval(checkAlerts,60000);
+
+// ===================== CHIFFRES D'UNE PÉRIODE =====================
+function chiffres(a,b){ // a inclus, b exclu (Date)
+  const ok=d=>{d=new Date(d);return d>=a&&d<b};
+  const vs=S.ventes.filter(v=>!v.annule&&ok(v.date));
+  const r={ventes:vs.length,ca:0,cout:0,cash:0,mm:0,credit:0,pret:0,rec:0,dep:0};
+  vs.forEach(v=>{
+    if(v.paiement==='cash')r.cash+=v.total;else if(v.paiement==='credit')r.credit+=v.total;else r.mm+=v.total;
+    v.lignes.forEach(l=>{if(l.cash){r.pret+=l.prix*l.n;return}r.ca+=l.prix*l.n;const p=l.pid&&prod(l.pid);if(p)r.cout+=p.cout*l.qte*l.n});
+  });
+  r.rec=S.paiements.filter(p=>ok(p.date)).reduce((x,p)=>x+p.montant,0);
+  r.dep=(S.depenses||[]).filter(d=>ok(d.date)).reduce((x,d)=>x+d.montant,0);
+  r.benef=r.ca-r.cout;r.net=r.benef-r.dep;r.caisse=r.cash+r.rec-r.pret;
+  return r;
+}
+const jour0=(d=new Date())=>{d=new Date(d);d.setHours(0,0,0,0);return d};
+const plusJ=(d,n)=>{d=new Date(d);d.setDate(d.getDate()+n);return d};
+// Période « mois » qui commence le jour choisi (ex : le 15)
+function periodeMois(decal=0){
+  const jd=S.reglages?.debutMois||1,t=new Date();
+  const debut=(y,m)=>new Date(y,m,Math.min(jd,new Date(y,m+1,0).getDate()));
+  let y=t.getFullYear(),m=t.getMonth();if(jour0(t)<debut(y,m))m--;
+  m+=decal;const a=debut(y,m),b=debut(y,m+1);return{a,b};
+}
+const fd=d=>new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+
+// ===================== ACCUEIL =====================
+function vAccueil(){
+  const resets=S.reglages?.resets||[],depuis=resets.length?new Date(resets.at(-1)):null;
+  const apres=d=>depuis&&depuis>d?depuis:d; // les comptes repartent de la dernière remise à zéro
+  const t=chiffres(apres(jour0()),plusJ(jour0(),1));
+  const {a,b}=periodeMois(),m=chiffres(apres(a),b);
+  const tot=depuis?chiffres(depuis,new Date(8.64e15)):null;
+  const low=S.produits.filter(p=>p.stock<=p.seuil).length;
+  const J=S.reglages?.joursExp??30,exp=S.produits.filter(p=>p.exp&&p.stock>0&&joursRest(p.exp)<=J).length;
+  const dus=S.clients.filter(c=>c.rappel&&new Date(c.rappel)<=new Date()&&dette(c.id)>0);
+  const dehors=S.clients.reduce((x,c)=>x+Math.max(0,dette(c.id)),0);
+  $('#app').innerHTML=`
+   <div class="card" style="background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff">
+    <div style="opacity:.85">Aujourd'hui · ${t.ventes} vente(s)</div>
+    <div class="big">${F(t.ca)}</div>
+    <div class="row" style="margin-top:6px;font-size:13px"><span>💵 En caisse<br><b>${F(t.caisse)}</b></span><span>📱 Mobile M.<br><b>${F(t.mm)}</b></span><span>📈 Bénéfice<br><b>${F(t.benef)}</b></span></div></div>
+   <div class="row" style="margin-bottom:10px"><button class="btn" onclick="go('vendre')">🛒 Vendre</button><button class="btn org" onclick="mDepense()">💸 Dépense</button><button class="btn sec" onclick="mArrivage()">🚚 Arrivage</button></div>
+   <div class="card" onclick="mDepenses()" style="cursor:pointer"><div class="row"><b>📅 Ce mois (${fd(a)} → ${fd(plusJ(b,-1))})</b><span class="mut" style="text-align:right">Dépenses ›</span></div>
+    <div class="stats" style="margin-top:8px"><div><div class="mut">Vendu</div><b>${F(m.ca)}</b></div><div><div class="mut">Bénéfice</div><b class="grn">${F(m.benef)}</b></div>
+    <div><div class="mut">Dépenses</div><b class="red">− ${F(m.dep)}</b></div><div><div class="mut">Bénéfice net</div><b class="${m.net>=0?'grn':'red'}" style="font-size:20px">${F(m.net)}</b></div></div></div>
+   ${dus.length||low||exp?`<div class="card"><b>🔔 À faire</b><div class="list">
+     ${dus.map(c=>`<div class="it" onclick="mClientDet('${c.id}')"><span>⏰ ${esc(c.nom)} devait payer</span><b class="red">${F(dette(c.id))}</b></div>`).join('')}
+     ${low?`<div class="it" onclick="go('stock')"><span>⚠️ Produits à racheter</span><b class="org">${low}</b></div>`:''}
+     ${exp?`<div class="it" onclick="go('stock')"><span>📅 Expiration proche</span><b class="red">${exp}</b></div>`:''}</div></div>`:''}
+   <div class="card" onclick="go('clients')" style="cursor:pointer"><div class="row"><span>📒 Crédits dehors</span><b class="red" style="text-align:right">${F(dehors)}</b></div></div>
+   ${tot?`<div class="card"><div class="mut">Comptes depuis le ${new Date(depuis).toLocaleDateString('fr-FR')}</div><div class="row"><b>${F(tot.ca)} vendus</b><b class="grn" style="text-align:right">${F(tot.net)} net</b></div></div>`:''}
+   <div style="text-align:right"><button title="Comptes" onclick="mComptes()" style="border:0;background:none;color:var(--mut);font-size:18px;opacity:.6">↺</button></div>`;
+}
+
+// ===================== DÉPENSES =====================
+const CATDEP=['Transport','Électricité','Loyer','Eau','Salaire','Pour la maison','Taxe / mairie','Autre'];
+function mDepense(id){
+  const d=id?S.depenses.find(x=>x.id===id):{cat:'Transport',montant:'',note:'',date:new Date().toISOString()};
+  modal(`<h2>💸 ${id?'Modifier la':'Nouvelle'} dépense</h2>
+   <label>Type</label><div class="quick">${CATDEP.map(c=>`<button class="dc ${c===d.cat?'on':''}" style="${c===d.cat?'background:#ecfdf5;border-color:var(--pri)':''}" onclick="document.querySelectorAll('.dc').forEach(b=>{b.style.background='';b.style.borderColor=''});this.style.background='#ecfdf5';this.style.borderColor='var(--pri)';$('#d_c').value='${c}'">${c}</button>`).join('')}</div>
+   <input type="hidden" id="d_c" value="${esc(d.cat)}">
+   <div class="row"><div><label>Montant (F)</label><input id="d_m" type="number" inputmode="numeric" value="${d.montant}"></div><div><label>Date</label><input id="d_d" type="date" value="${d.date.slice(0,10)}"></div></div>
+   <label>Note</label><input id="d_n" value="${esc(d.note)}" placeholder="ex: moto pour le marché">
+   <div class="row" style="margin-top:12px">${id?`<button class="btn red" style="flex:0" onclick="if(confirm('Supprimer cette dépense ?')){S.depenses=S.depenses.filter(x=>x.id!=='${id}');save();mDepenses();render()}">🗑</button>`:''}
+   <button class="btn sec" onclick="closeM()">Annuler</button><button class="btn" onclick="saveDep('${id||''}')">Enregistrer</button></div>`);
+}
+function saveDep(id){
+  const m=+$('#d_m').value;if(!(m>0))return toast('Montant ?');
+  const dd=$('#d_d').value,now=new Date(),date=dd===now.toISOString().slice(0,10)||!dd?now.toISOString():new Date(dd+'T12:00:00').toISOString();
+  const o={cat:$('#d_c').value,montant:m,note:$('#d_n').value,date};
+  S.depenses=S.depenses||[];if(id)Object.assign(S.depenses.find(x=>x.id===id),o);else S.depenses.push({id:uid(),...o});
+  save();toast('✅ Dépense notée');mDepenses();render();
+}
+let depDec=0;
+function mDepenses(){
+  const {a,b}=periodeMois(depDec),m=chiffres(a,b);
+  const ds=(S.depenses||[]).filter(d=>new Date(d.date)>=a&&new Date(d.date)<b).sort((x,y)=>y.date.localeCompare(x.date));
+  const parCat={};ds.forEach(d=>parCat[d.cat]=(parCat[d.cat]||0)+d.montant);
+  modal(`<h2>💸 Dépenses et bénéfices</h2>
+   <div class="row"><button class="btn sec" style="flex:0" onclick="depDec--;mDepenses()">◀</button><b style="text-align:center">${fd(a)} → ${fd(plusJ(b,-1))}</b><button class="btn sec" style="flex:0" onclick="if(depDec<0){depDec++;mDepenses()}">▶</button></div>
+   <div class="mut" style="text-align:center;margin:4px 0">Début du mois : le <b>${S.reglages?.debutMois||1}</b> <a href="#" onclick="event.preventDefault();const j=prompt('Le mois commence quel jour ? (1 à 31)',S.reglages?.debutMois||1);if(j&&+j>=1&&+j<=31){S.reglages={...S.reglages,debutMois:+j};save();depDec=0;mDepenses();render()}">changer</a></div>
+   <div class="card" style="background:#f8fafc"><div class="list">
+    <div class="it"><span>Vendu</span><b>${F(m.ca)}</b></div>
+    <div class="it"><span>− Prix d'achat des produits</span><b>${F(m.cout)}</b></div>
+    <div class="it"><span>= Bénéfice sur les ventes</span><b class="grn">${F(m.benef)}</b></div>
+    <div class="it"><span>− Dépenses</span><b class="red">${F(m.dep)}</b></div>
+    <div class="it"><b>= Bénéfice net</b><b class="${m.net>=0?'grn':'red'}" style="font-size:22px">${F(m.net)}</b></div></div></div>
+   ${Object.keys(parCat).length?`<div class="mut">${Object.entries(parCat).sort((x,y)=>y[1]-x[1]).map(([c,v])=>`${esc(c)} ${F(v)}`).join(' · ')}</div>`:''}
+   <div class="row" style="margin:10px 0"><button class="btn org" onclick="mDepense()">+ Dépense</button>${ds.length===0&&depDec===0?`<button class="btn sec" onclick="copierMois()">Copier le mois passé</button>`:''}</div>
+   <div class="list">${ds.map(d=>`<div class="it" onclick="mDepense('${d.id}')"><div>${esc(d.cat)}<div class="mut">${new Date(d.date).toLocaleDateString('fr-FR')}${d.note?' · '+esc(d.note):''}</div></div><b class="red">${F(d.montant)}</b></div>`).join('')||'<div class="mut">Aucune dépense</div>'}</div>
+   <button class="btn sec full" style="margin-top:12px" onclick="closeM()">Fermer</button>`);
+}
+function copierMois(){
+  const p=periodeMois(-1),c=periodeMois(0);
+  const ds=(S.depenses||[]).filter(d=>new Date(d.date)>=p.a&&new Date(d.date)<p.b);
+  if(!ds.length)return toast('Rien le mois passé');
+  ds.forEach(d=>{let nd=new Date(d.date);nd.setMonth(nd.getMonth()+1);if(nd>=c.b)nd=plusJ(c.b,-1);if(nd<c.a)nd=c.a;S.depenses.push({...d,id:uid(),date:nd.toISOString()})});
+  save();toast(`✅ ${ds.length} dépense(s) copiée(s)`);mDepenses();render();
+}
+
+// ===================== RECOMMENCER À ZÉRO =====================
+function mComptes(){
+  const R=S.reglages?.resets||[];
+  const bornes=[new Date(0),...R.map(r=>new Date(r)),new Date(8.64e15)];
+  const per=[];for(let i=0;i<bornes.length-1;i++){const c=chiffres(bornes[i],bornes[i+1]);per.push({a:bornes[i],b:bornes[i+1],c})}
+  modal(`<h2>↺ Comptes</h2><div class="mut">Recommencer les comptes à zéro. <b>Rien n'est effacé</b> : ventes, stock, crédits et historique restent.</div>
+   <button class="btn org full" style="margin-top:10px" onclick="if(confirm('Recommencer les comptes à zéro maintenant ?')){S.reglages={...S.reglages,resets:[...R,new Date().toISOString()]};save();toast('✅ Comptes remis à zéro');mComptes();render()}">Recommencer à zéro</button>
+   ${R.length?`<h3>Anciens comptes</h3><div class="list">${per.slice(0,-1).reverse().map(p=>`<div class="it"><div>${p.a.getTime()?new Date(p.a).toLocaleDateString('fr-FR'):'Début'} → ${new Date(p.b).toLocaleDateString('fr-FR')}<div class="mut">${p.c.ventes} vente(s) · net ${F(p.c.net)}</div></div><b>${F(p.c.ca)}</b></div>`).join('')}</div>
+   <button class="btn sec full" style="margin-top:10px" onclick="if(confirm('Annuler la dernière remise à zéro ?')){S.reglages.resets=R.slice(0,-1);save();mComptes();render()}">Annuler la dernière remise à zéro</button>`:''}
+   <button class="btn sec full" style="margin-top:10px" onclick="closeM()">Fermer</button>`);
+}
 
 // ===================== CAISSE / RAPPORT =====================
 let rDay=0;
@@ -496,6 +613,8 @@ function vPlus(){
     <button class="btn full" style="margin-top:8px" onclick="Notification.requestPermission().then(()=>render())">Activer les notifications</button>
     <label>Prévenir pour l'expiration quand il reste moins de (jours)</label>
     <div class="row"><input id="jx" type="number" min="1" value="${S.reglages?.joursExp??30}"><button class="btn" style="flex:0" onclick="S.reglages={...S.reglages,joursExp:Math.max(1,+$('#jx').value||30)};S.notifLog={};save();checkAlerts();toast('✅ Réglé')">OK</button></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--txt);font-size:15px"><input type="checkbox" style="width:22px;height:22px" ${(S.reglages?.rapport?.on??true)?'checked':''} onchange="S.reglages={...S.reglages,rapport:{...(S.reglages?.rapport||{heure:21}),on:this.checked}};save()">📊 Rapport du jour chaque soir à</label>
+    <select onchange="S.reglages={...S.reglages,rapport:{...(S.reglages?.rapport||{on:true}),heure:+this.value}};S.notifLog&&delete S.notifLog.rapport;save()">${[17,18,19,20,21,22,23].map(h=>`<option value="${h}" ${(S.reglages?.rapport?.heure??21)===h?'selected':''}>${h} h</option>`).join('')}</select>
     <button class="btn sec full" style="margin-top:8px" onclick="S.notifLog={};checkAlerts()">Tester les alertes maintenant</button></div>
    <div class="card"><b>💾 Sauvegarde</b><div class="mut">Les données sont dans ce téléphone. Faites une sauvegarde régulièrement.</div>
    <div class="row" style="margin-top:10px"><button class="btn" onclick="exporter()">⬇️ Exporter</button><label class="btn sec" style="text-align:center;margin:0;color:var(--txt);font-size:16px">⬆️ Importer<input type="file" accept=".json" style="display:none" onchange="importer(this)"></label></div></div>
