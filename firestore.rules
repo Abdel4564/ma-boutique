@@ -1,6 +1,6 @@
 rules_version = '2';
 // Ma Boutique — règles de sécurité
-// - Une boutique = shops/{code}. Seul le patron (owner) gère la boutique.
+// - Une boutique = shops/{code}. Le patron (owner) et un administrateur nommé par lui gèrent la boutique.
 // - Un vendeur demande à rejoindre (statut « attente ») ; le patron l'accepte (« ok »).
 // - Un vendeur accepté peut vendre, faire des bons, noter des paiements et des clients,
 //   et changer UNIQUEMENT le stock des produits. Pas de dépenses, pas d'annulation, pas de suppression.
@@ -8,7 +8,13 @@ service cloud.firestore {
   match /databases/{db}/documents {
     function connecte() { return request.auth != null; }
     function boutique(s) { return get(/databases/$(db)/documents/shops/$(s)).data; }
-    function estPatron(s) { return connecte() && boutique(s).owner == request.auth.uid; }
+    // patron = propriétaire OU administrateur accepté (mêmes droits)
+    function estPatron(s) {
+      let b = boutique(s);
+      let m = b.membres.get(request.auth.uid, {});
+      return connecte() && (b.owner == request.auth.uid
+        || (m.get('role', '') == 'admin' && m.get('statut', '') == 'ok'));
+    }
     function estVendeur(s) {
       return connecte() && boutique(s).membres.get(request.auth.uid, {}).get('statut', '') == 'ok';
     }
@@ -19,7 +25,13 @@ service cloud.firestore {
                     && request.resource.data.membres.size() == 0;
       allow update: if (connecte() && resource.data.owner == request.auth.uid
                         && request.resource.data.owner == resource.data.owner)
+                    || (adminAccepte() && request.resource.data.owner == resource.data.owner)
                     || demandeVendeur();
+
+      function adminAccepte() {
+        let m = resource.data.membres.get(request.auth.uid, {});
+        return connecte() && m.get('role', '') == 'admin' && m.get('statut', '') == 'ok';
+      }
       allow delete: if connecte() && resource.data.owner == request.auth.uid;
 
       // Un utilisateur connecté peut seulement s'ajouter lui-même, en vendeur « en attente »

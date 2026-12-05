@@ -897,11 +897,16 @@ function importer(inp){
 // Le stock est envoyé en « +/- » (increment) : deux vendeurs qui vendent en même temps, même hors ligne, ne s'écrasent jamais.
 const COLS=['produits','clients','ventes','paiements','achats','depenses'];
 // Les carnets (notes, activités à côté) sont privés au patron : les vendeurs ne les reçoivent pas.
-function mesCols(){return shopDoc&&fbUser&&shopDoc.owner===fbUser.uid?[...COLS,'carnets','soldes']:COLS}
+function mesCols(){return shopDoc&&fbUser&&estAdmin()?[...COLS,'carnets','soldes']:COLS}
+// Administrateurs : le créateur (propriétaire) + 1 administrateur nommé par lui, avec les mêmes droits que le patron.
+const MAX_ADMINS=2;
+function estProprio(){return !!(shopDoc&&fbUser&&shopDoc.owner===fbUser.uid)}
+function estAdmin(){const m=shopDoc?.membres?.[fbUser?.uid];return estProprio()||!!(m&&m.role==='admin'&&m.statut==='ok')}
+function nbAdmins(){return 1+Object.values(shopDoc?.membres||{}).filter(m=>m.role==='admin'&&m.statut==='ok').length}
 const SID_KEY='maboutique_sid';
 let fbUser=null,sid=null,shopDoc=null,last={},ready={},unsubs=[],fbReady=false,fbErr='';
 const enLigne=()=>!!(sid&&shopDoc);
-const role=()=>!enLigne()?'patron':shopDoc.owner===fbUser?.uid?'patron':'vendeur';
+const role=()=>!enLigne()?'patron':estAdmin()?'patron':'vendeur';
 const patron=()=>role()==='patron';
 const moi=()=>fbUser?(fbUser.displayName||fbUser.email||'Vendeur'):'';
 const db=()=>firebase.firestore();
@@ -926,6 +931,7 @@ async function fbInit(){
       // retrouver sa boutique (patron ou vendeur) sur un nouveau téléphone
       try{
         let q=await db().collection('shops').where('owner','==',u.uid).limit(1).get();
+        if(q.empty)q=await db().collection('shops').where(`membres.${u.uid}.role`,'==','admin').limit(1).get();
         if(q.empty)q=await db().collection('shops').where(`membres.${u.uid}.role`,'==','vendeur').limit(1).get();
         if(!q.empty)return startSync(q.docs[0].id);
       }catch(e){}
@@ -973,7 +979,8 @@ function startSync(code){
   stopSync();sid=code;localStorage.setItem(SID_KEY,code);
   unsubs.push(db().doc('shops/'+code).onSnapshot(d=>{
     if(!d.exists){toast('Boutique supprimée');stopSync();localStorage.removeItem(SID_KEY);render();return}
-    const was=shopDoc&&shopStatut();shopDoc=d.data();
+    const was=shopDoc&&shopStatut(),cols=shopDoc&&mesCols().join();shopDoc=d.data();
+    if(unsubs.dataOn&&cols&&cols!==mesCols().join()){toast(estAdmin()?'⭐ Vous êtes maintenant administrateur':'Vous êtes maintenant vendeur');setTimeout(()=>location.reload(),1500);return}
     S.boutique=shopDoc.nom||S.boutique;S.reglages={...(S.reglages||{}),...(shopDoc.reglages||{})};last._shop=JSON.stringify({b:S.boutique,r:shopDoc.reglages||{}});
     if(shopStatut()==='ok'&&!unsubs.dataOn)ecouterDonnees(code);
     if(was==='ok'&&shopStatut()!=='ok'){toast('Accès retiré par le patron');}
@@ -1026,6 +1033,8 @@ async function pushAll(tout){
 }
 async function vendeurStatut(uid,statut){
   const r=db().doc('shops/'+sid);
+  if(statut==='admin'){if(nbAdmins()>=MAX_ADMINS)return toast('Déjà '+MAX_ADMINS+' administrateurs');if(!confirm('Nommer cette personne administrateur ? Elle aura tous les droits du patron (stock, bénéfices, dépenses, carnets, soldes, vendeurs).'))return;await r.update({[`membres.${uid}.role`]:'admin'});return toast('⭐ Administrateur nommé')}
+  if(statut==='vendeur'){if(!confirm('Retirer les droits administrateur ? Elle redevient vendeur.'))return;await r.update({[`membres.${uid}.role`]:'vendeur'});return}
   if(statut==='retirer'){if(!confirm('Retirer ce vendeur ?'))return;await r.update({[`membres.${uid}`]:firebase.firestore.FieldValue.delete()})}
   else await r.update({[`membres.${uid}.statut`]:statut});
 }
@@ -1052,11 +1061,14 @@ function carteEnLigne(){
   if(st==='attente')return box(`${qui}<div class="card" style="background:#fef3c7;margin-top:8px">⏳ Demande envoyée à <b>${esc(shopDoc?.nom||sid)}</b>. Attendez que le patron vous accepte.</div>`);
   if(st==='refuse'||st==='aucun')return box(`${qui}<div class="red" style="margin-top:8px">Accès refusé ou retiré pour ${esc(sid)}.</div><button class="btn sec full" style="margin-top:8px" onclick="stopSync();localStorage.removeItem('${SID_KEY}');render()">Quitter</button>`);
   if(!patron())return box(`${qui}<div style="margin-top:6px">🏪 <b>${esc(S.boutique)}</b> · vous êtes <b>vendeur</b> · ✅ synchronisé</div>`);
+  const proprio=estProprio();
   const M=Object.entries(shopDoc.membres||{});
   return box(`${qui}<div style="margin-top:6px">Code : <b>${sid}</b> · ✅ synchronisé</div>
     <button class="btn full" style="margin-top:10px" onclick="montrerQR()">📲 Inviter un vendeur (QR)</button>
-    <h3 style="margin:12px 0 4px">👥 Vendeurs</h3><div class="list">${M.map(([u,m])=>`<div class="it"><div>${esc(m.nom)}<div class="mut">${esc(m.email||'')} · ${m.statut==='attente'?'⏳ en attente':m.statut==='ok'?'✅ actif':'⛔ refusé'}</div></div>
-      <div class="row" style="flex:0;white-space:nowrap">${m.statut!=='ok'?`<button class="btn" style="padding:8px 10px" onclick="vendeurStatut('${u}','ok')">Accepter</button>`:''}${m.statut==='attente'?`<button class="btn sec" style="padding:8px 10px" onclick="vendeurStatut('${u}','refuse')">Refuser</button>`:''}<button class="x" onclick="vendeurStatut('${u}','retirer')">×</button></div></div>`).join('')||'<div class="mut">Aucun vendeur pour l\'instant</div>'}</div>`);
+    <div class="mut" style="margin-top:8px">Vous êtes <b>${proprio?'propriétaire':'administrateur'}</b> · administrateurs : ${nbAdmins()}/${MAX_ADMINS}${proprio?'':' · propriétaire : '+esc(shopDoc.ownerNom||'')}</div>
+    <h3 style="margin:12px 0 4px">Équipe</h3><div class="list">${M.sort((a,b)=>(b[1].role==='admin')-(a[1].role==='admin')).map(([u,m])=>`<div class="it"><div>${esc(m.nom)} ${m.role==='admin'?'<span class="badge b-grn">⭐ admin</span>':''}<div class="mut">${esc(m.email||'')} · ${m.statut==='attente'?'⏳ en attente':m.statut==='ok'?(m.role==='admin'?'administrateur':'vendeur actif'):'⛔ refusé'}</div>
+      ${proprio&&m.statut==='ok'?(m.role==='admin'?`<a href="#" class="mut" style="color:var(--org);font-weight:600" onclick="event.preventDefault();vendeurStatut('${u}','vendeur')">retirer admin</a>`:nbAdmins()<MAX_ADMINS?`<a href="#" class="mut" style="color:var(--pri);font-weight:600" onclick="event.preventDefault();vendeurStatut('${u}','admin')">⭐ nommer administrateur</a>`:''):''}</div>
+      <div class="row" style="flex:0;white-space:nowrap">${m.statut!=='ok'?`<button class="btn" style="padding:8px 10px" onclick="vendeurStatut('${u}','ok')">Accepter</button>`:''}${m.statut==='attente'?`<button class="btn sec" style="padding:8px 10px" onclick="vendeurStatut('${u}','refuse')">Refuser</button>`:''}${proprio||m.role!=='admin'?`<button class="x" onclick="vendeurStatut('${u}','retirer')">×</button>`:''}</div></div>`).join('')||'<div class="mut">Aucun vendeur pour l\'instant</div>'}</div>`);
 }
 
 render();
