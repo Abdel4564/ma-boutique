@@ -1,0 +1,49 @@
+rules_version = '2';
+// Ma Boutique — règles de sécurité
+// - Une boutique = shops/{code}. Seul le patron (owner) gère la boutique.
+// - Un vendeur demande à rejoindre (statut « attente ») ; le patron l'accepte (« ok »).
+// - Un vendeur accepté peut vendre, faire des bons, noter des paiements et des clients,
+//   et changer UNIQUEMENT le stock des produits. Pas de dépenses, pas d'annulation, pas de suppression.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function connecte() { return request.auth != null; }
+    function boutique(s) { return get(/databases/$(db)/documents/shops/$(s)).data; }
+    function estPatron(s) { return connecte() && boutique(s).owner == request.auth.uid; }
+    function estVendeur(s) {
+      return connecte() && boutique(s).membres.get(request.auth.uid, {}).get('statut', '') == 'ok';
+    }
+
+    match /shops/{s} {
+      allow read: if connecte();
+      allow create: if connecte() && request.resource.data.owner == request.auth.uid
+                    && request.resource.data.membres.size() == 0;
+      allow update: if (connecte() && resource.data.owner == request.auth.uid
+                        && request.resource.data.owner == resource.data.owner)
+                    || demandeVendeur();
+      allow delete: if connecte() && resource.data.owner == request.auth.uid;
+
+      // Un utilisateur connecté peut seulement s'ajouter lui-même, en vendeur « en attente »
+      function demandeVendeur() {
+        let avant = resource.data.membres;
+        let apres = request.resource.data.membres;
+        let moi = apres.get(request.auth.uid, {});
+        return connecte()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membres'])
+          && apres.diff(avant).affectedKeys().hasOnly([request.auth.uid])
+          && moi.get('statut', '') == 'attente'
+          && moi.get('role', '') == 'vendeur';
+      }
+
+      match /{col}/{id} {
+        allow read: if estPatron(s) || estVendeur(s);
+        allow create: if estPatron(s)
+                      || (estVendeur(s) && col in ['ventes', 'paiements', 'clients']);
+        allow update: if estPatron(s)
+                      || (estVendeur(s) && col == 'produits'
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock']))
+                      || (estVendeur(s) && col == 'clients');
+        allow delete: if estPatron(s);
+      }
+    }
+  }
+}
