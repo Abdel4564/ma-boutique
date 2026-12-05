@@ -193,7 +193,7 @@ function demo(){
 }
 let S;
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!S)S=demo();}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ Sauvegarde impossible')}if(typeof syncPush==='function')syncPush()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ Sauvegarde impossible')}if(typeof syncPush==='function')syncPush();if(typeof planifierNatif==='function')planifierNatif()}
 load();
 
 // ===================== OUTILS =====================
@@ -512,10 +512,23 @@ function saveBon(cid){
 }
 
 // ===================== NOTIFICATIONS =====================
-function askNotif(){if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}
+function askNotif(){if(natifNotif())return Capacitor.Plugins.LocalNotifications.requestPermissions().then(planifierNatif);if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}
+// Application Android : vraies notifications, même téléphone verrouillé ou appli fermée
+const natifNotif=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins.LocalNotifications);
+let tPlan;function planifierNatif(){if(!natifNotif())return;clearTimeout(tPlan);tPlan=setTimeout(async()=>{try{
+  const LN=Capacitor.Plugins.LocalNotifications,p=await LN.checkPermissions();if(p.display!=='granted')return;
+  const old=await LN.getPending();if(old.notifications.length)await LN.cancel({notifications:old.notifications.map(n=>({id:n.id}))});
+  const R=S.reglages?.rapport||{},n=[];
+  if(R.on??true)n.push({id:1,title:'📊 Rapport du jour',body:'Ouvrez MAGAWA pour voir les ventes, la caisse et le bénéfice du jour.',schedule:{on:{hour:R.heure??21,minute:0},allowWhileIdle:true}});
+  n.push({id:2,title:'☀️ Soldes du matin',body:'Notez les soldes Airtel et Moov (stock, appel, Money).',schedule:{on:{hour:7,minute:30},allowWhileIdle:true}});
+  n.push({id:3,title:'🌙 Soldes du soir',body:'Notez les soldes Airtel et Moov du soir pour connaître le vendu.',schedule:{on:{hour:19,minute:30},allowWhileIdle:true}});
+  S.clients.forEach((c,i)=>{if(c.rappel&&new Date(c.rappel)>new Date()&&dette(c.id)>0)n.push({id:100+i,title:'⏰ '+c.nom+' doit payer',body:F(dette(c.id))+(c.rappelNote?' · '+c.rappelNote:''),schedule:{at:new Date(c.rappel),allowWhileIdle:true}})});
+  await LN.schedule({notifications:n});
+}catch(e){}},1500)}
 function notify(key,titre,corps){
   S.notifLog=S.notifLog||{};const today=new Date().toDateString();
   if(S.notifLog[key]===today)return;S.notifLog[key]=today;save();
+  if(natifNotif()){Capacitor.Plugins.LocalNotifications.schedule({notifications:[{id:Math.floor(Math.random()*1e6)+1000,title:titre,body:corps}]}).catch(()=>toast('🔔 '+titre+' — '+corps));return}
   if('Notification' in window&&Notification.permission==='granted'){
     if(navigator.serviceWorker?.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(titre,{body:corps,icon:'icon.svg'}));
     else try{new Notification(titre,{body:corps,icon:'icon.svg'})}catch(e){toast('🔔 '+titre+' — '+corps)}
@@ -871,8 +884,8 @@ function vPlus(){
    ${patron()?`<div class="alert" onclick="mCarnets()"><span class="ai t-red">${ic('note')}</span><div><b>Carnets</b><div class="mut">notes, salle de jeu, activités à côté</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>`:""}
    ${patron()?`<div class="card"><label>Nom de la boutique</label><div class="row"><input id="bn" value="${esc(S.boutique)}"><button class="btn" style="flex:0" onclick="S.boutique=$('#bn').value||'Ma Boutique';save();render()">OK</button></div></div>`:''}
    <div class="card"><b>Notifications</b>
-    <div class="mut">État : <b>${!('Notification' in window)?'non supportées':Notification.permission==='granted'?'✅ activées':Notification.permission==='denied'?'❌ bloquées (autoriser dans le navigateur)':'pas encore activées'}</b></div>
-    <button class="btn full" style="margin-top:8px" onclick="Notification.requestPermission().then(()=>render())">Activer les notifications</button>
+    <div class="mut">État : <b>${natifNotif()?'📱 notifications Android (même appli fermée)':!('Notification' in window)?'non supportées':Notification.permission==='granted'?'✅ activées':Notification.permission==='denied'?'❌ bloquées (autoriser dans le navigateur)':'pas encore activées'}</b></div>
+    <button class="btn full" style="margin-top:8px" onclick="Promise.resolve(natifNotif()?askNotif():('Notification' in window)&&Notification.requestPermission()).then(()=>render())">Activer les notifications</button>
     <label>Prévenir pour l'expiration quand il reste moins de (jours)</label>
     <div class="row"><input id="jx" type="number" min="1" value="${S.reglages?.joursExp??30}"><button class="btn" style="flex:0" onclick="S.reglages={...S.reglages,joursExp:Math.max(1,+$('#jx').value||30)};S.notifLog={};save();checkAlerts();toast('✅ Réglé')">OK</button></div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--txt);font-size:15px"><input type="checkbox" style="width:22px;height:22px" ${(S.reglages?.rapport?.on??true)?'checked':''} onchange="S.reglages={...S.reglages,rapport:{...(S.reglages?.rapport||{heure:21}),on:this.checked}};save()">Rapport du jour chaque soir à</label>
@@ -941,7 +954,15 @@ async function fbInit(){
     });
   }catch(e){fbErr='Pas de connexion pour charger la synchro';render()}
 }
+// Application Android : Google interdit sa connexion dans une page intégrée, on passe par la connexion native du téléphone.
+const natif=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 async function connexionGoogle(){
+  if(natif()){
+    try{const FA=Capacitor.Plugins.FirebaseAuthentication;const r=await FA.signInWithGoogle({skipNativeAuth:true});
+      await firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential.idToken))}
+    catch(e){toast('Connexion impossible : '+(e.code||e.message))}
+    return;
+  }
   const p=new firebase.auth.GoogleAuthProvider();
   try{await firebase.auth().signInWithPopup(p)}
   catch(e){if(/popup/.test(e.code||''))await firebase.auth().signInWithRedirect(p);else toast('Connexion impossible : '+(e.code||e.message))}
@@ -1073,6 +1094,7 @@ function carteEnLigne(){
 
 render();
 fbInit();
+if(natifNotif())askNotif();
 setTimeout(checkAlerts,1500);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
