@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>MAGAWA</title>
 <link rel="manifest" href="manifest.json">
@@ -142,6 +142,31 @@ label{display:block;font-size:13px;font-weight:550;color:var(--mut);margin:10px 
 .sheet h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut2);margin:18px 0 6px}
 .dhead{display:flex;align-items:center;gap:14px;margin-bottom:12px}.dhead .av{width:52px;height:52px;font-size:20px;border-radius:16px}
 .panel{border-radius:14px;padding:12px;margin-top:10px;border:1px solid var(--bd);background:#fcfcfd}
+/* ===== Ressenti d'application ===== */
+html,body{overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+img,svg{-webkit-user-drag:none}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.16;transform:scale(0);animation:rip .5s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+main.sl{animation:sl .26s var(--ease)}main.sr{animation:sr .26s var(--ease)}
+@keyframes sl{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes sr{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.modal.out{animation:fdout .17s ease forwards}.modal.out .sheet{transform:translateY(60px);transition:transform .17s ease}
+@keyframes fdout{to{opacity:0}}
+.dlg-bg{position:fixed;inset:0;background:rgba(15,23,40,.5);z-index:30;display:grid;place-items:center;padding:24px;animation:fdin .15s ease}
+.dlg-bg.out{animation:fdout .15s ease forwards}
+.dlg{background:#fff;border-radius:24px;padding:22px 20px 16px;width:100%;max-width:360px;box-shadow:var(--sh3);animation:pop .22s var(--ease);text-align:center}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.dlg-ic{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;margin:0 auto 12px}.dlg-ic svg{width:24px;height:24px}
+.dlg-t{font-size:16.5px;font-weight:650;color:var(--ink);line-height:1.4}
+.dlg-b{display:flex;gap:8px;margin-top:18px}.dlg-b .btn{flex:1}
+#boot{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 90% at 50% 30%,#14b88f,var(--pri) 55%,#073f37);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .35s ease}
+#boot .logo{background:rgba(255,255,255,.16);box-shadow:none;animation:pop .45s var(--ease)}
+#boot.out{opacity:0}
+.toast{bottom:calc(92px + env(safe-area-inset-bottom));border-radius:14px;padding:13px 18px}
+
+.btn,.act,.tile,nav button,.chip,.alert{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -382,7 +407,7 @@ function mEditProd(id){
    <h3 style="margin:14px 0 4px">Formats de vente</h3><div class="mut">Ex : « Sachet 50F », prix 50, quantité 65 (g)</div>
    <div class="frow mut" style="margin-top:6px"><span>Nom</span><span>Prix F</span><span>Qté (<span class="un"></span>)</span><span></span></div>
    <div id="flist"></div><button class="btn sec full" onclick="ef.push({id:uid(),label:'',prix:0,qte:1});drawF()">+ Ajouter un format</button>
-   <div class="row" style="margin-top:14px">${id?`<button class="btn red" style="flex:0" onclick="if(confirm('Supprimer ce produit ?')){S.produits=S.produits.filter(x=>x.id!=='${id}');save();closeM();render()}">🗑</button>`:''}
+   <div class="row" style="margin-top:14px">${id?`<button class="btn red" style="flex:0" onclick="ask('Supprimer ce produit ?').then(o=>{if(o){S.produits=S.produits.filter(x=>x.id!=='${id}');save();closeM();render()}})">🗑</button>`:''}
    <button class="btn sec" onclick="closeM()">Annuler</button><button class="btn" onclick="saveProd('${id||''}')">Enregistrer</button></div>`);
   drawF();
 }
@@ -636,7 +661,7 @@ function mDepense(id){
    <input type="hidden" id="d_c" value="${esc(d.cat)}">
    <div class="row"><div><label>Montant (F)</label><input id="d_m" type="number" inputmode="numeric" value="${d.montant}"></div><div><label>Date</label><input id="d_d" type="date" value="${d.date.slice(0,10)}"></div></div>
    <label>Note</label><input id="d_n" value="${esc(d.note)}" placeholder="ex: moto pour le marché">
-   <div class="row" style="margin-top:12px">${id?`<button class="btn red" style="flex:0" onclick="if(confirm('Supprimer cette dépense ?')){S.depenses=S.depenses.filter(x=>x.id!=='${id}');save();mDepenses();render()}">🗑</button>`:''}
+   <div class="row" style="margin-top:12px">${id?`<button class="btn red" style="flex:0" onclick="ask('Supprimer cette dépense ?').then(o=>{if(o){S.depenses=S.depenses.filter(x=>x.id!=='${id}');save();mDepenses();render()}})">🗑</button>`:''}
    <button class="btn sec" onclick="closeM()">Annuler</button><button class="btn" onclick="saveDep('${id||''}')">Enregistrer</button></div>`);
 }
 function saveDep(id){
@@ -653,7 +678,7 @@ function mDepenses(){
   const parCat={};ds.forEach(d=>parCat[d.cat]=(parCat[d.cat]||0)+d.montant);
   modal(`<h2>💸 Dépenses et bénéfices</h2>
    <div class="row"><button class="btn sec" style="flex:0" onclick="depDec--;mDepenses()">◀</button><b style="text-align:center">${fd(a)} → ${fd(plusJ(b,-1))}</b><button class="btn sec" style="flex:0" onclick="if(depDec<0){depDec++;mDepenses()}">▶</button></div>
-   <div class="mut" style="text-align:center;margin:4px 0">Début du mois : le <b>${S.reglages?.debutMois||1}</b> <a href="#" onclick="event.preventDefault();const j=prompt('Le mois commence quel jour ? (1 à 31)',S.reglages?.debutMois||1);if(j&&+j>=1&&+j<=31){S.reglages={...S.reglages,debutMois:+j};save();depDec=0;mDepenses();render()}">changer</a></div>
+   <div class="mut" style="text-align:center;margin:4px 0">Début du mois : le <b>${S.reglages?.debutMois||1}</b> <a href="#" onclick="event.preventDefault();demande('Le mois commence quel jour ? (1 à 31)',{type:'number',def:S.reglages?.debutMois||1}).then(j=>{if(j&&+j>=1&&+j<=31){S.reglages={...S.reglages,debutMois:+j};save();depDec=0;mDepenses();render()}})">changer</a></div>
    <div class="card" style="background:#f8fafc"><div class="list">
     <div class="it"><span>Vendu</span><b>${F(m.ca)}</b></div>
     <div class="it"><span>− Prix d'achat des produits</span><b>${F(m.cout)}</b></div>
@@ -679,9 +704,9 @@ function mComptes(){
   const bornes=[new Date(0),...R.map(r=>new Date(r)),new Date(8.64e15)];
   const per=[];for(let i=0;i<bornes.length-1;i++){const c=chiffres(bornes[i],bornes[i+1]);per.push({a:bornes[i],b:bornes[i+1],c})}
   modal(`<h2>↺ Comptes</h2><div class="mut">Recommencer les comptes à zéro. <b>Rien n'est effacé</b> : ventes, stock, crédits et historique restent.</div>
-   <button class="btn org full" style="margin-top:10px" onclick="if(confirm('Recommencer les comptes à zéro maintenant ?')){S.reglages={...S.reglages,resets:[...R,new Date().toISOString()]};save();toast('✅ Comptes remis à zéro');mComptes();render()}">Recommencer à zéro</button>
+   <button class="btn org full" style="margin-top:10px" onclick="ask('Recommencer les comptes à zéro maintenant ?').then(o=>{if(o){S.reglages={...S.reglages,resets:[...R,new Date().toISOString()]};save();toast('✅ Comptes remis à zéro');mComptes();render()}})">Recommencer à zéro</button>
    ${R.length?`<h3>Anciens comptes</h3><div class="list">${per.slice(0,-1).reverse().map(p=>`<div class="it"><div>${p.a.getTime()?new Date(p.a).toLocaleDateString('fr-FR'):'Début'} → ${new Date(p.b).toLocaleDateString('fr-FR')}<div class="mut">${p.c.ventes} vente(s) · net ${F(p.c.net)}</div></div><b>${F(p.c.ca)}</b></div>`).join('')}</div>
-   <button class="btn sec full" style="margin-top:10px" onclick="if(confirm('Annuler la dernière remise à zéro ?')){S.reglages.resets=R.slice(0,-1);save();mComptes();render()}">Annuler la dernière remise à zéro</button>`:''}
+   <button class="btn sec full" style="margin-top:10px" onclick="ask('Annuler la dernière remise à zéro ?').then(o=>{if(o){S.reglages.resets=R.slice(0,-1);save();mComptes();render()}})">Annuler la dernière remise à zéro</button>`:''}
    <button class="btn sec full" style="margin-top:10px" onclick="closeM()">Fermer</button>`);
 }
 
@@ -753,8 +778,8 @@ function vJour(){
    <div class="card"><b>Ventes de la journée</b><div class="list">${[...vs].reverse().map(v=>`<div class="it"><div>${new Date(v.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${PAY[v.paiement]}${v.clientId?' · '+esc(cli(v.clientId)?.nom):''}${v.par?' · 👤 '+esc(v.par):''}<div class="mut">${v.lignes.map(l=>esc(l.n+'× '+l.nom+' '+l.label)).join(', ')}</div></div>
      <div style="text-align:right;white-space:nowrap"><b>${F(v.total)}</b>${patron()?`<br><button class="x" style="font-size:12px;padding:4px 8px" onclick="annuler('${v.id}')">annuler</button>`:''}</div></div>`).join('')||'<div class="mut">Aucune vente</div>'}</div></div>`;
 }
-function annuler(id){
-  if(!confirm('Annuler cette vente ? Le stock sera remis.'))return;
+async function annuler(id){
+  if(!await ask('Annuler cette vente ? Le stock sera remis.'))return;
   const v=S.ventes.find(x=>x.id===id);v.annule=true;
   v.lignes.forEach(l=>{const p=l.pid&&prod(l.pid);if(p)p.stock+=l.qte*l.n});
   save();render();toast('Vente annulée');
@@ -779,8 +804,8 @@ function calcS(f){if(!f)return null;const rc=(f.recharges||[]).reduce((a,x)=>a+x
 function etatSoldes(date){const fs=COMPTES.map(c=>fiche(date,c.k));return {matin:fs.filter(f=>f&&f.matin!=null).length,soir:fs.filter(f=>f&&f.soir!=null).length}}
 function setSolde(k,champ,v){const f=fiche(sJour(sDec),k,1);f[champ]=v===''?null:Math.max(0,+v);save();mSoldes(1)}
 function reprendre(k,v){setSolde(k,'matin',v)}
-function addRecharge(k){const v=prompt('Montant rechargé sur '+COMPTES.find(c=>c.k===k).nom+' (F)');if(!v||!(+v>0))return;const f=fiche(sJour(sDec),k,1);f.recharges=f.recharges||[];f.recharges.push({id:uid(),m:+v,h:new Date().toISOString()});save();toast('✅ Recharge notée');mSoldes(1)}
-function delRecharge(k,id){if(!confirm('Supprimer cette recharge ?'))return;const f=fiche(sJour(sDec),k);f.recharges=f.recharges.filter(x=>x.id!==id);save();mSoldes(1)}
+async function addRecharge(k){const v=await demande('Montant rechargé sur '+COMPTES.find(c=>c.k===k).nom,{type:'number',place:'Montant en F'});if(!v||!(+v>0))return;const f=fiche(sJour(sDec),k,1);f.recharges=f.recharges||[];f.recharges.push({id:uid(),m:+v,h:new Date().toISOString()});save();toast('✅ Recharge notée');mSoldes(1)}
+async function delRecharge(k,id){if(!await ask('Supprimer cette recharge ?'))return;const f=fiche(sJour(sDec),k);f.recharges=f.recharges.filter(x=>x.id!==id);save();mSoldes(1)}
 function mSoldes(garder){
   if(!garder)sDec=0;
   const date=sJour(sDec),hier=sJour(sDec-1),e=etatSoldes(date);
@@ -831,8 +856,8 @@ function mCarnets(){
       ${c.texte?`<div class="mut" style="white-space:pre-wrap;max-height:60px;overflow:hidden;margin-top:4px">${esc(c.texte.slice(0,120))}</div>`:''}</div>`}).join('')||'<div class="mut">Aucun carnet pour l\'instant</div>'}</div>
    <button class="btn sec full" style="margin-top:12px" onclick="closeM()">Fermer</button>`);
 }
-function nouveauCarnet(compte){
-  const t=prompt(compte?'Nom de l\'activité (ex : Salle de jeu)':'Titre de la note');if(t===null)return;
+async function nouveauCarnet(compte){
+  const t=await demande(compte?'Nom de l\'activité':'Titre de la note',{place:compte?'ex : Salle de jeu':'ex : Idées, commandes…'});if(t===null)return;
   const c={id:uid(),titre:t.trim()||'Sans titre',texte:'',couleur:COULEURS[carnets().length%COULEURS.length],lignes:[],compte:!!compte,maj:new Date().toISOString()};
   carnets().push(c);save();mCarnet(c.id);
 }
@@ -858,7 +883,7 @@ function mCarnet(id){
    <div class="row" style="margin:10px 0"><button class="btn" onclick="mLigneC('${id}','+')">+ Argent gagné</button><button class="btn org" onclick="mLigneC('${id}','-')">− Dépense</button></div>
    ${Object.keys(jours).sort().reverse().map(k=>{const t=totC(jours[k]);return `<div style="margin-top:8px;display:flex;justify-content:space-between"><b>${new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</b><b class="${t.n>=0?'grn':'red'}">${F(t.n)}</b></div>
      <div class="list">${jours[k].map(l=>`<div class="it" onclick="mLigneC('${id}','${l.sens}','${l.id}')"><span>${l.sens==='-'?'−':'+'} ${esc(l.lib||(l.sens==='-'?'Dépense':'Recette du jour'))}</span><b class="${l.sens==='-'?'red':'grn'}">${l.sens==='-'?'− ':''}${F(l.montant)}</b></div>`).join('')}</div>`}).join('')||(compte?'<div class="mut">Rien de noté ce mois-ci</div>':'')}
-   <div class="row" style="margin-top:12px"><button class="btn red" style="flex:0" onclick="if(confirm('Supprimer ce carnet et tout ce qu\\'il contient ?')){S.carnets=carnets().filter(x=>x.id!=='${id}');save();mCarnets()}">🗑</button><button class="btn sec" onclick="mCarnets()">◀ Carnets</button></div>`);
+   <div class="row" style="margin-top:12px"><button class="btn red" style="flex:0" onclick="ask('Supprimer ce carnet et tout ce qu\\'il contient ?').then(o=>{if(o){S.carnets=carnets().filter(x=>x.id!=='${id}');save();mCarnets()}})">🗑</button><button class="btn sec" onclick="mCarnets()">◀ Carnets</button></div>`);
 }
 function majCarnet(id,o,silencieux){const c=carnets().find(x=>x.id===id);if(!c)return;Object.assign(c,o,{maj:new Date().toISOString()});save();if(!silencieux)render()}
 function mLigneC(cid,sens,lid){
@@ -866,7 +891,7 @@ function mLigneC(cid,sens,lid){
   modal(`<h2>${sens==='-'?'− Dépense':'+ Argent gagné'} · ${esc(c.titre)}</h2>
    <div class="row"><div><label>Montant (F)</label><input id="l_m" type="number" inputmode="numeric" value="${l.montant}"></div><div><label>Date</label><input id="l_d" type="date" value="${l.date.slice(0,10)}"></div></div>
    <label>Note (facultatif)</label><input id="l_l" value="${esc(l.lib||'')}" placeholder="${sens==='-'?'ex : courant, réparation manette':'ex : recette du jour'}">
-   <div class="row" style="margin-top:12px">${lid?`<button class="btn red" style="flex:0" onclick="if(confirm('Supprimer cette ligne ?')){const c=carnets().find(x=>x.id==='${cid}');c.lignes=c.lignes.filter(x=>x.id!=='${lid}');majCarnet('${cid}',{});mCarnet('${cid}')}">🗑</button>`:''}
+   <div class="row" style="margin-top:12px">${lid?`<button class="btn red" style="flex:0" onclick="ask('Supprimer cette ligne ?').then(o=>{if(o){const c=carnets().find(x=>x.id==='${cid}');c.lignes=c.lignes.filter(x=>x.id!=='${lid}');majCarnet('${cid}',{});mCarnet('${cid}')}})">🗑</button>`:''}
    <button class="btn sec" onclick="mCarnet('${cid}')">Annuler</button><button class="btn ${sens==='-'?'org':''}" onclick="saveLigneC('${cid}','${sens}','${lid||''}')">Enregistrer</button></div>`);
   setTimeout(()=>$('#l_m')?.focus(),50);
 }
@@ -894,14 +919,14 @@ function vPlus(){
    ${patron()?`<div class="card"><b>Sauvegarde</b><div class="mut">${enLigne()?'La boutique est sauvegardée en ligne automatiquement. Vous pouvez aussi garder un fichier.':'Les données sont dans ce téléphone. Faites une sauvegarde régulièrement.'}</div>
    <div class="row" style="margin-top:10px"><button class="btn" onclick="exporter()">⬇️ Exporter</button><label class="btn sec" style="text-align:center;margin:0;color:var(--txt);font-size:16px">⬆️ Importer<input type="file" accept=".json" style="display:none" onchange="importer(this)"></label></div></div>
    <div class="card"><b>Données</b><div class="mut">${S.produits.length} produits · ${S.clients.length} clients · ${S.ventes.length} ventes</div>
-   <button class="btn red full" style="margin-top:10px" onclick="if(confirm('Tout effacer et recommencer avec le catalogue exemple ?')&&confirm('Vraiment ? Pensez à exporter avant.')){S=demo();save();render()}">Réinitialiser</button></div>`:''}`;
+   <button class="btn red full" style="margin-top:10px" onclick="ask('Tout effacer et recommencer avec le catalogue exemple ?').then(o=>o&&ask('Vraiment ? Pensez à exporter avant.')).then(o=>{if(o){S=demo();save();render()}})">Réinitialiser</button></div>`:''}`;
 }
 function exporter(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
   a.download=`boutique-${new Date().toISOString().slice(0,10)}.json`;a.click();
 }
 function importer(inp){
-  const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.produits)throw 0;if(confirm('Remplacer les données actuelles ?')){S=d;save();render();toast('✅ Importé')}}catch(e){toast('Fichier invalide')}};
+  const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.produits)throw 0;ask('Remplacer les données actuelles ?').then(o=>{if(o){S=d;save();render();toast('✅ Importé')}})}catch(e){toast('Fichier invalide')}};
   r.readAsText(inp.files[0]);
 }
 
@@ -968,14 +993,14 @@ async function connexionGoogle(){
   catch(e){if(/popup/.test(e.code||''))await firebase.auth().signInWithRedirect(p);else toast('Connexion impossible : '+(e.code||e.message))}
 }
 async function deconnexion(){
-  if(!confirm('Se déconnecter ? Les données restent en ligne.'))return;
+  if(!await ask('Se déconnecter ? Les données restent en ligne.'))return;
   stopSync();localStorage.removeItem(SID_KEY);await firebase.auth().signOut();
   S=demo();S.produits=[];save();render();
 }
 function stopSync(){unsubs.forEach(f=>f());unsubs=[];sid=null;shopDoc=null;last={};ready={}}
 
 async function creerBoutique(){
-  if(!confirm(`Mettre « ${S.boutique} » en ligne avec les données de ce téléphone ?`))return;
+  if(!await ask(`Mettre « ${S.boutique} » en ligne avec les données de ce téléphone ?`))return;
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code,ex=true;
   while(ex){code='BTQ-'+Array.from({length:5},()=>A[Math.floor(Math.random()*A.length)]).join('');ex=(await db().doc('shops/'+code).get()).exists}
   await db().doc('shops/'+code).set({nom:S.boutique,owner:fbUser.uid,ownerNom:moi(),membres:{},reglages:clean(S.reglages||{}),cree:new Date().toISOString()});
@@ -991,7 +1016,7 @@ async function rejoindre(code){
   const r=db().doc('shops/'+code),d=await r.get().catch(()=>null);
   if(!d||!d.exists)return toast('Code boutique introuvable');
   if(d.data().owner===fbUser.uid)return startSync(code);
-  if(!confirm(`Rejoindre « ${d.data().nom} » comme vendeur ? Les données de ce téléphone seront remplacées par celles de la boutique.`))return;
+  if(!await ask(`Rejoindre « ${d.data().nom} » comme vendeur ? Les données de ce téléphone seront remplacées par celles de la boutique.`))return;
   await r.update({[`membres.${fbUser.uid}`]:{nom:moi(),email:fbUser.email||'',role:'vendeur',statut:'attente',depuis:new Date().toISOString()}});
   history.replaceState(null,'',location.pathname);
   startSync(code);
@@ -1054,9 +1079,9 @@ async function pushAll(tout){
 }
 async function vendeurStatut(uid,statut){
   const r=db().doc('shops/'+sid);
-  if(statut==='admin'){if(nbAdmins()>=MAX_ADMINS)return toast('Déjà '+MAX_ADMINS+' administrateurs');if(!confirm('Nommer cette personne administrateur ? Elle aura tous les droits du patron (stock, bénéfices, dépenses, carnets, soldes, vendeurs).'))return;await r.update({[`membres.${uid}.role`]:'admin'});return toast('⭐ Administrateur nommé')}
-  if(statut==='vendeur'){if(!confirm('Retirer les droits administrateur ? Elle redevient vendeur.'))return;await r.update({[`membres.${uid}.role`]:'vendeur'});return}
-  if(statut==='retirer'){if(!confirm('Retirer ce vendeur ?'))return;await r.update({[`membres.${uid}`]:firebase.firestore.FieldValue.delete()})}
+  if(statut==='admin'){if(nbAdmins()>=MAX_ADMINS)return toast('Déjà '+MAX_ADMINS+' administrateurs');if(!await ask('Nommer cette personne administrateur ? Elle aura tous les droits du patron (stock, bénéfices, dépenses, carnets, soldes, vendeurs).'))return;await r.update({[`membres.${uid}.role`]:'admin'});return toast('⭐ Administrateur nommé')}
+  if(statut==='vendeur'){if(!await ask('Retirer les droits administrateur ? Elle redevient vendeur.'))return;await r.update({[`membres.${uid}.role`]:'vendeur'});return}
+  if(statut==='retirer'){if(!await ask('Retirer ce vendeur ?'))return;await r.update({[`membres.${uid}`]:firebase.firestore.FieldValue.delete()})}
   else await r.update({[`membres.${uid}.statut`]:statut});
 }
 function lienInvitation(){return location.origin+location.pathname+'?join='+sid}
@@ -1091,6 +1116,76 @@ function carteEnLigne(){
       ${proprio&&m.statut==='ok'?(m.role==='admin'?`<a href="#" class="mut" style="color:var(--org);font-weight:600" onclick="event.preventDefault();vendeurStatut('${u}','vendeur')">retirer admin</a>`:nbAdmins()<MAX_ADMINS?`<a href="#" class="mut" style="color:var(--pri);font-weight:600" onclick="event.preventDefault();vendeurStatut('${u}','admin')">⭐ nommer administrateur</a>`:''):''}</div>
       <div class="row" style="flex:0;white-space:nowrap">${m.statut!=='ok'?`<button class="btn" style="padding:8px 10px" onclick="vendeurStatut('${u}','ok')">Accepter</button>`:''}${m.statut==='attente'?`<button class="btn sec" style="padding:8px 10px" onclick="vendeurStatut('${u}','refuse')">Refuser</button>`:''}${proprio||m.role!=='admin'?`<button class="x" onclick="vendeurStatut('${u}','retirer')">×</button>`:''}</div></div>`).join('')||'<div class="mut">Aucun vendeur pour l\'instant</div>'}</div>`);
 }
+
+// ===================== RESSENTI D'APPLICATION (dialogues, vibrations, gestes, Android) =====================
+const P=()=>window.Capacitor&&Capacitor.Plugins||{};
+function vib(style){try{if(natif())P().Haptics?.impact({style:style||'LIGHT'});else if(navigator.vibrate)navigator.vibrate(style==='HEAVY'?25:8)}catch(e){}}
+function vibOk(){try{if(natif())P().Haptics?.notification({type:'SUCCESS'});else navigator.vibrate&&navigator.vibrate([10,40,10])}catch(e){}}
+// Boîte de dialogue de l'application (remplace « OK / Annuler » du navigateur)
+let dlgFin=null;
+function dlg(html){let d=$('#dlgRoot');if(!d){d=document.createElement('div');d.id='dlgRoot';document.body.appendChild(d)}
+  d.innerHTML=`<div class="dlg-bg" onclick="if(event.target===this)dlgClose(null)"><div class="dlg">${html}</div></div>`;vib()}
+function dlgClose(v){const d=$('#dlgRoot .dlg-bg');if(!d)return;d.classList.add('out');setTimeout(()=>{$('#dlgRoot').innerHTML=''},160);const f=dlgFin;dlgFin=null;f&&f(v)}
+function ask(msg,o={}){
+  const danger=o.danger??/supprim|retir|effac|annuler (cette|la)|déconnect|remplacer|recommencer/i.test(msg);
+  return new Promise(res=>{dlgFin=res;
+    dlg(`<div class="dlg-ic ${danger?'t-red':'t-pri'}">${ic(danger?'alert':'chev')}</div><div class="dlg-t">${esc(msg)}</div>
+     <div class="dlg-b"><button class="btn sec" onclick="dlgClose(false)">${o.non||'Annuler'}</button><button class="btn ${danger?'red':''}" onclick="dlgClose(true)">${o.oui||(danger?'Oui, continuer':'Confirmer')}</button></div>`)})
+}
+function demande(titre,o={}){
+  return new Promise(res=>{dlgFin=res;
+    dlg(`<div class="dlg-t" style="text-align:left">${esc(titre)}</div>
+     <input id="dlgIn" ${o.type==='number'?'type="number" inputmode="numeric"':''} placeholder="${esc(o.place||'')}" value="${esc(o.def??'')}" onkeydown="if(event.key==='Enter')dlgClose(this.value)" style="margin-top:12px;font-size:18px">
+     <div class="dlg-b"><button class="btn sec" onclick="dlgClose(null)">Annuler</button><button class="btn" onclick="dlgClose($('#dlgIn').value)">OK</button></div>`);
+    setTimeout(()=>{const i=$('#dlgIn');i&&i.focus();i&&i.select()},60)})
+}
+// Effet d'appui (onde) + petite vibration sur tout ce qui se touche
+document.addEventListener('pointerdown',e=>{
+  const t=e.target.closest('.btn,.act,.tile,.fmt,nav button,.chip,.list .it,.alert,.pay button,.kcard[onclick],.card[onclick]');if(!t)return;
+  vib();
+  const r=t.getBoundingClientRect(),s=Math.max(r.width,r.height)*1.2,w=document.createElement('span');
+  w.className='rip';w.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;
+  if(getComputedStyle(t).position==='static')t.style.position='relative';t.style.overflow='hidden';t.appendChild(w);setTimeout(()=>w.remove(),500);
+},{passive:true});
+// Changement d'onglet avec glissement dans le bon sens
+const _go=go;let ordre=()=>[...document.querySelectorAll('#nav button')].map(b=>b.getAttribute('onclick').match(/'(\w+)'/)[1]);
+go=function(t){const o=ordre(),a=o.indexOf(tab),b=o.indexOf(t);if(t===tab)return scrollTo({top:0,behavior:'smooth'});_go(t);const m=$('#app');m.classList.remove('sl','sr');void m.offsetWidth;m.classList.add(b>a?'sl':'sr')};
+// Glisser à gauche / droite sur l'écran pour changer d'onglet
+let tx=0,ty=0,tt=0;
+document.addEventListener('touchstart',e=>{const p=e.touches[0];tx=p.clientX;ty=p.clientY;tt=Date.now()},{passive:true});
+document.addEventListener('touchend',e=>{
+  if($('#modalRoot').innerHTML||$('#dlgRoot')?.innerHTML)return;
+  if(e.target.closest('.chips,input,textarea,select,.cart'))return;
+  const p=e.changedTouches[0],dx=p.clientX-tx,dy=p.clientY-ty;
+  if(Math.abs(dx)>80&&Math.abs(dy)<50&&Date.now()-tt<450){const o=ordre(),i=o.indexOf(tab),j=i+(dx<0?1:-1);if(j>=0&&j<o.length)go(o[j])}
+},{passive:true});
+// Fenêtres du bas : glisser vers le bas pour fermer
+document.addEventListener('touchstart',e=>{const s=e.target.closest('.sheet');if(!s||s.scrollTop>0||e.target.closest('input,textarea,select'))return;
+  const y0=e.touches[0].clientY;let dy=0;s.style.transition='none';
+  const mv=ev=>{dy=Math.max(0,ev.touches[0].clientY-y0);s.style.transform=`translateY(${dy}px)`};
+  const up=()=>{s.removeEventListener('touchmove',mv);s.removeEventListener('touchend',up);s.style.transition='transform .2s var(--ease)';
+    if(dy>110){s.style.transform='translateY(100%)';setTimeout(closeM,180)}else s.style.transform=''};
+  s.addEventListener('touchmove',mv,{passive:true});s.addEventListener('touchend',up);
+},{passive:true});
+// Fermeture des fenêtres en douceur
+const _closeM2=closeM;closeM=function(){const m=$('#modalRoot .modal');if(!m)return _closeM2();m.classList.add('out');setTimeout(_closeM2,170)};
+// Petite vibration de réussite sur les messages ✅
+const _toast=toast;toast=function(m){if(/^✅/.test(m))vibOk();_toast(m)};
+// Android : barre d'état, bouton retour, écran de démarrage, clavier
+if(natif()){
+  document.documentElement.classList.add('natif');
+  try{P().StatusBar?.setOverlaysWebView({overlay:false});P().StatusBar?.setStyle({style:'LIGHT'});P().StatusBar?.setBackgroundColor({color:'#ffffff'})}catch(e){}
+  P().App?.addListener('backButton',()=>{
+    if($('#dlgRoot')?.innerHTML)return dlgClose(null);
+    if($('#modalRoot').innerHTML)return closeM();
+    const home=patron()?'accueil':'vendre';if(tab!==home)return go(home);
+    P().App.minimizeApp();
+  });
+  setTimeout(()=>P().SplashScreen?.hide({fadeOutDuration:250}),200);
+}
+// Écran de démarrage MAGAWA
+(()=>{const s=document.createElement('div');s.id='boot';s.innerHTML='<div class="logo" style="width:76px;height:76px;font-size:38px;border-radius:22px">M</div><div style="margin-top:14px;font-weight:800;letter-spacing:3px;color:#fff">MAGAWA</div>';
+  document.body.appendChild(s);setTimeout(()=>{s.classList.add('out');setTimeout(()=>s.remove(),400)},650)})();
 
 render();
 fbInit();

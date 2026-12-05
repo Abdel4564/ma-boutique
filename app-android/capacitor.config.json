@@ -2,8 +2,30 @@
   "appId": "td.magawa.app",
   "appName": "MAGAWA",
   "webDir": "www",
-  "android": { "allowMixedContent": false },
+  "android": {
+    "allowMixedContent": false
+  },
   "plugins": {
-    "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] }
-  }
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com"
+      ]
+    },
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "backgroundColor": "#0B6E5F",
+      "showSpinner": false,
+      "androidScaleType": "CENTER"
+    },
+    "Keyboard": {
+      "resize": "body"
+    },
+    "SystemBars": {
+      "style": "LIGHT",
+      "insetsHandling": "css"
+    }
+  },
+  "backgroundColor": "#ffffff"
 }
