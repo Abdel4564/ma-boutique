@@ -35,7 +35,8 @@ service cloud.firestore {
       }
 
       match /{col}/{id} {
-        allow read: if estPatron(s) || estVendeur(s);
+        // les carnets (notes, activités à côté) sont privés au patron
+        allow read: if estPatron(s) || (estVendeur(s) && col != 'carnets');
         allow create: if estPatron(s)
                       || (estVendeur(s) && col in ['ventes', 'paiements', 'clients']);
         allow update: if estPatron(s)

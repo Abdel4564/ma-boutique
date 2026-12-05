@@ -466,6 +466,7 @@ function vAccueil(){
     <div class="big">${F(t.ca)}</div>
     <div class="row" style="margin-top:6px;font-size:13px"><span>💵 En caisse<br><b>${F(t.caisse)}</b></span><span>📱 Mobile M.<br><b>${F(t.mm)}</b></span><span>📈 Bénéfice<br><b>${F(t.benef)}</b></span></div></div>
    <div class="row" style="margin-bottom:10px"><button class="btn" onclick="go('vendre')">🛒 Vendre</button><button class="btn org" onclick="mDepense()">💸 Dépense</button><button class="btn sec" onclick="mArrivage()">🚚 Arrivage</button></div>
+   <button class="btn sec full" style="margin-bottom:10px" onclick="mCarnets()">📝 Carnets · notes et activités à côté${(S.carnets||[]).length?` (${S.carnets.length})`:""}</button>
    <div class="card" onclick="mDepenses()" style="cursor:pointer"><div class="row"><b>📅 Ce mois (${fd(a)} → ${fd(plusJ(b,-1))})</b><span class="mut" style="text-align:right">Dépenses ›</span></div>
     <div class="stats" style="margin-top:8px"><div><div class="mut">Vendu</div><b>${F(m.ca)}</b></div><div><div class="mut">Bénéfice</div><b class="grn">${F(m.benef)}</b></div>
     <div><div class="mut">Dépenses</div><b class="red">− ${F(m.dep)}</b></div><div><div class="mut">Bénéfice net</div><b class="${m.net>=0?'grn':'red'}" style="font-size:20px">${F(m.net)}</b></div></div></div>
@@ -612,8 +613,77 @@ function annuler(id){
 }
 
 // ===================== PLUS =====================
+// ===================== CARNETS (notes + petits comptes, comme Google Keep) =====================
+// Un carnet = un titre, un texte libre, et des lignes d'argent (+ gagné / − dépense) qui se calculent toutes seules.
+// Exemple : « Salle de jeu » : chaque jour l'argent gagné, et les dépenses (courant, réparation…) qui se soustraient.
+const COULEURS=['#fff8d6','#e0f2fe','#dcfce7','#fce7f3','#ede9fe','#ffffff'];
+function carnets(){return S.carnets=S.carnets||[]}
+function totC(ls){let e=0,d=0;(ls||[]).forEach(l=>l.sens==='-'?d+=l.montant:e+=l.montant);return {e,d,n:e-d}}
+function mCarnets(){
+  const cs=carnets().slice().sort((a,b)=>(b.epingle?1:0)-(a.epingle?1:0)||(b.maj||'').localeCompare(a.maj||''));
+  const {a,b}=periodeMois(0);
+  modal(`<h2>📝 Carnets</h2>
+   <div class="mut" style="margin-bottom:8px">Notes libres, et petits comptes qui se calculent tout seuls (ex : salle de jeu, couture, transfert…).</div>
+   <div class="row" style="margin-bottom:10px"><button class="btn" onclick="nouveauCarnet(1)">➕ Activité à compter</button><button class="btn sec" onclick="nouveauCarnet(0)">📝 Simple note</button></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${cs.map(c=>{
+     const ls=c.lignes||[],m=totC(ls.filter(l=>new Date(l.date)>=a&&new Date(l.date)<b));
+     return `<div onclick="mCarnet('${c.id}')" style="background:${c.couleur||'#fff'};border:1px solid var(--bd);border-radius:12px;padding:10px;cursor:pointer;min-height:70px">
+      <b>${c.epingle?'📌 ':''}${esc(c.titre||'Sans titre')}</b>
+      ${ls.length?`<div class="mut" style="margin-top:4px">Ce mois</div><div class="${m.n>=0?'grn':'red'}" style="font-weight:800;font-size:17px">${F(m.n)}</div>`:''}
+      ${c.texte?`<div class="mut" style="white-space:pre-wrap;max-height:60px;overflow:hidden;margin-top:4px">${esc(c.texte.slice(0,120))}</div>`:''}</div>`}).join('')||'<div class="mut">Aucun carnet pour l\'instant</div>'}</div>
+   <button class="btn sec full" style="margin-top:12px" onclick="closeM()">Fermer</button>`);
+}
+function nouveauCarnet(compte){
+  const t=prompt(compte?'Nom de l\'activité (ex : Salle de jeu)':'Titre de la note');if(t===null)return;
+  const c={id:uid(),titre:t.trim()||'Sans titre',texte:'',couleur:COULEURS[carnets().length%COULEURS.length],lignes:[],compte:!!compte,maj:new Date().toISOString()};
+  carnets().push(c);save();mCarnet(c.id);
+}
+let cDec=0,cOuvert=null,tTexte;
+function mCarnet(id){
+  const c=carnets().find(x=>x.id===id);if(!c)return mCarnets();
+  if(cOuvert!==id){cOuvert=id;cDec=0}
+  const {a,b}=periodeMois(cDec),ls=(c.lignes||[]).filter(l=>new Date(l.date)>=a&&new Date(l.date)<b).sort((x,y)=>y.date.localeCompare(x.date));
+  const m=totC(ls),tout=totC(c.lignes);
+  const jours={};ls.forEach(l=>{const k=l.date.slice(0,10);(jours[k]=jours[k]||[]).push(l)});
+  const compte=c.compte||(c.lignes||[]).length;
+  modal(`<div style="background:${c.couleur||'#fff'};margin:-16px -16px 0;padding:16px;border-radius:16px 16px 0 0">
+    <input value="${esc(c.titre)}" style="font-size:20px;font-weight:800;background:transparent;border:none;padding:0" onchange="majCarnet('${id}',{titre:this.value||'Sans titre'})">
+    <textarea rows="${c.texte?4:2}" placeholder="Écrire une note…" style="width:100%;background:transparent;border:1px dashed #cbd5e1;border-radius:10px;padding:8px;font-size:15px;margin-top:6px" oninput="clearTimeout(tTexte);const v=this.value;tTexte=setTimeout(()=>majCarnet('${id}',{texte:v},1),600)">${esc(c.texte||'')}</textarea>
+    <div class="quick">${COULEURS.map(k=>`<span onclick="majCarnet('${id}',{couleur:'${k}'});mCarnet('${id}')" style="width:26px;height:26px;border-radius:50%;background:${k};border:2px solid ${k===c.couleur?'var(--pri)':'#cbd5e1'};display:inline-block;cursor:pointer"></span>`).join('')}
+     <button class="btn sec" style="flex:0;padding:4px 10px;font-size:13px" onclick="majCarnet('${id}',{epingle:!${!!c.epingle}});mCarnet('${id}')">${c.epingle?'Désépingler':'📌 Épingler'}</button></div></div>
+   ${compte?`<div class="row" style="margin:10px 0"><button class="btn sec" style="flex:0" onclick="cDec--;mCarnet('${id}')">◀</button><b style="text-align:center">${fd(a)} → ${fd(plusJ(b,-1))}</b><button class="btn sec" style="flex:0" onclick="if(cDec<0){cDec++;mCarnet('${id}')}">▶</button></div>
+   <div class="card" style="background:#f8fafc;margin:0"><div class="list">
+    <div class="it"><span>💰 Argent gagné</span><b class="grn">${F(m.e)}</b></div>
+    <div class="it"><span>− Dépenses</span><b class="red">${F(m.d)}</b></div>
+    <div class="it"><b>= Reste (bénéfice)</b><b class="${m.n>=0?'grn':'red'}" style="font-size:22px">${F(m.n)}</b></div></div>
+    <div class="mut" style="margin-top:6px">Depuis le début : gagné ${F(tout.e)} · dépenses ${F(tout.d)} · reste <b>${F(tout.n)}</b></div></div>`:''}
+   <div class="row" style="margin:10px 0"><button class="btn" onclick="mLigneC('${id}','+')">+ Argent gagné</button><button class="btn org" onclick="mLigneC('${id}','-')">− Dépense</button></div>
+   ${Object.keys(jours).sort().reverse().map(k=>{const t=totC(jours[k]);return `<div style="margin-top:8px;display:flex;justify-content:space-between"><b>${new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</b><b class="${t.n>=0?'grn':'red'}">${F(t.n)}</b></div>
+     <div class="list">${jours[k].map(l=>`<div class="it" onclick="mLigneC('${id}','${l.sens}','${l.id}')"><span>${l.sens==='-'?'−':'+'} ${esc(l.lib||(l.sens==='-'?'Dépense':'Recette du jour'))}</span><b class="${l.sens==='-'?'red':'grn'}">${l.sens==='-'?'− ':''}${F(l.montant)}</b></div>`).join('')}</div>`}).join('')||(compte?'<div class="mut">Rien de noté ce mois-ci</div>':'')}
+   <div class="row" style="margin-top:12px"><button class="btn red" style="flex:0" onclick="if(confirm('Supprimer ce carnet et tout ce qu\\'il contient ?')){S.carnets=carnets().filter(x=>x.id!=='${id}');save();mCarnets()}">🗑</button><button class="btn sec" onclick="mCarnets()">◀ Carnets</button></div>`);
+}
+function majCarnet(id,o,silencieux){const c=carnets().find(x=>x.id===id);if(!c)return;Object.assign(c,o,{maj:new Date().toISOString()});save();if(!silencieux)render()}
+function mLigneC(cid,sens,lid){
+  const c=carnets().find(x=>x.id===cid),l=lid?c.lignes.find(x=>x.id===lid):{montant:'',lib:'',date:new Date().toISOString()};
+  modal(`<h2>${sens==='-'?'− Dépense':'+ Argent gagné'} · ${esc(c.titre)}</h2>
+   <div class="row"><div><label>Montant (F)</label><input id="l_m" type="number" inputmode="numeric" value="${l.montant}"></div><div><label>Date</label><input id="l_d" type="date" value="${l.date.slice(0,10)}"></div></div>
+   <label>Note (facultatif)</label><input id="l_l" value="${esc(l.lib||'')}" placeholder="${sens==='-'?'ex : courant, réparation manette':'ex : recette du jour'}">
+   <div class="row" style="margin-top:12px">${lid?`<button class="btn red" style="flex:0" onclick="if(confirm('Supprimer cette ligne ?')){const c=carnets().find(x=>x.id==='${cid}');c.lignes=c.lignes.filter(x=>x.id!=='${lid}');majCarnet('${cid}',{});mCarnet('${cid}')}">🗑</button>`:''}
+   <button class="btn sec" onclick="mCarnet('${cid}')">Annuler</button><button class="btn ${sens==='-'?'org':''}" onclick="saveLigneC('${cid}','${sens}','${lid||''}')">Enregistrer</button></div>`);
+  setTimeout(()=>$('#l_m')?.focus(),50);
+}
+function saveLigneC(cid,sens,lid){
+  const m=+$('#l_m').value;if(!(m>0))return toast('Montant ?');
+  const dd=$('#l_d').value,now=new Date(),date=!dd||dd===now.toISOString().slice(0,10)?now.toISOString():new Date(dd+'T12:00:00').toISOString();
+  const c=carnets().find(x=>x.id===cid);c.lignes=c.lignes||[];c.compte=true;
+  const o={sens,montant:m,lib:$('#l_l').value.trim(),date};
+  if(lid)Object.assign(c.lignes.find(x=>x.id===lid),o);else c.lignes.push({id:uid(),...o});
+  majCarnet(cid,{},1);toast('✅ Noté');mCarnet(cid);
+}
+
 function vPlus(){
   $('#app').innerHTML=`${carteEnLigne()}
+   ${patron()?`<button class="btn full" style="margin-bottom:10px" onclick="mCarnets()">📝 Carnets (notes, salle de jeu…)</button>`:""}
    ${patron()?`<div class="card"><label>Nom de la boutique</label><div class="row"><input id="bn" value="${esc(S.boutique)}"><button class="btn" style="flex:0" onclick="S.boutique=$('#bn').value||'Ma Boutique';save();render()">OK</button></div></div>`:''}
    <div class="card"><b>🔔 Notifications</b>
     <div class="mut">État : <b>${!('Notification' in window)?'non supportées':Notification.permission==='granted'?'✅ activées':Notification.permission==='denied'?'❌ bloquées (autoriser dans le navigateur)':'pas encore activées'}</b></div>
@@ -641,6 +711,8 @@ function importer(inp){
 // Chaque boutique = shops/{CODE}. Données : shops/{CODE}/{produits|clients|ventes|paiements|achats|depenses}/{id}
 // Le stock est envoyé en « +/- » (increment) : deux vendeurs qui vendent en même temps, même hors ligne, ne s'écrasent jamais.
 const COLS=['produits','clients','ventes','paiements','achats','depenses'];
+// Les carnets (notes, activités à côté) sont privés au patron : les vendeurs ne les reçoivent pas.
+function mesCols(){return shopDoc&&fbUser&&shopDoc.owner===fbUser.uid?[...COLS,'carnets']:COLS}
 const SID_KEY='maboutique_sid';
 let fbUser=null,sid=null,shopDoc=null,last={},ready={},unsubs=[],fbReady=false,fbErr='';
 const enLigne=()=>!!(sid&&shopDoc);
@@ -696,7 +768,7 @@ async function creerBoutique(){
   while(ex){code='BTQ-'+Array.from({length:5},()=>A[Math.floor(Math.random()*A.length)]).join('');ex=(await db().doc('shops/'+code).get()).exists}
   await db().doc('shops/'+code).set({nom:S.boutique,owner:fbUser.uid,ownerNom:moi(),membres:{},reglages:clean(S.reglages||{}),cree:new Date().toISOString()});
   // envoi des données locales : on part de « rien n'est en ligne »
-  COLS.forEach(c=>{last[c]={};ready[c]=true});
+  [...COLS,'carnets'].forEach(c=>{last[c]={};ready[c]=true});
   sid=code;localStorage.setItem(SID_KEY,code);
   shopDoc={owner:fbUser.uid,membres:{}};
   await pushAll(true);
@@ -726,10 +798,13 @@ function startSync(code){
 function shopStatut(){return !shopDoc?null:shopDoc.owner===fbUser?.uid?'ok':shopDoc.membres?.[fbUser?.uid]?.statut||'aucun'}
 function ecouterDonnees(code){
   unsubs.dataOn=true;
-  COLS.forEach(col=>{
+  mesCols().forEach(col=>{
     unsubs.push(db().collection(`shops/${code}/${col}`).onSnapshot(qs=>{
       if(!ready[col]){ // première lecture : la boutique en ligne fait foi
-        S[col]=qs.docs.map(d=>({...d.data(),id:d.id}));last[col]={};S[col].forEach(x=>last[col][x.id]=JSON.stringify(x));ready[col]=true;
+        const srv=qs.docs.map(d=>({...d.data(),id:d.id}));
+        // carnets écrits sur ce téléphone avant la mise en ligne : on les garde (ils partent ensuite)
+        const loc=col==='carnets'?(S.carnets||[]).filter(x=>!srv.some(y=>y.id===x.id)):[];
+        S[col]=srv;last[col]={};S[col].forEach(x=>last[col][x.id]=JSON.stringify(x));S[col].push(...loc);ready[col]=true;if(loc.length)setTimeout(syncPush,500);
       }else qs.docChanges().forEach(ch=>{
         const id=ch.doc.id,arr=S[col]=S[col]||[],i=arr.findIndex(x=>x.id===id);
         if(ch.type==='removed'){if(i>=0)arr.splice(i,1);delete last[col][id]}
@@ -743,10 +818,10 @@ function ecouterDonnees(code){
 let rt;function planRender(){clearTimeout(rt);rt=setTimeout(()=>{if(!$('#modalRoot').innerHTML)render();else enAttente=true},120)}
 let enAttente=false;const _closeM=closeM;closeM=function(){_closeM();if(enAttente){enAttente=false;render()}};
 
-function syncPush(){if(enLigne()&&shopStatut()==='ok'&&COLS.every(c=>ready[c]))pushAll(false)}
+function syncPush(){if(enLigne()&&shopStatut()==='ok'&&mesCols().every(c=>ready[c]))pushAll(false)}
 async function pushAll(tout){
   const ops=[];
-  COLS.forEach(col=>{
+  mesCols().forEach(col=>{
     const prev=last[col]=last[col]||{},cur=new Map((S[col]||[]).map(x=>[x.id,x]));
     cur.forEach((x,id)=>{
       const j=JSON.stringify(x);if(prev[id]===j)return;
