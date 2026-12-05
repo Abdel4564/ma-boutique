@@ -113,8 +113,8 @@ label{display:block;font-size:13px;font-weight:550;color:var(--mut);margin:10px 
 .hero .kpi span{display:block;font-size:11px;opacity:.85}
 .hero .kpi b{font-size:14px}
 .sect{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--mut2);margin:18px 2px 8px}
-.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:4px}
-.act{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:14px 6px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;font:inherit;font-size:12.5px;font-weight:650;color:var(--ink);cursor:pointer;box-shadow:var(--sh1);transition:transform .08s,box-shadow .15s}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:4px}
+.act{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:12px 2px 10px;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:8px;font:inherit;font-size:12.5px;font-weight:650;color:var(--ink);cursor:pointer;box-shadow:var(--sh1);transition:transform .08s,box-shadow .15s}
 .act:active{transform:scale(.95)}
 @media(hover:hover){.act:hover{box-shadow:var(--sh2)}}
 .act .ai{width:44px;height:44px;border-radius:13px;display:grid;place-items:center}
@@ -213,7 +213,13 @@ function dette(cid){
   return S.ventes.filter(v=>v.paiement==='credit'&&v.clientId===cid&&!v.annule).reduce((a,v)=>a+v.total,0)
         -S.paiements.filter(p=>p.clientId===cid).reduce((a,p)=>a+p.montant,0);
 }
-const PAY={cash:'💵 Espèces',momo:'📱 MTN MoMo',om:'🟠 Orange Money',credit:'📒 Crédit'};
+// Opérateurs du Tchad : pastilles aux couleurs d'Airtel (rouge) et de Moov Africa (bleu + orange, ex-Tigo)
+const OPS={
+ airtel:{nom:'Airtel',logo:(s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 40 40" style="flex:none;vertical-align:middle"><rect width="40" height="40" rx="10" fill="#E40000"/><path d="M27.5 13.5c-2.6-3.3-8.4-4-12 -1.2-3.9 3-4.6 8.6-1.6 12.4 2.6 3.3 7.3 4 10.6 1.6v2.2h4.2V19.6c0-2.3-.4-4.4-1.2-6.1zm-4.3 9.6c-1.9 1.6-4.8 1.3-6.4-.6-1.6-1.9-1.3-4.8.6-6.4 1.9-1.6 4.8-1.3 6.4.6 1.6 1.9 1.3 4.8-.6 6.4z" fill="#fff"/></svg>`},
+ moov:{nom:'Moov Africa',logo:(s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 40 40" style="flex:none;vertical-align:middle"><rect width="40" height="40" rx="10" fill="#0057A8"/><path d="M6 30c6-12 22-18 30-14-9-1-19 4-24 14z" fill="#F7931E"/><text x="20" y="22" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="12" fill="#fff">moov</text></svg>`}
+};
+const lg=(op,s)=>OPS[op].logo(s);
+const PAY={cash:'💵 Espèces',momo:`<span style="display:inline-flex;align-items:center;gap:6px">${lg('airtel',18)}Airtel Money</span>`,om:`<span style="display:inline-flex;align-items:center;gap:6px">${lg('moov',18)}Moov Money</span>`,credit:'📒 Crédit'};
 
 // ===================== NAVIGATION =====================
 let tab='accueil',cat='Tout',search='',cart=[];
@@ -572,16 +578,19 @@ function vAccueil(){
    <div class="hero">
     <div class="lbl">Ventes d'aujourd'hui · ${t.ventes} vente${t.ventes>1?'s':''}</div>
     <div class="amt">${F(t.ca)}</div>
-    <div class="kpis"><div class="kpi"><span>En caisse</span><b>${F(t.caisse)}</b></div><div class="kpi"><span>Mobile Money</span><b>${F(t.mm)}</b></div><div class="kpi"><span>Bénéfice</span><b>${F(t.benef)}</b></div></div></div>
+    <div class="kpis"><div class="kpi"><span>En caisse</span><b>${F(t.caisse)}</b></div><div class="kpi"><span>Airtel + Moov Money</span><b>${F(t.mm)}</b></div><div class="kpi"><span>Bénéfice</span><b>${F(t.benef)}</b></div></div></div>
    <div class="sect">Accès rapide</div>
    <div class="actions">
     <button class="act" onclick="go('vendre')"><span class="ai t-pri">${ic('cart')}</span>Vendre</button>
     <button class="act" onclick="mChoixBon()"><span class="ai t-blue">${ic('bon')}</span>Bon / crédit</button>
     <button class="act" onclick="mChoixPaie()"><span class="ai t-grn">${ic('cash')}</span>Encaisser dette</button>
     <button class="act" onclick="mDepense()"><span class="ai t-org">${ic('out')}</span>Dépense</button>
+    <button class="act" onclick="mSoldes()"><span class="ai" style="display:flex;gap:2px;background:none">${lg('airtel',22)}${lg('moov',22)}</span>Soldes</button>
     <button class="act" onclick="mArrivage()"><span class="ai t-vio">${ic('truck')}</span>Arrivage</button>
     <button class="act" onclick="mCarnets()"><span class="ai t-red">${ic('note')}</span>Carnets</button>
+    <button class="act" onclick="go('rapport')"><span class="ai t-grn">${ic('chart')}</span>Caisse</button>
    </div>
+   ${(()=>{const e=etatSoldes(sJour(0)),hr=new Date().getHours();const a=hr>=6&&e.matin<6?["☀️ Noter les soldes du matin",e.matin+"/6 notés"]:hr>=18&&e.soir<6?["🌙 Noter les soldes du soir",e.soir+"/6 notés"]:null;return a?`<div class="sect">Soldes Airtel · Moov</div><div class="alert" onclick="mSoldes()"><span class="ai" style="display:flex;gap:2px;width:auto">${lg("airtel",22)}${lg("moov",22)}</span><div><b>${a[0]}</b><div class="mut">${a[1]}</div></div>${ic("chev").replace("<svg","<svg class=\"chev\"")}</div>`:""})()}
    ${dus.length||low||exp?`<div class="sect">À faire</div>
      ${dus.map(c=>`<div class="alert" onclick="mClientDet('${c.id}')"><span class="ai t-red">${ic('clock')}</span><div><b>${esc(c.nom)}</b><div class="mut">devait payer aujourd'hui</div></div><b class="red">${F(dette(c.id))}</b>${ic('chev').replace('<svg','<svg class="chev"')}</div>`).join('')}
      ${low?`<div class="alert" onclick="go('stock')"><span class="ai t-org">${ic('alert')}</span><div><b>Produits à racheter</b><div class="mut">stock bas ou fini</div></div><b class="org">${low}</b>${ic('chev').replace('<svg','<svg class="chev"')}</div>`:''}
@@ -722,7 +731,7 @@ function vJour(){
    <div class="stats">
     <div class="kcard"><span>Total vendu · ${vs.length} vente(s)</span><b>${F(ca)}</b></div>
     ${patron()?`<div class="kcard"><span>Bénéfice estimé</span><b class="grn">${F(ca-cout)}</b></div>`:''}
-    <div class="kcard"><span>Mobile Money</span><b>${F(by('momo')+by('om'))}</b></div>
+    <div class="kcard"><span>Airtel + Moov Money</span><b>${F(by('momo')+by('om'))}</b></div>
     <div class="kcard"><span>Donné à crédit</span><b class="red">${F(by('credit'))}</b></div></div><div style="height:12px"></div>
    ${(()=>{const pv={};vs.forEach(v=>{const k=v.par||'—';pv[k]=pv[k]||{n:0,t:0,c:0};pv[k].n++;pv[k].t+=v.total;if(v.paiement==='cash')pv[k].c+=v.total});const e=Object.entries(pv);
      return patron()&&e.length>1||(e.length===1&&e[0][0]!=='—'&&enLigne())?`<div class="card"><b>Par vendeur</b><div class="list">${e.sort((a,b)=>b[1].t-a[1].t).map(([n,x])=>`<div class="it"><span>${esc(n)}<div class="mut">${x.n} vente(s) · 💵 ${F(x.c)} en espèces</div></span><b>${F(x.t)}</b></div>`).join('')}</div></div>`:''})()}
@@ -739,6 +748,56 @@ function annuler(id){
 }
 
 // ===================== PLUS =====================
+// ===================== SOLDES AIRTEL / MOOV (matin · recharges · soir) =====================
+// Chaque matin on note le solde, chaque recharge, et le soir le solde.
+// Vendu / sorti = matin + recharges − soir.  Une fiche par jour et par compte : soldes/{date_compte}
+const COMPTES=[
+ {k:'airtel_money',op:'airtel',nom:'Airtel Money',g:'Portefeuilles'},
+ {k:'moov_money',op:'moov',nom:'Moov Money',g:'Portefeuilles'},
+ {k:'airtel_stock',op:'airtel',nom:'Airtel · stock',g:'Crédit en stock (revente)'},
+ {k:'moov_stock',op:'moov',nom:'Moov Africa · stock',g:'Crédit en stock (revente)'},
+ {k:'airtel_appel',op:'airtel',nom:'Airtel · appel',g:'Crédit d\'appel'},
+ {k:'moov_appel',op:'moov',nom:'Moov Africa · appel',g:'Crédit d\'appel'}
+];
+let sDec=0;
+const sJour=dec=>{const d=new Date();d.setDate(d.getDate()+dec);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function fiche(date,k,creer){S.soldes=S.soldes||[];const id=date+'_'+k;let f=S.soldes.find(x=>x.id===id);if(!f&&creer){f={id,date,compte:k,matin:null,soir:null,recharges:[]};S.soldes.push(f)}return f}
+function calcS(f){if(!f)return null;const rc=(f.recharges||[]).reduce((a,x)=>a+x.m,0);return {rc,vendu:f.matin!=null&&f.soir!=null?f.matin+rc-f.soir:null}}
+function etatSoldes(date){const fs=COMPTES.map(c=>fiche(date,c.k));return {matin:fs.filter(f=>f&&f.matin!=null).length,soir:fs.filter(f=>f&&f.soir!=null).length}}
+function setSolde(k,champ,v){const f=fiche(sJour(sDec),k,1);f[champ]=v===''?null:Math.max(0,+v);save();mSoldes(1)}
+function reprendre(k,v){setSolde(k,'matin',v)}
+function addRecharge(k){const v=prompt('Montant rechargé sur '+COMPTES.find(c=>c.k===k).nom+' (F)');if(!v||!(+v>0))return;const f=fiche(sJour(sDec),k,1);f.recharges=f.recharges||[];f.recharges.push({id:uid(),m:+v,h:new Date().toISOString()});save();toast('✅ Recharge notée');mSoldes(1)}
+function delRecharge(k,id){if(!confirm('Supprimer cette recharge ?'))return;const f=fiche(sJour(sDec),k);f.recharges=f.recharges.filter(x=>x.id!==id);save();mSoldes(1)}
+function mSoldes(garder){
+  if(!garder)sDec=0;
+  const date=sJour(sDec),hier=sJour(sDec-1),e=etatSoldes(date);
+  const sc=$('.sheet')?.scrollTop||0;
+  let tot=0,totMoney=0,groupe='';
+  const cartes=COMPTES.map(c=>{
+    const f=fiche(date,c.k),x=calcS(f),fh=fiche(hier,c.k),veille=fh&&fh.soir!=null?fh.soir:null;
+    if(x&&x.vendu!=null){if(c.g==='Portefeuilles')totMoney+=x.vendu;else tot+=x.vendu}
+    const tete=c.g!==groupe?(groupe=c.g,`<div class="sect">${esc(c.g)}</div>`):'';
+    return tete+`<div class="card" style="padding:12px">
+     <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">${lg(c.op,34)}<div style="flex:1"><b>${esc(c.nom)}</b><div class="mut">${x&&x.vendu!=null?(c.g==='Portefeuilles'?'Sorti':'Vendu')+' aujourd\'hui':f&&f.matin!=null?'en attente du solde du soir':'solde du matin à noter'}</div></div>
+      ${x&&x.vendu!=null?`<b class="${x.vendu>=0?'grn':'red'}" style="font-size:18px">${F(x.vendu)}</b>`:''}</div>
+     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+      <div><label style="margin-top:0">☀️ Matin</label><input type="number" inputmode="numeric" value="${f?.matin??''}" placeholder="${veille!=null?F(veille):'0'}" onchange="setSolde('${c.k}','matin',this.value)">
+        ${f?.matin==null&&veille!=null?`<a href="#" class="mut" style="color:var(--pri);font-weight:600" onclick="event.preventDefault();reprendre('${c.k}',${veille})">= hier soir</a>`:''}</div>
+      <div><label style="margin-top:0">＋ Rechargé</label><button class="btn sec" style="width:100%;min-height:46px;padding:8px" onclick="addRecharge('${c.k}')">${x&&x.rc?F(x.rc):'+ ajouter'}</button></div>
+      <div><label style="margin-top:0">🌙 Soir</label><input type="number" inputmode="numeric" value="${f?.soir??''}" placeholder="0" onchange="setSolde('${c.k}','soir',this.value)"></div></div>
+     ${(f?.recharges||[]).length?`<div class="quick" style="margin-top:8px">${f.recharges.map(r=>`<span class="badge b-grn" style="font-size:12px;padding:4px 10px">+${F(r.m)} · ${new Date(r.h).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} <a href="#" style="color:var(--red);text-decoration:none;margin-left:4px" onclick="event.preventDefault();delRecharge('${c.k}','${r.id}')">×</a></span>`).join('')}</div>`:''}
+    </div>`}).join('');
+  const d=new Date(date+'T12:00:00');
+  modal(`<h2>Soldes Airtel · Moov</h2>
+   <div class="row" style="margin-bottom:10px"><button class="btn sec" style="flex:0" onclick="sDec--;mSoldes(1)">◀</button><b style="text-align:center">${sDec===0?"Aujourd'hui":d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'})}</b><button class="btn sec" style="flex:0" onclick="if(sDec<0){sDec++;mSoldes(1)}">▶</button></div>
+   <div class="hero" style="margin-bottom:6px"><div class="lbl">Crédit vendu (stock + appel)</div><div class="amt">${F(tot)}</div>
+    <div class="kpis" style="grid-template-columns:1fr 1fr"><div class="kpi"><span>Sorti des portefeuilles</span><b>${F(totMoney)}</b></div><div class="kpi"><span>Relevés notés</span><b>☀️ ${e.matin}/6 · 🌙 ${e.soir}/6</b></div></div></div>
+   <div class="mut">Vendu = matin + recharges − soir. Le résultat s'affiche dès que le soir est noté.</div>
+   ${cartes}
+   <button class="btn sec full" style="margin-top:6px" onclick="closeM()">Fermer</button>`);
+  if(garder&&$('.sheet')){$('.sheet').style.animation='none';$('.sheet').scrollTop=sc;$('.modal').style.animation='none'}
+}
+
 // ===================== CARNETS (notes + petits comptes, comme Google Keep) =====================
 // Un carnet = un titre, un texte libre, et des lignes d'argent (+ gagné / − dépense) qui se calculent toutes seules.
 // Exemple : « Salle de jeu » : chaque jour l'argent gagné, et les dépenses (courant, réparation…) qui se soustraient.
@@ -838,7 +897,7 @@ function importer(inp){
 // Le stock est envoyé en « +/- » (increment) : deux vendeurs qui vendent en même temps, même hors ligne, ne s'écrasent jamais.
 const COLS=['produits','clients','ventes','paiements','achats','depenses'];
 // Les carnets (notes, activités à côté) sont privés au patron : les vendeurs ne les reçoivent pas.
-function mesCols(){return shopDoc&&fbUser&&shopDoc.owner===fbUser.uid?[...COLS,'carnets']:COLS}
+function mesCols(){return shopDoc&&fbUser&&shopDoc.owner===fbUser.uid?[...COLS,'carnets','soldes']:COLS}
 const SID_KEY='maboutique_sid';
 let fbUser=null,sid=null,shopDoc=null,last={},ready={},unsubs=[],fbReady=false,fbErr='';
 const enLigne=()=>!!(sid&&shopDoc);
@@ -894,7 +953,7 @@ async function creerBoutique(){
   while(ex){code='BTQ-'+Array.from({length:5},()=>A[Math.floor(Math.random()*A.length)]).join('');ex=(await db().doc('shops/'+code).get()).exists}
   await db().doc('shops/'+code).set({nom:S.boutique,owner:fbUser.uid,ownerNom:moi(),membres:{},reglages:clean(S.reglages||{}),cree:new Date().toISOString()});
   // envoi des données locales : on part de « rien n'est en ligne »
-  [...COLS,'carnets'].forEach(c=>{last[c]={};ready[c]=true});
+  [...COLS,'carnets','soldes'].forEach(c=>{last[c]={};ready[c]=true});
   sid=code;localStorage.setItem(SID_KEY,code);
   shopDoc={owner:fbUser.uid,membres:{}};
   await pushAll(true);
@@ -929,7 +988,7 @@ function ecouterDonnees(code){
       if(!ready[col]){ // première lecture : la boutique en ligne fait foi
         const srv=qs.docs.map(d=>({...d.data(),id:d.id}));
         // carnets écrits sur ce téléphone avant la mise en ligne : on les garde (ils partent ensuite)
-        const loc=col==='carnets'?(S.carnets||[]).filter(x=>!srv.some(y=>y.id===x.id)):[];
+        const loc=(col==='carnets'||col==='soldes')?(S[col]||[]).filter(x=>!srv.some(y=>y.id===x.id)):[];
         S[col]=srv;last[col]={};S[col].forEach(x=>last[col][x.id]=JSON.stringify(x));S[col].push(...loc);ready[col]=true;if(loc.length)setTimeout(syncPush,500);
       }else qs.docChanges().forEach(ch=>{
         const id=ch.doc.id,arr=S[col]=S[col]||[],i=arr.findIndex(x=>x.id===id);

@@ -35,8 +35,8 @@ service cloud.firestore {
       }
 
       match /{col}/{id} {
-        // les carnets (notes, activités à côté) sont privés au patron
-        allow read: if estPatron(s) || (estVendeur(s) && col != 'carnets');
+        // les carnets et les soldes Airtel / Moov sont privés au patron
+        allow read: if estPatron(s) || (estVendeur(s) && !(col in ['carnets', 'soldes']));
         allow create: if estPatron(s)
                       || (estVendeur(s) && col in ['ventes', 'paiements', 'clients']);
         allow update: if estPatron(s)
