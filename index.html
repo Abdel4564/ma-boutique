@@ -808,8 +808,8 @@ function saveLigneC(cid,sens,lid){
 }
 
 function vPlus(){
-  $('#app').innerHTML=`${carteEnLigne()}
-   ${patron()?`<div class="pghead"><h2>Plus</h2></div><div class="alert" onclick="mCarnets()"><span class="ai t-red">${ic('note')}</span><div><b>Carnets</b><div class="mut">notes, salle de jeu, activités à côté</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>`:""}
+  $('#app').innerHTML=`<div class="pghead"><h2>Plus</h2></div>${carteEnLigne()}
+   ${patron()?`<div class="alert" onclick="mCarnets()"><span class="ai t-red">${ic('note')}</span><div><b>Carnets</b><div class="mut">notes, salle de jeu, activités à côté</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>`:""}
    ${patron()?`<div class="card"><label>Nom de la boutique</label><div class="row"><input id="bn" value="${esc(S.boutique)}"><button class="btn" style="flex:0" onclick="S.boutique=$('#bn').value||'Ma Boutique';save();render()">OK</button></div></div>`:''}
    <div class="card"><b>Notifications</b>
     <div class="mut">État : <b>${!('Notification' in window)?'non supportées':Notification.permission==='granted'?'✅ activées':Notification.permission==='denied'?'❌ bloquées (autoriser dans le navigateur)':'pas encore activées'}</b></div>
