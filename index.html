@@ -445,7 +445,7 @@ function margeE(maj){const u=UNITES[$('#e_un').value],ok=ee.filter(x=>x.qte>0),b
   $('#emarge').style.display='block';
   $('#emarge').innerHTML=ok.map(x=>{const co=x.prix||(+$('#e_co').value||0)*x.qte,ca=best?x.qte*best.prix/best.qte:0,
      sous=ok.filter(y=>y!==x&&y.qte<x.qte&&x.qte%y.qte===0).sort((a,b)=>b.qte-a.qte)[0];
-    return `<div style="margin:3px 0"><b>${esc(x.label||'Emballage')}</b> = ${x.qte} ${u}${sous?' ('+x.qte/sous.qte+' '+esc(sous.label.toLowerCase())+'s)':''}${co?' · acheté '+F(co):''}${ca?' · revendu '+F(ca):''}${co&&ca?` · bénéfice <b class="${ca-co>=0?'grn':'red'}">${F(ca-co)}</b>`:''}</div>`}).join('');
+    return `<div style="margin:3px 0"><b>${esc(x.label||'Emballage')}</b> = ${x.qte} ${u}${x.qte>1&&u==="pièce"?"s":""}${sous?' ('+x.qte/sous.qte+' '+esc(sous.label.toLowerCase())+'s)':''}${co?' · acheté '+F(co):''}${ca?' · revendu '+F(ca):''}${co&&ca?` · bénéfice <b class="${ca-co>=0?'grn':'red'}">${F(ca-co)}</b>`:''}</div>`}).join('');
 }
 function saveProd(id){
   const nom=$('#e_nom').value.trim();if(!nom)return toast('Nom ?');
