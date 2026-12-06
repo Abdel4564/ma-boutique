@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "copier": "node -e \"const fs=require('fs');for(const f of ['index.html','config.js','manifest.json','icon.svg','sw.js'])fs.copyFileSync('../'+f,'www/'+f)\"",
+    "copier": "node -e \"const fs=require('fs');fs.mkdirSync('www/fb',{recursive:true});for(const f of ['index.html','config.js','manifest.json','icon.svg','sw.js','fb/firebase-app-compat.js','fb/firebase-auth-compat.js','fb/firebase-firestore-compat.js'])fs.copyFileSync('../'+f,'www/'+f)\"",
     "sync": "npm run copier && npx cap sync android"
   },
   "dependencies": {

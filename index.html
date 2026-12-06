@@ -954,7 +954,7 @@ function loadScript(src){return new Promise((ok,ko)=>{const s=document.createEle
 async function fbInit(){
   if(!window.FB_CONFIG)return;
   try{
-    const v='10.12.2',b=`https://www.gstatic.com/firebasejs/${v}/`;
+    const b=natif()?'fb/':'https://www.gstatic.com/firebasejs/10.12.2/';
     await loadScript(b+'firebase-app-compat.js');
     await Promise.all([loadScript(b+'firebase-auth-compat.js'),loadScript(b+'firebase-firestore-compat.js')]);
     firebase.initializeApp(window.FB_CONFIG);
