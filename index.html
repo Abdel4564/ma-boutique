@@ -173,6 +173,11 @@ main.sl{animation:sl .26s var(--ease)}main.sr{animation:sr .26s var(--ease)}
 .phadd{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}.phadd svg,.phb-a svg{width:18px;height:18px}
 .shr{border:0;background:var(--bg);color:var(--pri);border-radius:9px;width:32px;height:32px;display:inline-grid;place-items:center;margin-left:8px;vertical-align:middle}.shr svg{width:16px;height:16px}
 .tact{display:flex;align-items:center;gap:12px}.tact button{border:0;background:#fff;color:var(--pri);font-weight:700;border-radius:10px;padding:8px 12px}
+#scanWeb{position:fixed;inset:0;z-index:60;background:#000;display:grid;place-items:center}
+#scanWeb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#scanWeb .sw-cadre{position:relative;width:72vw;max-width:340px;height:44vw;max-height:210px;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+#scanWeb .sw-t{position:absolute;bottom:18%;color:#fff;font-weight:700;font-size:17px}
+#scanWeb .sw-x{position:absolute;top:calc(16px + env(safe-area-inset-top));left:16px;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:20px}
 </style>
 </head>
 <body>
@@ -297,7 +302,7 @@ function go(t){tab=t;render();scrollTo(0,0)}
 function vVendre(){
   const ps=S.produits.filter(p=>(cat==='Tout'||p.cat===cat)&&p.nom.toLowerCase().includes(search.toLowerCase()));
   $('#app').innerHTML=`
-   <div class="search">${ic('search')}<input id="srch" placeholder="Chercher un produit…" value="${esc(search)}" oninput="search=this.value;vVendreGrid()">${natif()?`<button class="scanb" onclick="scanVendre()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
+   <div class="search">${ic('search')}<input id="srch" placeholder="Chercher un produit…" value="${esc(search)}" oninput="search=this.value;vVendreGrid()">${peutScan()?`<button class="scanb" onclick="scanVendre()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
    <div class="chips">${['Tout',...CATS].map(c=>`<button class="chip ${c===cat?'on':''}" onclick="cat='${c}';render()">${c}</button>`).join('')}</div>
    <div class="grid" id="pgrid"></div>`;
   vVendreGrid();
@@ -392,7 +397,7 @@ function vStock(){
    ${(()=>{const J=S.reglages?.joursExp??30,ex=S.produits.filter(p=>p.exp&&p.stock>0&&joursRest(p.exp)<=J).sort((a,b)=>a.exp.localeCompare(b.exp));
      return ex.length?`<div class="card"><div style="display:flex;align-items:center;gap:10px"><span class="ai t-red" style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center">${ic('cal')}</span><b>Expiration proche</b><span class="mut">moins de ${J} jours</span></div><div class="list">${ex.map(p=>{const j=joursRest(p.exp);return`<div class="it" onclick="mEditProd('${p.id}')"><span>${esc(p.nom)} <span class="mut">${fq(p,p.stock)}</span></span><b class="${j<=7?'red':'org'}">${j<0?'PÉRIMÉ':j===0?"aujourd'hui":j+' j'} <span class="mut">${new Date(p.exp).toLocaleDateString('fr-FR')}</span></b></div>`}).join('')}</div></div>`:''})()}
    <div class="row" style="margin-bottom:10px"><button class="btn" onclick="mEditProd()">+ Produit</button><button class="btn sec" onclick="mArrivage()">${ic('truck').replace('<svg','<svg width=18 height=18')} Arrivage</button></div>
-   <div class="search">${ic('search')}<input placeholder="Chercher un produit…" oninput="search=this.value;vStockList()" value="${esc(search)}">${natif()?`<button class="scanb" onclick="scanStock()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
+   <div class="search">${ic('search')}<input placeholder="Chercher un produit…" oninput="search=this.value;vStockList()" value="${esc(search)}">${peutScan()?`<button class="scanb" onclick="scanStock()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
    <div class="card list" id="slist" style="margin-top:10px"></div>`;
   vStockList();
 }
@@ -409,7 +414,7 @@ function mEditProd(id,code){
   modal(`<h2>${id?'Modifier':'Nouveau'} produit</h2>
    <div class="row"><div style="flex:0 0 70px"><label>Icône</label><input id="e_ico" value="${esc(p.ico)}"></div><div><label>Nom</label><input id="e_nom" value="${esc(p.nom)}"></div></div>
    ${blocPhoto('prod',p.photo,'Photo du produit')}
-   <label>Code-barres</label><div class="row" style="gap:8px"><input id="e_code" data-id="${id||''}" value="${esc(p.code||'')}" placeholder="Scanner ou taper le code">${natif()?`<button class="btn sec" style="flex:0 0 52px;padding:0" onclick="scanCode()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
+   <label>Code-barres</label><div class="row" style="gap:8px"><input id="e_code" data-id="${id||''}" value="${esc(p.code||'')}" placeholder="Scanner ou taper le code">${peutScan()?`<button class="btn sec" style="flex:0 0 52px;padding:0" onclick="scanCode()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
    <div class="row"><div><label>Catégorie</label><select id="e_cat">${CATS.map(c=>`<option ${c===p.cat?'selected':''}>${c}</option>`).join('')}</select></div>
    <div><label>Compté en</label><select id="e_un" onchange="drawF();margeE()">${Object.entries(UNITES).map(([k,l])=>`<option value="${k}" ${k===p.unite?'selected':''}>${l}</option>`).join('')}</select></div></div>
    <div class="row"><div><label>Stock actuel (<span class="un"></span>)</label><input id="e_st" type="number" value="${Math.round(p.stock*100)/100}"></div>
@@ -456,7 +461,7 @@ function saveProd(id){
 }
 function mArrivage(){
   modal(`<h2>🚚 Arrivage (achat en gros)</h2><div class="mut">Ex : 1 sac de sucre de 50 kg acheté 32 000 F.</div>
-   <label>Produit</label><div class="row" style="gap:8px"><select id="a_p" onchange="arrInfo()">${S.produits.map(p=>`<option value="${p.id}">${esc(p.nom)}</option>`).join('')}</select>${natif()?`<button class="btn sec" style="flex:0 0 52px;padding:0" onclick="scanArr()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
+   <label>Produit</label><div class="row" style="gap:8px"><select id="a_p" onchange="arrInfo()">${S.produits.map(p=>`<option value="${p.id}">${esc(p.nom)}</option>`).join('')}</select>${peutScan()?`<button class="btn sec" style="flex:0 0 52px;padding:0" onclick="scanArr()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
    <div class="row"><div><label>Quantité reçue</label><input id="a_q" type="number" step="any" oninput="arrInfo()"></div>
    <div><label>Unité</label><select id="a_u" onchange="arrInfo()"></select></div></div>
    <div class="row"><div><label>Prix total payé (F)</label><input id="a_c" type="number" inputmode="numeric" oninput="delete this.dataset.auto;arrInfo()" placeholder="calculé si connu"></div>
@@ -1252,8 +1257,29 @@ async function prendrePhoto(cle,titre){const d=await choisirPhoto(cle==='prod'?4
 function finPhoto(cle,ancien){const v=phTmp[cle]||'';if(v===ancien)return ancien||'';if(ancien)phDel(ancien);return v.startsWith('data:')?phSet(v):v}
 
 // ===================== SCAN CODE-BARRES (appareil photo, sans Internet) =====================
+const peutScan=()=>natif()||!!navigator.mediaDevices?.getUserMedia;
+// Scan dans le navigateur : caméra arrière + détecteur de codes (intégré à Chrome, sinon module gratuit chargé une fois)
+let BD=null;
+async function detecteur(){if(BD)return BD;
+  const F=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code'];
+  let C=window.BarcodeDetector;
+  try{if(C){const ok=await C.getSupportedFormats();if(!ok.includes('ean_13'))C=null}}catch(e){C=null}
+  if(!C)C=(await import('https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.min.js')).BarcodeDetector;
+  return BD=new C({formats:F})}
+function scanWeb(){return new Promise(async res=>{
+  const o=document.createElement('div');o.id='scanWeb';
+  o.innerHTML='<video playsinline muted></video><div class="sw-cadre"></div><div class="sw-t">Visez le code-barres</div><button class="sw-x" aria-label="Fermer">✕</button>';
+  document.body.appendChild(o);let flux=null,fini=false;
+  const fin=v=>{if(fini)return;fini=true;flux&&flux.getTracks().forEach(t=>t.stop());o.remove();res(v)};
+  o.querySelector('.sw-x').onclick=()=>fin(null);scanWeb.fermer=()=>fin(null);
+  try{flux=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false})}
+  catch(e){toast('📷 Autorisez la caméra pour scanner');return fin(null)}
+  const v=o.querySelector('video');v.srcObject=flux;await v.play().catch(()=>{});
+  let d;try{d=await detecteur()}catch(e){toast('⚠️ Scanner indisponible (connexion ?)');return fin(null)}
+  const tour=async()=>{if(fini)return;try{const c=await d.detect(v);if(c&&c[0]?.rawValue){vibOk();return fin(c[0].rawValue)}}catch(e){}setTimeout(tour,180)};tour();
+})}
 async function scanner(){const B=P().BarcodeScanner;
-  if(!B){toast('📷 Le scan marche dans l\'application Android');return null}
+  if(!B)return peutScan()?scanWeb():(toast('📷 Caméra non disponible sur cet appareil'),null);
   try{const {barcodes}=await B.scan();const c=barcodes?.[0]?.rawValue;if(c)vibOk();return c||null}
   catch(e){if(!/cancel/i.test(e.message||''))toast('⚠️ Scan impossible : '+(e.message||e));return null}}
 const parCode=c=>S.produits.find(p=>p.code&&p.code===c);
