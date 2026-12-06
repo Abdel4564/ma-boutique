@@ -1,1 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#0f766e"/><text x="50" y="68" font-size="56" text-anchor="middle">🏪</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14B88F"/><stop offset="1" stop-color="#085A4E"/></linearGradient>
+    <clipPath id="arr"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#arr)">
+  <rect id="fond" width="512" height="512" fill="url(#bg)"/>
+  <g id="art">
+    <!-- étagères de la boutique -->
+    <rect x="86" y="128" width="340" height="250" rx="14" fill="#FDF3DC"/>
+    <rect x="86" y="196" width="340" height="9" fill="#C98F4E"/>
+    <rect x="86" y="268" width="340" height="9" fill="#C98F4E"/>
+    <!-- produits : rangée du haut -->
+    <rect x="104" y="150" width="26" height="46" rx="5" fill="#E53935"/>
+    <rect x="136" y="160" width="26" height="36" rx="5" fill="#FBC02D"/>
+    <rect x="168" y="146" width="22" height="50" rx="8" fill="#1E88E5"/>
+    <rect x="324" y="156" width="28" height="40" rx="5" fill="#43A047"/>
+    <rect x="358" y="146" width="22" height="50" rx="8" fill="#E53935"/>
+    <rect x="386" y="162" width="24" height="34" rx="5" fill="#FB8C00"/>
+    <!-- rangée du milieu -->
+    <rect x="102" y="222" width="34" height="46" rx="6" fill="#8D6E63"/>
+    <rect x="142" y="232" width="30" height="36" rx="5" fill="#26A69A"/>
+    <rect x="340" y="226" width="30" height="42" rx="5" fill="#FBC02D"/>
+    <rect x="376" y="234" width="34" height="34" rx="5" fill="#1E88E5"/>
+    <!-- auvent rayé -->
+    <path d="M60 82h392l-14 56H74z" fill="#F7F7F2"/>
+    <path d="M60 82h56l-6 56H74zM172 82h56l-2 56h-52zM284 82h56l2 56h-52zM396 82h56l-14 56h-36z" fill="#F59E0B"/>
+    <path d="M74 138q18 24 36 0q18 24 36 0q18 24 36 0q18 24 36 0q18 24 36 0q18 24 36 0q18 24 36 0q18 24 36 0q18 24 36 0q18 24 36 0z" fill="#F59E0B"/>
+    <!-- le boutiquier -->
+    <path d="M150 400c6-70 50-104 106-104s100 34 106 104z" fill="#1565C0"/>
+    <path d="M226 300l30 46 30-46z" fill="#FDD835"/>
+    <path d="M232 306l24 34 24-34" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="238" y="276" width="36" height="32" rx="10" fill="#5D3A1F"/>
+    <ellipse cx="206" cy="236" rx="11" ry="15" fill="#5D3A1F"/>
+    <ellipse cx="306" cy="236" rx="11" ry="15" fill="#5D3A1F"/>
+    <ellipse cx="256" cy="232" rx="50" ry="56" fill="#6D4425"/>
+    <!-- bonnet (kufi) -->
+    <path d="M206 214c0-40 22-58 50-58s50 18 50 58z" fill="#FFFFFF"/>
+    <path d="M206 214h100" stroke="#E0E0E0" stroke-width="6"/>
+    <path d="M222 192l10 10 10-10 10 10 10-10 10 10 10-10 10 10 10-10" fill="none" stroke="#F59E0B" stroke-width="5" stroke-linejoin="round"/>
+    <!-- visage -->
+    <circle cx="237" cy="236" r="6" fill="#1B1B1B"/>
+    <circle cx="275" cy="236" r="6" fill="#1B1B1B"/>
+    <path d="M226 224q11-7 22 0M264 224q11-7 22 0" fill="none" stroke="#2B1A0E" stroke-width="5" stroke-linecap="round"/>
+    <path d="M250 246q6 6 12 0" fill="none" stroke="#4A2C16" stroke-width="5" stroke-linecap="round"/>
+    <path d="M233 262q23 22 46 0q-23 10-46 0z" fill="#FFFFFF" stroke="#7A2E1A" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M210 250q6 38 46 40q40-2 46-40q-8 26-46 28q-38-2-46-28z" fill="#2B1A0E"/>
+    <!-- comptoir -->
+    <rect x="64" y="366" width="384" height="26" rx="10" fill="#A0622D"/>
+    <rect x="80" y="390" width="352" height="80" fill="#7B4A22"/>
+    <rect x="80" y="390" width="352" height="10" fill="#5E3818"/>
+    <!-- sur le comptoir : sac de riz, bouteille -->
+    <path d="M96 366c-2-26 4-42 14-46h40c10 4 16 20 14 46z" fill="#F5E6C8"/>
+    <rect x="108" y="338" width="44" height="14" rx="3" fill="#E53935"/>
+    <rect x="384" y="314" width="22" height="52" rx="8" fill="#26A69A"/>
+    <rect x="390" y="302" width="10" height="16" rx="3" fill="#00796B"/>
+  </g>
+  </g>
+</svg>

@@ -181,7 +181,7 @@ main.sl{animation:sl .26s var(--ease)}main.sr{animation:sr .26s var(--ease)}
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="logo">M</div><div style="min-width:0"><h1>MAGAWA</h1><span class="sub"><span id="shopName"></span> · <span id="today"></span></span></div></div><div class="hdr-cash"><small>Caisse du jour</small><div id="hdrTotal">0 F</div></div></header>
+<header><div class="brand"><div class="logo" style="padding:0;overflow:hidden;background:none"><img src="icon.svg" alt="" style="width:100%;height:100%;display:block"></div><div style="min-width:0"><h1>MAGAWA</h1><span class="sub"><span id="shopName"></span> · <span id="today"></span></span></div></div><div class="hdr-cash"><small>Caisse du jour</small><div id="hdrTotal">0 F</div></div></header>
 <main id="app"></main>
 <div id="cartBar"></div>
 <nav id="nav"></nav>
@@ -1221,7 +1221,7 @@ if(natif()){
   setTimeout(()=>P().SplashScreen?.hide({fadeOutDuration:250}),200);
 }
 // Écran de démarrage MAGAWA
-(()=>{const s=document.createElement('div');s.id='boot';s.innerHTML='<div class="logo" style="width:76px;height:76px;font-size:38px;border-radius:22px">M</div><div style="margin-top:14px;font-weight:800;letter-spacing:3px;color:#fff">MAGAWA</div>';
+(()=>{const s=document.createElement('div');s.id='boot';s.innerHTML='<div class="logo" style="width:96px;height:96px;border-radius:26px;padding:0;overflow:hidden;background:none"><img src="icon.svg" alt="" style="width:100%;height:100%;display:block"></div><div style="margin-top:14px;font-weight:800;letter-spacing:3px;color:#fff">MAGAWA</div>';
   document.body.appendChild(s);setTimeout(()=>{s.classList.add('out');setTimeout(()=>s.remove(),400)},650)})();
 
 // ===================== PHOTOS (compressées, gratuites : Firestore « photos ») =====================
