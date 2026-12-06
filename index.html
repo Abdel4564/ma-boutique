@@ -401,16 +401,17 @@ function vStockList(){
   $('#slist').innerHTML=ps.map(p=>`<div class="it" onclick="mEditProd('${p.id}')"><div class="lft"><span class="pico">${vign(p)}</span><div><b>${esc(p.nom)}</b><div class="mut">${esc(p.cat)} · ${p.formats.length} format(s)${p.exp?' · exp. '+new Date(p.exp).toLocaleDateString('fr-FR'):''}</div></div></div>
    <div style="text-align:right;flex:none"><b class="${p.stock<=0?'red':p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b>${p.stock<=0?'<div><span class="badge b-red">fini</span></div>':p.stock<=p.seuil?'<div><span class="badge b-org">à racheter</span></div>':''}</div></div>`).join('')||'<div class="mut">Aucun produit</div>';
 }
-let ef=[];
+let ef=[],ee=[];
 function mEditProd(id,code){
-  const p=id?prod(id):{nom:'',cat:'Alimentation',ico:'📦',unite:'piece',stock:0,cout:0,seuil:5,formats:[],code:code||''};
+  const p=id?prod(id):{nom:'',cat:'Alimentation',ico:'📦',unite:'piece',stock:0,cout:0,seuil:5,formats:[],code:code||''};if(!id&&code)setTimeout(()=>nomDepuisCode(code),300);
   ef=p.formats.length?p.formats.map(f=>({...f})):[{id:uid(),label:'1 pièce',prix:0,qte:1}];
+  ee=(p.emb||[]).map(x=>({...x}));
   modal(`<h2>${id?'Modifier':'Nouveau'} produit</h2>
    <div class="row"><div style="flex:0 0 70px"><label>Icône</label><input id="e_ico" value="${esc(p.ico)}"></div><div><label>Nom</label><input id="e_nom" value="${esc(p.nom)}"></div></div>
    ${blocPhoto('prod',p.photo,'Photo du produit')}
    <label>Code-barres</label><div class="row" style="gap:8px"><input id="e_code" data-id="${id||''}" value="${esc(p.code||'')}" placeholder="Scanner ou taper le code">${natif()?`<button class="btn sec" style="flex:0 0 52px;padding:0" onclick="scanCode()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
    <div class="row"><div><label>Catégorie</label><select id="e_cat">${CATS.map(c=>`<option ${c===p.cat?'selected':''}>${c}</option>`).join('')}</select></div>
-   <div><label>Compté en</label><select id="e_un" onchange="drawF()">${Object.entries(UNITES).map(([k,l])=>`<option value="${k}" ${k===p.unite?'selected':''}>${l}</option>`).join('')}</select></div></div>
+   <div><label>Compté en</label><select id="e_un" onchange="drawF();margeE()">${Object.entries(UNITES).map(([k,l])=>`<option value="${k}" ${k===p.unite?'selected':''}>${l}</option>`).join('')}</select></div></div>
    <div class="row"><div><label>Stock actuel (<span class="un"></span>)</label><input id="e_st" type="number" value="${Math.round(p.stock*100)/100}"></div>
    <div><label>Alerte si moins de</label><input id="e_se" type="number" value="${p.seuil}"></div></div>
    <div class="row"><div><label>Prix d'achat par <span class="un"></span></label><input id="e_co" type="number" step="any" value="${p.cout}"></div>
@@ -418,20 +419,38 @@ function mEditProd(id,code){
    <h3 style="margin:14px 0 4px">Formats de vente</h3><div class="mut">Ex : « Sachet 50F », prix 50, quantité 65 (g)</div>
    <div class="frow mut" style="margin-top:6px"><span>Nom</span><span>Prix F</span><span>Qté (<span class="un"></span>)</span><span></span></div>
    <div id="flist"></div><button class="btn sec full" onclick="ef.push({id:uid(),label:'',prix:0,qte:1});drawF()">+ Ajouter un format</button>
+   <h3 style="margin:16px 0 4px">📦 Emballages d'achat</h3><div class="mut">Comment il arrive du grossiste. Ex : « Paquet » = 50 pièces acheté 3 500 F · « Carton » = 1 000 pièces (20 paquets).</div>
+   <div class="frow mut" style="margin-top:6px"><span>Emballage</span><span>Contient (<span class="un"></span>)</span><span>Acheté F</span><span></span></div>
+   <div id="elist"></div><button class="btn sec full" onclick="ee.push({id:uid(),label:ee.length?'Carton':'Paquet',qte:0,prix:0});drawE()">+ Ajouter un emballage</button>
+   <div id="emarge" class="card" style="background:#f0fdfa;margin-top:10px;display:none"></div>
    <div class="row" style="margin-top:14px">${id?`<button class="btn red" style="flex:0" onclick="ask('Supprimer ce produit ?').then(o=>{if(o){phDel(prod('${id}').photo);S.produits=S.produits.filter(x=>x.id!=='${id}');save();closeM();render()}})">🗑</button>`:''}
    <button class="btn sec" onclick="closeM()">Annuler</button><button class="btn" onclick="saveProd('${id||''}')">Enregistrer</button></div>`);
-  drawF();
+  drawF();drawE();
 }
 function drawF(){
   const u=UNITES[$('#e_un').value];document.querySelectorAll('.un').forEach(e=>e.textContent=u);
   $('#flist').innerHTML=ef.map((f,i)=>`<div class="frow"><input value="${esc(f.label)}" oninput="ef[${i}].label=this.value" placeholder="Sachet 50F">
-   <input type="number" value="${f.prix}" oninput="ef[${i}].prix=+this.value"><input type="number" step="any" value="${f.qte}" oninput="ef[${i}].qte=+this.value">
+   <input type="number" value="${f.prix}" oninput="ef[${i}].prix=+this.value;margeE()"><input type="number" step="any" value="${f.qte}" oninput="ef[${i}].qte=+this.value">
    <button class="x" onclick="ef.splice(${i},1);drawF()">×</button></div>`).join('');
+}
+function drawE(){
+  $('#elist').innerHTML=ee.map((x,i)=>`<div class="frow"><input value="${esc(x.label)}" oninput="ee[${i}].label=this.value;margeE()" placeholder="Paquet">
+   <input type="number" inputmode="numeric" value="${x.qte||''}" oninput="ee[${i}].qte=+this.value;margeE(1)" placeholder="50"><input type="number" inputmode="numeric" value="${x.prix||''}" oninput="ee[${i}].prix=+this.value;margeE(1)" placeholder="3500">
+   <button class="x" onclick="ee.splice(${i},1);drawE()">×</button></div>`).join('');margeE();
+}
+// calcule le prix d'achat unitaire et le bénéfice par emballage
+function margeE(maj){const u=UNITES[$('#e_un').value],ok=ee.filter(x=>x.qte>0),best=ef.filter(f=>f.prix>0&&f.qte>0).sort((a,b)=>a.qte-b.qte)[0];
+  const ref=ok.find(x=>x.prix>0);if(maj&&ref)$('#e_co').value=Math.round(ref.prix/ref.qte*100)/100;
+  if(!ok.length){$('#emarge').style.display='none';return}
+  $('#emarge').style.display='block';
+  $('#emarge').innerHTML=ok.map(x=>{const co=x.prix||(+$('#e_co').value||0)*x.qte,ca=best?x.qte*best.prix/best.qte:0,
+     sous=ok.filter(y=>y!==x&&y.qte<x.qte&&x.qte%y.qte===0).sort((a,b)=>b.qte-a.qte)[0];
+    return `<div style="margin:3px 0"><b>${esc(x.label||'Emballage')}</b> = ${x.qte} ${u}${sous?' ('+x.qte/sous.qte+' '+esc(sous.label.toLowerCase())+'s)':''}${co?' · acheté '+F(co):''}${ca?' · revendu '+F(ca):''}${co&&ca?` · bénéfice <b class="${ca-co>=0?'grn':'red'}">${F(ca-co)}</b>`:''}</div>`}).join('');
 }
 function saveProd(id){
   const nom=$('#e_nom').value.trim();if(!nom)return toast('Nom ?');
   const fs=ef.filter(f=>f.prix>0&&f.qte>0).map(f=>({...f,label:f.label||F(f.prix)}));if(!fs.length)return toast('Au moins un format avec prix et quantité');
-  const pr=id?prod(id):null,d={code:$('#e_code').value.trim(),photo:finPhoto('prod',pr?.photo||''),nom,ico:$('#e_ico').value||'📦',cat:$('#e_cat').value,unite:$('#e_un').value,stock:+$('#e_st').value||0,seuil:+$('#e_se').value||0,cout:+$('#e_co').value||0,exp:$('#e_ex').value||'',formats:fs};
+  const pr=id?prod(id):null,d={emb:ee.filter(x=>x.qte>0).map(x=>({...x,label:x.label||'Emballage'})),code:$('#e_code').value.trim(),photo:finPhoto('prod',pr?.photo||''),nom,ico:$('#e_ico').value||'📦',cat:$('#e_cat').value,unite:$('#e_un').value,stock:+$('#e_st').value||0,seuil:+$('#e_se').value||0,cout:+$('#e_co').value||0,exp:$('#e_ex').value||'',formats:fs};
   if(id)Object.assign(prod(id),d);else S.produits.push({id:uid(),...d});
   save();closeM();render();toast('✅ Enregistré');
 }
@@ -440,16 +459,18 @@ function mArrivage(){
    <label>Produit</label><div class="row" style="gap:8px"><select id="a_p" onchange="arrInfo()">${S.produits.map(p=>`<option value="${p.id}">${esc(p.nom)}</option>`).join('')}</select>${natif()?`<button class="btn sec" style="flex:0 0 52px;padding:0" onclick="scanArr()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
    <div class="row"><div><label>Quantité reçue</label><input id="a_q" type="number" step="any" oninput="arrInfo()"></div>
    <div><label>Unité</label><select id="a_u" onchange="arrInfo()"></select></div></div>
-   <div class="row"><div><label>Prix total payé (F)</label><input id="a_c" type="number" oninput="arrInfo()"></div>
+   <div class="row"><div><label>Prix total payé (F)</label><input id="a_c" type="number" inputmode="numeric" oninput="delete this.dataset.auto;arrInfo()" placeholder="calculé si connu"></div>
    <div><label>📅 Expire le</label><input id="a_e" type="date"></div></div>
    <div id="a_info" class="card" style="background:#f0fdfa;margin-top:10px"></div>${blocPhoto('arr','','Photo de la facture')}<div style="height:10px"></div>
    <button class="btn full" onclick="saveArr()">Ajouter au stock</button>`);
   arrInfo(true);
 }
-function arrUnits(p){return p.unite==='g'?[['g',1],['kg',1000],['sac 25 kg',25000],['sac 50 kg',50000]]:p.unite==='ml'?[['ml',1],['litre',1000],['bidon 5 L',5000],['bidon 20 L',20000]]:[['pièce',1],...p.formats.filter(f=>f.qte>1).map(f=>[f.label,f.qte])]}
+function arrUnits(p){const e=(p.emb||[]).filter(x=>x.qte>0).map(x=>[x.label,x.qte,x.prix||0]);const b=p.unite==='g'?[['g',1],['kg',1000],['sac 25 kg',25000],['sac 50 kg',50000]]:p.unite==='ml'?[['ml',1],['litre',1000],['bidon 5 L',5000],['bidon 20 L',20000]]:[['pièce',1],...p.formats.filter(f=>f.qte>1).map(f=>[f.label,f.qte])];
+  const L=[...e,...b.filter(x=>!e.some(y=>y[1]===x[1]))];return L}
 function arrInfo(reset){
   const p=prod($('#a_p').value);if(!p)return;
-  if(reset||$('#a_u').dataset.p!==p.id){$('#a_u').innerHTML=arrUnits(p).map(([l,m])=>`<option value="${m}">${esc(l)}</option>`).join('');$('#a_u').dataset.p=p.id}
+  if(reset||$('#a_u').dataset.p!==p.id){$('#a_u').innerHTML=arrUnits(p).map(([l,m,px])=>`<option value="${m}" data-px="${px||0}">${esc(l)}${p.unite==='piece'&&m>1?' ('+m+')':''}</option>`).join('');$('#a_u').dataset.p=p.id;$('#a_c').dataset.auto=1}
+  {const px=+($('#a_u').selectedOptions[0]?.dataset.px||0),q=+$('#a_q').value||0;if(px&&q&&$('#a_c').dataset.auto)$('#a_c').value=px*q}
   const base=(+$('#a_q').value||0)*(+$('#a_u').value),cost=+$('#a_c').value||0;
   if(!base){$('#a_info').innerHTML=`Stock actuel : <b>${fq(p,p.stock)}</b>`;return}
   const best=[...p.formats].sort((a,b)=>a.qte-b.qte)[0];
@@ -1240,7 +1261,14 @@ async function scanVendre(){const c=await scanner();if(!c)return;const p=parCode
   if(patron()&&await ask('Code '+c+' inconnu. Créer ce produit ?',{oui:'Créer'}))mEditProd(null,c);else if(!patron())toast('Produit inconnu')}
 async function scanStock(){const c=await scanner();if(!c)return;const p=parCode(c);if(p)return mEditProd(p.id);mEditProd(null,c)}
 async function scanArr(){const c=await scanner();if(!c)return;const p=parCode(c);if(!p)return toast('Code inconnu : ajoutez-le dans la fiche du produit');$('#a_p').value=p.id;arrInfo(true)}
-async function scanCode(){const c=await scanner();if(!c)return;const o=parCode(c);if(o&&o.id!==$('#e_code').dataset.id)return toast('Déjà utilisé par '+o.nom);$('#e_code').value=c}
+async function nomDepuisCode(c){if(!c||!navigator.onLine)return;
+  for(const b of ['world.openfoodfacts.org','world.openproductsfacts.org']){try{
+    const j=await (await fetch('https://'+b+'/api/v2/product/'+encodeURIComponent(c)+'.json?fields=product_name,product_name_fr,brands')).json();
+    const n=j.status===1&&(j.product.product_name_fr||j.product.product_name);
+    if(n){const nm=(n+(j.product.brands&&!n.toLowerCase().includes(j.product.brands.split(',')[0].toLowerCase())?' '+j.product.brands.split(',')[0]:'')).trim();
+      const i=$('#e_nom');if(i&&!i.value.trim()){i.value=nm;toast('✅ Nom trouvé : '+nm)}return}}catch(e){}}
+  toast('Nom non trouvé en ligne : tapez-le')}
+async function scanCode(){const c=await scanner();if(!c)return;const o=parCode(c);if(o&&o.id!==$('#e_code').dataset.id)return toast('Déjà utilisé par '+o.nom);$('#e_code').value=c;nomDepuisCode(c)}
 
 // ===================== REÇU DE VENTE EN IMAGE (WhatsApp…) =====================
 async function partagerRecu(id){const v=S.ventes.find(x=>x.id===id);if(!v)return;
