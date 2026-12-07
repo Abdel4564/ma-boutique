@@ -1261,7 +1261,7 @@ const peutScan=()=>natif()||!!navigator.mediaDevices?.getUserMedia;
 // Scan dans le navigateur : caméra arrière + détecteur de codes (intégré à Chrome, sinon module gratuit chargé une fois)
 let BD=null;
 async function detecteur(){if(BD)return BD;
-  const F=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code'];
+  const F=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code','data_matrix'];
   let C=window.BarcodeDetector;
   try{if(C){const ok=await C.getSupportedFormats();if(!ok.includes('ean_13'))C=null}}catch(e){C=null}
   if(!C)C=(await import('https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.min.js')).BarcodeDetector;
@@ -1278,15 +1278,27 @@ function scanWeb(){return new Promise(async res=>{
   let d;try{d=await detecteur()}catch(e){toast('⚠️ Scanner indisponible (connexion ?)');return fin(null)}
   const tour=async()=>{if(fini)return;try{const c=await d.detect(v);if(c&&c[0]?.rawValue){vibOk();return fin(c[0].rawValue)}}catch(e){}setTimeout(tour,180)};tour();
 })}
-async function scanner(){const B=P().BarcodeScanner;
+async function scanBrut(){const B=P().BarcodeScanner;
   if(!B)return peutScan()?scanWeb():(toast('📷 Caméra non disponible sur cet appareil'),null);
   try{const {barcodes}=await B.scan();const c=barcodes?.[0]?.rawValue;if(c)vibOk();return c||null}
   catch(e){if(!/cancel/i.test(e.message||''))toast('⚠️ Scan impossible : '+(e.message||e));return null}}
+// Codes GS1 (DataMatrix, GS1-128) : (01) code produit, (17) date de péremption AAMMJJ, (10) lot
+function gs1(t){t=String(t).replace(/^\]([CdeQ][0-9])/,'');const o={};
+  if(/^\(\d{2,4}\)/.test(t)){for(const m of t.matchAll(/\((\d{2,4})\)([^(]*)/g))o[m[1]]=m[2].trim()}
+  else{if(!/^(01|02|17|10)\d/.test(t)||t.length<16)return null;const L={'01':14,'02':14,'11':6,'13':6,'15':6,'16':6,'17':6};let i=0;
+    while(i<t.length){if(t[i]==='\x1d'){i++;continue}const ai=t.slice(i,i+2);i+=2;
+      if(L[ai]){o[ai]=t.slice(i,i+L[ai]);i+=L[ai]}else{let j=t.indexOf('\x1d',i);if(j<0)j=t.length;o[ai]=t.slice(i,j);i=j}}}
+  const g=o['01']||o['02'];if(!g&&!o['17'])return null;
+  const d=o['17']||o['15'];let exp='';
+  if(/^\d{6}$/.test(d||'')){const a=2000+ +d.slice(0,2),m=+d.slice(2,4);let j=+d.slice(4,6);if(!j)j=new Date(a,m,0).getDate();exp=a+'-'+String(m).padStart(2,'0')+'-'+String(j).padStart(2,'0')}
+  return{code:g?(g.startsWith('0')?g.slice(1):g):'',exp,lot:o['10']||''}}
+let scanExp='';
+async function scanner(){scanExp='';const c=await scanBrut();if(!c)return c;const g=gs1(c);if(!g)return c;scanExp=g.exp;return g.code||c}
 const parCode=c=>S.produits.find(p=>p.code&&p.code===c);
 async function scanVendre(){const c=await scanner();if(!c)return;const p=parCode(c);if(p)return mProduit(p.id);
   if(patron()&&await ask('Code '+c+' inconnu. Créer ce produit ?',{oui:'Créer'}))mEditProd(null,c);else if(!patron())toast('Produit inconnu')}
 async function scanStock(){const c=await scanner();if(!c)return;const p=parCode(c);if(p)return mEditProd(p.id);mEditProd(null,c)}
-async function scanArr(){const c=await scanner();if(!c)return;const p=parCode(c);if(!p)return toast('Code inconnu : ajoutez-le dans la fiche du produit');$('#a_p').value=p.id;arrInfo(true)}
+async function scanArr(){const c=await scanner();if(!c)return;const p=parCode(c);if(!p)return toast('Code inconnu : ajoutez-le dans la fiche du produit');$('#a_p').value=p.id;arrInfo(true);if(scanExp){$('#a_e').value=scanExp;toast('📅 Date lue : expire le '+new Date(scanExp).toLocaleDateString('fr-FR'))}}
 async function nomDepuisCode(c){if(!c||!navigator.onLine)return;
   for(const b of ['world.openfoodfacts.org','world.openproductsfacts.org']){try{
     const j=await (await fetch('https://'+b+'/api/v2/product/'+encodeURIComponent(c)+'.json?fields=product_name,product_name_fr,brands')).json();
