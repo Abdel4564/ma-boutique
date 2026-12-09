@@ -233,7 +233,9 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const CATS=['Alimentation','Boissons','Hygiène & Beauté','Pharmacie','Papeterie','Électrique','Divers'];
 const UNITES={piece:'pièce',g:'g',ml:'ml'};
 
-function demo(){
+// boutique vide au départ (plus de catalogue d'exemple)
+function demo(){return {boutique:'Ma Boutique',reglages:{joursExp:30},produits:[],clients:[],ventes:[],paiements:[],achats:[],depenses:[]}}
+function catalogueExemple(){
   const P=(nom,cat,ico,unite,stock,cout,seuil,formats)=>({id:uid(),nom,cat,ico,unite,stock,cout,seuil,formats:formats.map(([label,prix,qte])=>({id:uid(),label,prix,qte}))});
   const D=j=>{const d=new Date();d.setDate(d.getDate()+j);return d.toISOString().slice(0,10)};
   const EXP={'Lait Nido 400g':D(20),'Paracétamol':D(5),'Jus Fresh':D(45),'Biscuit Parle-G':D(12),'Petits pois Rocky':D(200)};
@@ -997,7 +999,7 @@ function vPlus(){
    ${patron()?`<div class="card"><b>Sauvegarde</b><div class="mut">${enLigne()?'La boutique est sauvegardée en ligne automatiquement. Vous pouvez aussi garder un fichier.':'Les données sont dans ce téléphone. Faites une sauvegarde régulièrement.'}</div>
    <div class="row" style="margin-top:10px"><button class="btn" onclick="exporter()">⬇️ Exporter</button><label class="btn sec" style="text-align:center;margin:0;color:var(--txt);font-size:16px">⬆️ Importer<input type="file" accept=".json" style="display:none" onchange="importer(this)"></label></div></div>
    <div class="card"><b>Données</b><div class="mut">${S.produits.length} produits · ${S.clients.length} clients · ${S.ventes.length} ventes</div>
-   <button class="btn red full" style="margin-top:10px" onclick="ask('Tout effacer et recommencer avec le catalogue exemple ?').then(o=>o&&ask('Vraiment ? Pensez à exporter avant.')).then(o=>{if(o){S=demo();save();render()}})">Réinitialiser</button></div>`:''}`;
+   <button class="btn red full" style="margin-top:10px" onclick="ask('Tout effacer et repartir d'une boutique vide ?').then(o=>o&&ask('Vraiment ? Pensez à exporter avant.')).then(o=>{if(o){S=demo();save();render()}})">Réinitialiser</button></div>`:''}`;
 }
 function exporter(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
