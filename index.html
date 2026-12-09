@@ -549,7 +549,7 @@ function mClient(id){
   modal(`<h2>${id?'Modifier':'Nouveau'} client</h2><label>Nom</label><input id="c_n" value="${esc(c.nom)}"><label>Téléphone</label><input id="c_t" type="tel" value="${esc(c.tel)}">
    <button class="btn full" style="margin-top:12px" onclick="const n=$('#c_n').value.trim();if(!n)return;${id?`Object.assign(cli('${id}'),{nom:n,tel:$('#c_t').value})`:`S.clients.push({id:uid(),nom:n,tel:$('#c_t').value})`};save();closeM();render()">Enregistrer</button>`);
 }
-function ini(n){return (n||'?').trim().split(/s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
+function ini(n){return (n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
 function mClientDet(id){
   const c=cli(id),d=dette(id);
   const h=[...S.ventes.filter(v=>v.clientId===id&&v.paiement==='credit'&&!v.annule).map(v=>({date:v.date,t:'Achat : '+v.lignes.map(l=>l.nom).join(', '),m:v.total})),
@@ -1005,8 +1005,20 @@ function exporter(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
   a.download=`boutique-${new Date().toISOString().slice(0,10)}.json`;a.click();
 }
+// Fichier « ajout » : ajoute des clients à crédit et des carnets SANS effacer la boutique
+async function ajouterImport(d){S.imports=S.imports||[];
+  if(S.imports.includes(d.id))return toast('Ce fichier a déjà été importé');
+  const nb=(d.clients||[]).reduce((a,c)=>a+c.bons.length,0),nc=(d.carnets||[]).length;
+  if(!await ask(`Ajouter ${(d.clients||[]).length} client(s) à crédit (${nb} bons) et ${nc} carnet(s) ? Rien ne sera effacé.`,{oui:'Ajouter'}))return;
+  (d.clients||[]).forEach(c=>{let k=S.clients.find(x=>x.nom.trim().toLowerCase()===c.nom.trim().toLowerCase());
+    if(!k){k={id:uid(),nom:c.nom,tel:c.tel||''};S.clients.push(k)}
+    c.bons.forEach(b=>{const L=[{pid:null,fid:null,nom:b.lib||'Crédit',label:'(écrit)',prix:b.montant,qte:0,n:1}];
+      S.ventes.push({id:uid(),date:b.date,lignes:L,total:b.montant,paiement:'credit',clientId:k.id,bon:true,par:'Import Keep'})})});
+  (d.carnets||[]).forEach((c,i)=>carnets().push({id:uid(),titre:c.titre,texte:c.texte||'',couleur:COULEURS[(carnets().length+i)%COULEURS.length],compte:!!(c.lignes||[]).length,maj:new Date().toISOString(),
+    lignes:(c.lignes||[]).map(l=>({id:uid(),sens:l.sens,montant:l.montant,lib:l.lib||'',date:l.date}))}));
+  S.imports.push(d.id);save();render();toast('✅ Import terminé')}
 function importer(inp){
-  const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.produits)throw 0;ask('Remplacer les données actuelles ?').then(o=>{if(o){S=d;save();render();toast('✅ Importé')}})}catch(e){toast('Fichier invalide')}};
+  const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.type==='magawa-ajout')return ajouterImport(d);if(!d.produits)throw 0;ask('Remplacer les données actuelles ?').then(o=>{if(o){S=d;save();render();toast('✅ Importé')}})}catch(e){toast('Fichier invalide')}};
   r.readAsText(inp.files[0]);
 }
 
