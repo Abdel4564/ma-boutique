@@ -178,6 +178,7 @@ main.sl{animation:sl .26s var(--ease)}main.sr{animation:sr .26s var(--ease)}
 #scanWeb .sw-cadre{position:relative;width:72vw;max-width:340px;height:44vw;max-height:210px;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
 #scanWeb .sw-t{position:absolute;bottom:18%;color:#fff;font-weight:700;font-size:17px}
 #scanWeb .sw-x{position:absolute;top:calc(16px + env(safe-area-inset-top));left:16px;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:20px}
+.wab{border:0;background:#25D366;color:#fff;border-radius:10px;width:34px;height:34px;font-size:17px;display:grid;place-items:center}
 </style>
 </head>
 <body>
@@ -500,7 +501,7 @@ function vClients(){
   $('#app').innerHTML=`<div class="pghead"><h2>Crédits</h2><span class="mut">${cs.filter(c=>c.d>0).length} client(s) doivent</span></div>
    <div class="card"><div class="mut">Total des crédits dehors</div><div class="big red">${F(tot)}</div>
    <div class="row" style="margin-top:12px"><button class="btn" onclick="mChoixBon()">${ic('bon').replace('<svg','<svg width=18 height=18')} Nouveau bon</button><button class="btn sec" onclick="mClient()">${ic('plus').replace('<svg','<svg width=18 height=18')} Client</button></div></div>
-   <div class="card list">${cs.map(c=>`<div class="it" onclick="mClientDet('${c.id}')"><div class="lft"><span class="av ${c.d>0?'red':'grn'}">${esc(ini(c.nom))}</span><div><b>${esc(c.nom)}</b><div class="mut">${esc(c.tel)||'pas de numéro'}</div></div></div>${c.d>0?`<b class="red">${F(c.d)}</b>`:'<span class="badge b-grn">à jour</span>'}</div>`).join('')||'<div class="mut">Aucun client</div>'}</div>`;
+   <div class="card list">${cs.map(c=>`<div class="it" onclick="mClientDet('${c.id}')"><div class="lft"><span class="av ${c.d>0?'red':'grn'}">${esc(ini(c.nom))}</span><div><b>${esc(c.nom)}</b><div class="mut">${esc(c.tel)||'pas de numéro'}</div></div></div>${c.d>0?`<span style="display:flex;align-items:center;gap:8px"><b class="red">${F(c.d)}</b><button class="wab" onclick="event.stopPropagation();rappelWA('${c.id}')" aria-label="Rappel WhatsApp">💬</button></span>`:'<span class="badge b-grn">à jour</span>'}</div>`).join('')||'<div class="mut">Aucun client</div>'}</div>`;
 }
 function mClient(id){
   const c=id?cli(id):{nom:'',tel:''};
@@ -521,7 +522,7 @@ function mClientDet(id){
     <div class="row" style="margin-top:6px"><input id="r_d" type="datetime-local"><button class="btn" style="flex:0" onclick="setRappel('${id}')">OK</button></div>
     <input id="r_n" placeholder="Note (ex: paie à la fin du mois)" style="margin-top:6px"></div>
    <div class="panel"><b>Encaisser un paiement</b><div class="row"><input id="p_m" type="number" inputmode="numeric" placeholder="Montant"><button class="btn" style="flex:0" onclick="const m=+$('#p_m').value;if(m>0){S.paiements.push({id:uid(),date:new Date().toISOString(),clientId:'${id}',montant:m});save();toast('✅ Paiement noté');mClientDet('${id}');render()}">Payer</button></div></div>
-   ${d>0&&c.tel?`<a class="btn sec full" style="display:block;text-align:center;margin-top:8px;text-decoration:none" href="https://wa.me/${c.tel.replace(/\D/g,'')}?text=${msg}" target="_blank">💬 Rappel WhatsApp</a>`:''}
+   ${d>0?`<button class="btn sec full" style="margin-top:8px" onclick="rappelWA('${id}')">💬 Rappel WhatsApp</button>`:''}
    <h3>Historique</h3><div class="list">${h.map(x=>`<div class="it"><div>${esc(x.t)}<div class="mut">${new Date(x.date).toLocaleString('fr-FR')}</div></div><b class="${x.m>0?'red':'grn'}">${x.m>0?'+':''}${F(x.m)}</b></div>`).join('')||'<div class="mut">Rien</div>'}</div>
    <div class="row" style="margin-top:12px"><button class="btn sec" onclick="mClient('${id}')">Modifier</button><button class="btn sec" onclick="closeM()">Fermer</button></div>`);
 }
@@ -807,7 +808,7 @@ function vJour(){
     <div class="kcard"><span>Total vendu · ${vs.length} vente(s)</span><b>${F(ca)}</b></div>
     ${patron()?`<div class="kcard"><span>Bénéfice estimé</span><b class="grn">${F(ca-cout)}</b></div>`:''}
     <div class="kcard"><span>Airtel + Moov Money</span><b>${F(by('momo')+by('om'))}</b></div>
-    <div class="kcard"><span>Donné à crédit</span><b class="red">${F(by('credit'))}</b></div></div><div style="height:12px"></div>
+    <div class="kcard"><span>Donné à crédit</span><b class="red">${F(by('credit'))}</b></div></div><div style="height:12px"></div>${patron()?blocCaisse(ds):''}
    ${(()=>{const pv={};vs.forEach(v=>{const k=v.par||'—';pv[k]=pv[k]||{n:0,t:0,c:0};pv[k].n++;pv[k].t+=v.total;if(v.paiement==='cash')pv[k].c+=v.total});const e=Object.entries(pv);
      return patron()&&e.length>1||(e.length===1&&e[0][0]!=='—'&&enLigne())?`<div class="card"><b>Par vendeur</b><div class="list">${e.sort((a,b)=>b[1].t-a[1].t).map(([n,x])=>`<div class="it"><span>${esc(n)}<div class="mut">${x.n} vente(s) · 💵 ${F(x.c)} en espèces</div></span><b>${F(x.t)}</b></div>`).join('')}</div></div>`:''})()}
    ${tops.length?`<div class="card"><b>Meilleures ventes</b><div class="list">${tops.map(([n,m])=>`<div class="it"><span>${esc(n)}</span><b>${F(m)}</b></div>`).join('')}</div></div>`:''}
@@ -944,6 +945,7 @@ function saveLigneC(cid,sens,lid){
 function vPlus(){
   $('#app').innerHTML=`<div class="pghead"><h2>Plus</h2></div>${carteEnLigne()}
    ${patron()?`<div class="alert" onclick="mCarnets()"><span class="ai t-red">${ic('note')}</span><div><b>Carnets</b><div class="mut">notes, salle de jeu, activités à côté</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>`:""}
+   ${patron()?`<div class="alert" onclick="mZakat()"><span class="ai t-grn">🌙</span><div><b>Zakat</b><div class="mut">calculer 2,5 % de vos biens</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>`:''}
    ${patron()?`<div class="card"><label>Nom de la boutique</label><div class="row"><input id="bn" value="${esc(S.boutique)}"><button class="btn" style="flex:0" onclick="S.boutique=$('#bn').value||'Ma Boutique';save();render()">OK</button></div></div>`:''}
    <div class="card"><b>Notifications</b>
     <div class="mut">État : <b>${natifNotif()?'📱 notifications Android (même appli fermée)':!('Notification' in window)?'non supportées':Notification.permission==='granted'?'✅ activées':Notification.permission==='denied'?'❌ bloquées (autoriser dans le navigateur)':'pas encore activées'}</b></div>
@@ -970,7 +972,7 @@ function importer(inp){
 // ===================== BOUTIQUE EN LIGNE (Firebase) =====================
 // Chaque boutique = shops/{CODE}. Données : shops/{CODE}/{produits|clients|ventes|paiements|achats|depenses}/{id}
 // Le stock est envoyé en « +/- » (increment) : deux vendeurs qui vendent en même temps, même hors ligne, ne s'écrasent jamais.
-const COLS=['produits','clients','ventes','paiements','achats','depenses'];
+const COLS=['produits','clients','ventes','paiements','achats','depenses','caisses'];
 // Les carnets (notes, activités à côté) sont privés au patron : les vendeurs ne les reçoivent pas.
 function mesCols(){return shopDoc&&fbUser&&estAdmin()?[...COLS,'carnets','soldes']:COLS}
 // Administrateurs : le créateur (propriétaire) + 1 administrateur nommé par lui, avec les mêmes droits que le patron.
@@ -1325,6 +1327,76 @@ async function partagerRecu(id){const v=S.ventes.find(x=>x.id===id);if(!v)return
     else{const b=await (await fetch(d)).blob(),f=new File([b],'recu.png',{type:'image/png'});if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=d;a.download='recu.png';a.click()}}}
   catch(e){}}
 function toastAct(m,lab,fn){const t=document.createElement('div');t.className='toast tact';t.innerHTML=`<span>${m}</span><button>${lab}</button>`;t.querySelector('button').onclick=()=>{t.remove();fn()};document.body.appendChild(t);vibOk();setTimeout(()=>t.remove(),4500)}
+
+// ===================== RAPPEL DE CRÉDIT WHATSAPP =====================
+function msgCredit(c){const d=dette(c.id),ach=S.ventes.filter(v=>v.clientId===c.id&&v.paiement==='credit'&&!v.annule).slice(-3).reverse();
+  return `Bonjour ${c.nom}, j'espère que vous allez bien.\nPetit rappel de la boutique ${S.boutique} : il reste *${F(d)}* à régler.`+
+   (ach.length?`\n\nDerniers achats à crédit :\n`+ach.map(v=>`• ${new Date(v.date).toLocaleDateString('fr-FR')} : ${v.lignes.map(l=>l.nom).join(', ')} (${F(v.total)})`).join('\n'):'')+
+   `\n\nVous pouvez payer en espèces, Airtel Money ou Moov Money. Merci et à bientôt !`}
+async function rappelWA(id){const c=cli(id);if(!c)return;let t=(c.tel||'').replace(/\D/g,'');
+  if(!t){const n=await dlg(`<h3 style="margin-top:0">Numéro de ${esc(c.nom)}</h3><input id="wa_t" type="tel" inputmode="tel" placeholder="66 12 34 56"><div class="dlg-b"><button class="btn sec" onclick="dlgClose(null)">Annuler</button><button class="btn" onclick="dlgClose($('#wa_t').value)">OK</button></div>`);
+    t=(n||'').replace(/\D/g,'');if(!t)return;c.tel=n.trim();save();render()}
+  if(t.length===8)t='235'+t;
+  const a=document.createElement('a');a.href=`https://wa.me/${t}?text=${encodeURIComponent(msgCredit(c))}`;a.target='_blank';a.rel='noopener';a.click()}
+
+// ===================== CLÔTURE DE CAISSE =====================
+const BILLETS=[10000,5000,2000,1000,500];
+function attenduJour(ds){const vs=S.ventes.filter(v=>new Date(v.date).toDateString()===ds&&!v.annule&&v.paiement==='cash');
+  return vs.reduce((a,v)=>a+v.total,0)+S.paiements.filter(p=>new Date(p.date).toDateString()===ds).reduce((a,p)=>a+p.montant,0)-pretsDu(ds)}
+const depJour=ds=>(S.depenses||[]).filter(d=>new Date(d.date).toDateString()===ds).reduce((a,d)=>a+d.montant,0);
+const caisseDu=ds=>(S.caisses||[]).filter(c=>new Date(c.date).toDateString()===ds).sort((a,b)=>b.date.localeCompare(a.date))[0];
+function mCaisse(ds){const prev=(S.caisses||[]).filter(c=>new Date(c.date)<new Date(ds)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  modal(`<h2>🧮 Compter la caisse</h2><div class="mut">${new Date(ds).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</div>
+   <div class="row"><div><label>Fond du matin</label><input id="k_f" type="number" inputmode="numeric" value="${prev?.laisse||0}" oninput="calcCaisse()"></div>
+   <div><label>Dépenses payées de la caisse</label><input id="k_d" type="number" inputmode="numeric" value="${depJour(ds)}" oninput="calcCaisse()"></div></div>
+   <h3 style="margin:14px 0 4px">Billets et pièces comptés</h3>
+   ${BILLETS.map(b=>`<div class="row" style="align-items:center;margin-top:6px"><b style="flex:0 0 90px">${F(b)}</b><span class="mut">×</span><input class="k_b" data-v="${b}" type="number" inputmode="numeric" min="0" placeholder="0" oninput="calcCaisse()"></div>`).join('')}
+   <div class="row" style="align-items:center;margin-top:6px"><b style="flex:0 0 90px">Pièces</b><span class="mut">total</span><input id="k_p" type="number" inputmode="numeric" placeholder="0 F" oninput="calcCaisse()"></div>
+   <div id="k_r" class="card" style="margin-top:12px"></div>
+   <label>Laissé dans la caisse pour demain</label><input id="k_l" type="number" inputmode="numeric" placeholder="0">
+   <label>Note</label><input id="k_n" placeholder="ex: billet déchiré, erreur de monnaie…">
+   <button class="btn full" style="margin-top:12px" onclick="saveCaisse('${ds}')">Enregistrer la clôture</button>`);
+  $('#k_r').dataset.att=attenduJour(ds);calcCaisse()}
+function calcCaisse(){const att=+$('#k_r').dataset.att+(+$('#k_f').value||0)-(+$('#k_d').value||0);
+  const cpt=[...document.querySelectorAll('.k_b')].reduce((a,i)=>a+(+i.value||0)*+i.dataset.v,0)+(+$('#k_p').value||0),e=cpt-att;
+  $('#k_r').dataset.cpt=cpt;$('#k_r').dataset.att2=att;
+  $('#k_r').innerHTML=`<div class="it" style="display:flex;justify-content:space-between"><span>Doit y avoir</span><b>${F(att)}</b></div>
+   <div style="display:flex;justify-content:space-between;margin-top:4px"><span>Compté</span><b>${F(cpt)}</b></div>
+   <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:18px"><span>${!cpt?'Écart':e===0?'✅ La caisse est juste':e<0?'⚠️ Il manque':'➕ Il y a en plus'}</span><b class="${e<0?'red':'grn'}">${cpt?F(Math.abs(e)):'—'}</b></div>`}
+function saveCaisse(ds){const r=$('#k_r'),cpt=+r.dataset.cpt,att=+r.dataset.att2;if(!cpt&&!confirm('Caisse vide (0 F) ?'))return;
+  const d=new Date(ds),now=new Date();if(d.toDateString()===now.toDateString())d.setTime(now.getTime());else d.setHours(22,0,0,0);
+  S.caisses=S.caisses||[];S.caisses.push({id:uid(),date:d.toISOString(),fond:+$('#k_f').value||0,dep:+$('#k_d').value||0,attendu:att,compte:cpt,ecart:cpt-att,laisse:+$('#k_l').value||0,note:$('#k_n').value.trim(),par:typeof moi==='function'?moi():''});
+  save();closeM();toast(cpt-att===0?'✅ Caisse juste':cpt<att?'⚠️ Manque '+F(att-cpt):'➕ Surplus '+F(cpt-att));render()}
+function blocCaisse(ds){const k=caisseDu(ds);
+  return `<div class="card">${k?`<div style="display:flex;justify-content:space-between;align-items:center"><div><b>🧮 Caisse comptée</b><div class="mut">${new Date(k.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}${k.par?' · '+esc(k.par):''} · compté ${F(k.compte)} / attendu ${F(k.attendu)}${k.note?' · '+esc(k.note):''}</div></div>
+   <b class="${k.ecart<0?'red':'grn'}">${k.ecart===0?'Juste':(k.ecart>0?'+':'−')+F(Math.abs(k.ecart))}</b></div>`:'<div class="mut">La caisse n\'a pas encore été comptée.</div>'}
+   <button class="btn ${k?'sec':''} full" style="margin-top:10px" onclick="mCaisse('${ds}')">🧮 ${k?'Recompter':'Compter la caisse'}</button></div>`}
+
+// ===================== ZAKAT =====================
+function mZakat(){const R=S.reglages?.zakat||{or:75000},stock=S.produits.reduce((a,p)=>a+Math.max(0,p.stock)*(p.cout||0),0),
+  cred=S.clients.reduce((a,c)=>a+Math.max(0,dette(c.id)),0);
+  modal(`<h2>🌙 Calcul de la zakat</h2><div class="mut">2,5 % des biens gardés pendant une année lunaire, si le total atteint le nisab (valeur de 85 g d'or).</div>
+   <label>Prix du gramme d'or aujourd'hui (F)</label><input id="z_or" type="number" inputmode="numeric" value="${R.or}" oninput="calcZakat()">
+   <div class="seg" style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="z_m1" style="flex:1" onclick="modeZakat(1)">Somme directe</button><button class="btn sec" id="z_m2" style="flex:1" onclick="modeZakat(2)">Depuis la boutique</button></div>
+   <div id="z_1"><label>Somme totale de vos biens (F)</label><input id="z_s" type="number" inputmode="numeric" placeholder="ex: 2 500 000" oninput="calcZakat()"></div>
+   <div id="z_2" style="display:none">
+    <label>Valeur du stock (prix d'achat)</label><input id="z_st" type="number" inputmode="numeric" value="${Math.round(stock)}" oninput="calcZakat()">
+    <label>Argent liquide (caisse, maison)</label><input id="z_ca" type="number" inputmode="numeric" placeholder="0" oninput="calcZakat()">
+    <label>Airtel / Moov Money, banque</label><input id="z_mm" type="number" inputmode="numeric" placeholder="0" oninput="calcZakat()">
+    <label>Crédits que les clients vont payer</label><input id="z_cr" type="number" inputmode="numeric" value="${Math.round(cred)}" oninput="calcZakat()">
+    <label>Dettes que vous devez payer (à retirer)</label><input id="z_de" type="number" inputmode="numeric" placeholder="0" oninput="calcZakat()"></div>
+   <div id="z_r" class="hero" style="margin-top:14px"></div>
+   <div class="mut" style="margin-top:8px">Pour un cas particulier, demandez conseil à un imam.</div>
+   <button class="btn sec full" style="margin-top:12px" onclick="closeM()">Fermer</button>`);
+  modeZakat(1)}
+let zMode=1;
+function modeZakat(m){zMode=m;$('#z_1').style.display=m===1?'':'none';$('#z_2').style.display=m===2?'':'none';
+  $('#z_m1').className='btn'+(m===1?'':' sec');$('#z_m2').className='btn'+(m===2?'':' sec');calcZakat()}
+function calcZakat(){const v=id=>+$('#'+id).value||0,or=v('z_or'),nis=85*or;
+  if(or&&or!==(S.reglages?.zakat?.or)){S.reglages={...S.reglages,zakat:{or}};clearTimeout(calcZakat.t);calcZakat.t=setTimeout(save,800)}
+  const tot=zMode===1?v('z_s'):v('z_st')+v('z_ca')+v('z_mm')+v('z_cr')-v('z_de'),ok=tot>=nis&&tot>0;
+  $('#z_r').innerHTML=`<div class="lbl">Zakat à donner</div><div class="amt">${ok?F(Math.round(tot*.025)):'0 F'}</div>
+   <div style="font-size:13px;opacity:.92">Total : ${F(Math.round(tot))} · Nisab : ${F(nis)}${tot>0&&!ok?'<br>Le total est sous le nisab : pas de zakat obligatoire.':''}</div>`}
 
 render();
 fbInit();
