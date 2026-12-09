@@ -1439,7 +1439,8 @@ function calcZakat(){const v=id=>+$('#'+id).value||0,or=v('z_or'),nis=85*or;
 
 // ===================== LISTE DE COURSES AUTOMATIQUE =====================
 // Pour chaque produit : vente moyenne par jour (30 derniers jours) → quantité pour tenir N jours + le seuil, arrondie en paquets/cartons.
-let crs=[];
+let crs=[];try{crs=JSON.parse(localStorage.getItem('magawa_courses')||'[]')}catch(e){}
+const crsSave=()=>localStorage.setItem('magawa_courses',JSON.stringify(crs));
 function calcCourses(){const J=S.reglages?.coursesJ||7,now=Date.now(),D30=30*864e5,vendu={};let premier=now;
   S.ventes.forEach(v=>{if(v.annule)return;const t=new Date(v.date).getTime();if(now-t>D30)return;if(t<premier)premier=t;
     v.lignes.forEach(l=>{if(l.pid)vendu[l.pid]=(vendu[l.pid]||0)+(l.qte||1)*(l.n||1)})});
@@ -1452,10 +1453,23 @@ function calcCourses(){const J=S.reglages?.coursesJ||7,now=Date.now(),D30=30*864
     if(emb.length)u=[...emb].reverse().find(e=>e.qte<=besoin*1.3)||emb[0];
     const n=Math.max(1,Math.ceil(besoin/u.qte-0.15)),prix=u.prix||(p.cout||0)*u.qte;
     return{pid:p.id,nom:p.nom,ico:p.ico,u:u.label,uq:u.qte,n,prix,jr,st,ok:true}}).filter(Boolean).sort((a,b)=>(a.st/(a.jr||1e-9))-(b.st/(b.jr||1e-9)))}
-function mCourses(){crs=calcCourses();const J=S.reglages?.coursesJ||7;
+function remplirCourses(silence){const auto=calcCourses();let n=0;
+  auto.forEach(a=>{const x=crs.find(y=>y.pid===a.pid);if(x){if(x.auto){Object.assign(x,{...a,ok:x.ok})}}else{crs.push({...a,auto:1});n++}});
+  crs=crs.filter(x=>!x.auto||auto.some(a=>a.pid===x.pid));crsSave();
+  if(!silence)toast(n?'⚡ '+n+' produit(s) ajouté(s)':auto.length?'✅ Liste à jour':'✅ Rien ne manque pour le moment');}
+function ajoutCourse(v){if(!v)return;const p=prod(v);
+  if(p){if(crs.some(x=>x.pid===p.id))return toast('Déjà dans la liste');const e=(p.emb||[]).filter(e=>e.qte>0).sort((a,b)=>a.qte-b.qte)[0];
+    crs.push({pid:p.id,nom:p.nom,u:e?e.label:'pièce',uq:e?e.qte:1,n:1,prix:e?.prix||(p.cout||0)*(e?e.qte:1),jr:0,st:Math.max(0,p.stock),ok:true})}
+  else crs.push({pid:'',nom:v,u:'pièce',uq:1,n:1,prix:0,jr:0,st:0,ok:true});
+  crsSave();drawCourses()}
+function mCourses(){if(!crs.length)remplirCourses(1);const J=S.reglages?.coursesJ||7;
   modal(`<h2>🛒 Liste de courses</h2><div class="mut">Ce qui manque, d'après les ventes des 30 derniers jours.</div>
-   <label>Acheter pour tenir</label><select onchange="S.reglages={...S.reglages,coursesJ:+this.value};save();mCourses()">${[3,7,14,30].map(j=>`<option value="${j}" ${j===J?'selected':''}>${j} jours</option>`).join('')}</select>
+   <label>Acheter pour tenir</label><select onchange="S.reglages={...S.reglages,coursesJ:+this.value};save();remplirCourses();mCourses()">${[3,7,14,30].map(j=>`<option value="${j}" ${j===J?'selected':''}>${j} jours</option>`).join('')}</select>
+   <button class="btn full" style="margin-top:12px" onclick="remplirCourses();drawCourses()">⚡ Remplir automatiquement (stock + ventes)</button>
+   <div class="row" style="margin-top:8px"><select id="crsA" onchange="ajoutCourse(this.value);this.value=''"><option value="">+ Ajouter un produit…</option>${[...S.produits].sort((a,b)=>a.nom.localeCompare(b.nom)).map(p=>`<option value="${p.id}">${esc(p.nom)}</option>`).join('')}</select>
+    <button class="btn sec" style="flex:0 0 auto" onclick="ask2Course()">✏️ Autre</button></div>
    <div id="crsL" style="margin-top:12px"></div>
+   <button class="btn sec full" onclick="crs=[];crsSave();drawCourses()">🗑️ Vider la liste</button>
    <div id="crsT" class="card" style="margin-top:10px"></div>
    <label style="display:flex;gap:8px;align-items:center;color:var(--txt);font-size:15px"><input id="crsP" type="checkbox" style="width:22px;height:22px">Mettre les prix dans le message</label>
    <button class="btn full" style="margin-top:10px;background:linear-gradient(180deg,#2bd36f,#1da851)" onclick="envoyerCourses()">💬 Envoyer par WhatsApp</button>
@@ -1463,14 +1477,15 @@ function mCourses(){crs=calcCourses();const J=S.reglages?.coursesJ||7;
   drawCourses()}
 function drawCourses(){
   $('#crsL').innerHTML=crs.length?crs.map((x,i)=>`<div class="card" style="padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;${x.ok?'':'opacity:.45'}">
-    <input type="checkbox" ${x.ok?'checked':''} onchange="crs[${i}].ok=this.checked;drawCourses()" style="width:24px;height:24px;flex:none">
-    <div style="flex:1;min-width:0"><b>${esc(x.nom)}</b><div class="mut">reste ${fq(prod(x.pid),x.st)}${x.jr?' · ~'+fq(prod(x.pid),x.jr)+'/jour':' · pas de vente récente'}</div></div>
-    <div style="display:flex;align-items:center;gap:6px;flex:none"><button class="btn sec" style="min-height:36px;width:36px;padding:0" onclick="crs[${i}].n=Math.max(1,crs[${i}].n-1);drawCourses()">−</button>
+    <input type="checkbox" ${x.ok?'checked':''} onchange="crs[${i}].ok=this.checked;crsSave();drawCourses()" style="width:24px;height:24px;flex:none">
+    <div style="flex:1;min-width:0"><b>${esc(x.nom)}</b><div class="mut">${x.pid&&prod(x.pid)?'reste '+fq(prod(x.pid),x.st)+(x.jr?' · ~'+fq(prod(x.pid),x.jr)+'/jour':''):'ajouté à la main'}${x.auto?' · ⚡ auto':''}</div></div>
+    <div style="display:flex;align-items:center;gap:6px;flex:none"><button class="btn sec" style="min-height:36px;width:36px;padding:0" onclick="crs[${i}].n=Math.max(1,crs[${i}].n-1);crs[${i}].auto=0;crsSave();drawCourses()">−</button>
      <div style="text-align:center;min-width:54px"><b>${x.n}</b><div class="mut" style="font-size:11px">${esc(x.u)}${x.n>1&&!/s$/.test(x.u)?'s':''}</div></div>
-     <button class="btn sec" style="min-height:36px;width:36px;padding:0" onclick="crs[${i}].n++;drawCourses()">+</button></div></div>`).join('')
-   :'<div class="card" style="text-align:center">✅ Rien à racheter pour le moment</div>';
+     <button class="btn sec" style="min-height:36px;width:36px;padding:0" onclick="crs[${i}].n++;crs[${i}].auto=0;crsSave();drawCourses()">+</button></div></div>`).join('')
+   :'<div class="card" style="text-align:center">Liste vide : touchez ⚡ ou ajoutez un produit</div>';
   const sel=crs.filter(x=>x.ok),tot=sel.reduce((a,x)=>a+x.n*x.prix,0);
   $('#crsT').innerHTML=`<div style="display:flex;justify-content:space-between"><span>${sel.length} article(s)</span><span>Budget estimé</span></div><div class="big" style="text-align:right">${F(tot)}</div>${sel.some(x=>!x.prix)?'<div class="mut">Certains prix d\'achat manquent dans les fiches.</div>':''}`}
+async function ask2Course(){const v=await dlg(`<h3 style="margin-top:0">Article à acheter</h3><input id="crsN" placeholder="ex: sachets plastiques"><div class="dlg-b"><button class="btn sec" onclick="dlgClose(null)">Annuler</button><button class="btn" onclick="dlgClose(document.getElementById('crsN').value.trim())">Ajouter</button></div>`);if(v)ajoutCourse(v)}
 function texteCourses(){const P=$('#crsP')?.checked,sel=crs.filter(x=>x.ok);
   return `🛒 Commande — ${S.boutique}\n${new Date().toLocaleDateString('fr-FR')}\n\n`+sel.map(x=>`• ${x.n} ${x.u}${x.n>1&&!/s$/.test(x.u)?'s':''} ${x.nom}${x.u==='pièce'||x.uq<=1?'':' ('+x.uq+')'}${P&&x.prix?' — '+F(x.n*x.prix):''}`).join('\n')+
    (P?`\n\nTotal estimé : ${F(sel.reduce((a,x)=>a+x.n*x.prix,0))}`:'')+`\n\nMerci !`}
