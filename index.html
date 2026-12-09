@@ -432,7 +432,8 @@ function vStock(){
   const val=S.produits.reduce((a,p)=>a+Math.max(0,p.stock)*p.cout,0);
   $('#app').innerHTML=`
    <div class="pghead"><h2>Stock</h2><span class="mut">${S.produits.length} produits</span></div>
-   <div class="kgrid" style="margin-bottom:12px"><div class="kcard"><span>Valeur du stock</span><b>${F(val)}</b></div><div class="kcard"><span>À racheter</span><b class="${low.length?'org':''}">${low.length}</b></div></div>
+   <div class="kgrid" style="margin-bottom:12px"><div class="kcard"><span>Valeur du stock</span><b>${F(val)}</b></div><div class="kcard" onclick="mCourses()" style="cursor:pointer"><span>À racheter · 🛒 liste</span><b class="${low.length?'org':''}">${low.length}</b></div></div>
+   ${patron()?`<button class="btn full" style="margin-bottom:12px" onclick="mCourses()">🛒 Liste de courses</button>`:''}
    ${(()=>{const J=S.reglages?.joursExp??30,ex=S.produits.filter(p=>p.exp&&p.stock>0&&joursRest(p.exp)<=J).sort((a,b)=>a.exp.localeCompare(b.exp));
      return ex.length?`<div class="card"><div style="display:flex;align-items:center;gap:10px"><span class="ai t-red" style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center">${ic('cal')}</span><b>Expiration proche</b><span class="mut">moins de ${J} jours</span></div><div class="list">${ex.map(p=>{const j=joursRest(p.exp);return`<div class="it" onclick="mEditProd('${p.id}')"><span>${esc(p.nom)} <span class="mut">${fq(p,p.stock)}</span></span><b class="${j<=7?'red':'org'}">${j<0?'PÉRIMÉ':j===0?"aujourd'hui":j+' j'} <span class="mut">${new Date(p.exp).toLocaleDateString('fr-FR')}</span></b></div>`}).join('')}</div></div>`:''})()}
    <div class="row" style="margin-bottom:10px"><button class="btn" onclick="mEditProd()">+ Produit</button><button class="btn sec" onclick="mArrivage()">${ic('truck').replace('<svg','<svg width=18 height=18')} Arrivage</button></div>
@@ -1435,6 +1436,46 @@ function calcZakat(){const v=id=>+$('#'+id).value||0,or=v('z_or'),nis=85*or;
   const tot=zMode===1?v('z_s'):v('z_st')+v('z_ca')+v('z_mm')+v('z_cr')-v('z_de'),ok=tot>=nis&&tot>0;
   $('#z_r').innerHTML=`<div class="lbl">Zakat à donner</div><div class="amt">${ok?F(Math.round(tot*.025)):'0 F'}</div>
    <div style="font-size:13px;opacity:.92">Total : ${F(Math.round(tot))} · Nisab : ${F(nis)}${tot>0&&!ok?'<br>Le total est sous le nisab : pas de zakat obligatoire.':''}</div>`}
+
+// ===================== LISTE DE COURSES AUTOMATIQUE =====================
+// Pour chaque produit : vente moyenne par jour (30 derniers jours) → quantité pour tenir N jours + le seuil, arrondie en paquets/cartons.
+let crs=[];
+function calcCourses(){const J=S.reglages?.coursesJ||7,now=Date.now(),D30=30*864e5,vendu={};let premier=now;
+  S.ventes.forEach(v=>{if(v.annule)return;const t=new Date(v.date).getTime();if(now-t>D30)return;if(t<premier)premier=t;
+    v.lignes.forEach(l=>{if(l.pid)vendu[l.pid]=(vendu[l.pid]||0)+(l.qte||1)*(l.n||1)})});
+  const jours=Math.max(7,Math.min(30,(now-premier)/864e5));
+  return S.produits.map(p=>{const jr=(vendu[p.id]||0)/jours,st=Math.max(0,p.stock),seuil=p.seuil||0;
+    if(!(st<=seuil||st<jr*J))return null;
+    let besoin=Math.max(jr*J+seuil-st,seuil*2-st,0);if(besoin<=0)return null;
+    const emb=(p.emb||[]).filter(e=>e.qte>0).sort((a,b)=>a.qte-b.qte);
+    let u={label:p.unite==='g'?'kg':p.unite==='ml'?'litre':'pièce',qte:p.unite==='piece'?1:1000,prix:0};
+    if(emb.length)u=[...emb].reverse().find(e=>e.qte<=besoin*1.3)||emb[0];
+    const n=Math.max(1,Math.ceil(besoin/u.qte-0.15)),prix=u.prix||(p.cout||0)*u.qte;
+    return{pid:p.id,nom:p.nom,ico:p.ico,u:u.label,uq:u.qte,n,prix,jr,st,ok:true}}).filter(Boolean).sort((a,b)=>(a.st/(a.jr||1e-9))-(b.st/(b.jr||1e-9)))}
+function mCourses(){crs=calcCourses();const J=S.reglages?.coursesJ||7;
+  modal(`<h2>🛒 Liste de courses</h2><div class="mut">Ce qui manque, d'après les ventes des 30 derniers jours.</div>
+   <label>Acheter pour tenir</label><select onchange="S.reglages={...S.reglages,coursesJ:+this.value};save();mCourses()">${[3,7,14,30].map(j=>`<option value="${j}" ${j===J?'selected':''}>${j} jours</option>`).join('')}</select>
+   <div id="crsL" style="margin-top:12px"></div>
+   <div id="crsT" class="card" style="margin-top:10px"></div>
+   <label style="display:flex;gap:8px;align-items:center;color:var(--txt);font-size:15px"><input id="crsP" type="checkbox" style="width:22px;height:22px">Mettre les prix dans le message</label>
+   <button class="btn full" style="margin-top:10px;background:linear-gradient(180deg,#2bd36f,#1da851)" onclick="envoyerCourses()">💬 Envoyer par WhatsApp</button>
+   <div class="row" style="margin-top:8px"><button class="btn sec" onclick="copierCourses()">📋 Copier</button><button class="btn sec" onclick="closeM()">Fermer</button></div>`);
+  drawCourses()}
+function drawCourses(){
+  $('#crsL').innerHTML=crs.length?crs.map((x,i)=>`<div class="card" style="padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;${x.ok?'':'opacity:.45'}">
+    <input type="checkbox" ${x.ok?'checked':''} onchange="crs[${i}].ok=this.checked;drawCourses()" style="width:24px;height:24px;flex:none">
+    <div style="flex:1;min-width:0"><b>${esc(x.nom)}</b><div class="mut">reste ${fq(prod(x.pid),x.st)}${x.jr?' · ~'+fq(prod(x.pid),x.jr)+'/jour':' · pas de vente récente'}</div></div>
+    <div style="display:flex;align-items:center;gap:6px;flex:none"><button class="btn sec" style="min-height:36px;width:36px;padding:0" onclick="crs[${i}].n=Math.max(1,crs[${i}].n-1);drawCourses()">−</button>
+     <div style="text-align:center;min-width:54px"><b>${x.n}</b><div class="mut" style="font-size:11px">${esc(x.u)}${x.n>1&&!/s$/.test(x.u)?'s':''}</div></div>
+     <button class="btn sec" style="min-height:36px;width:36px;padding:0" onclick="crs[${i}].n++;drawCourses()">+</button></div></div>`).join('')
+   :'<div class="card" style="text-align:center">✅ Rien à racheter pour le moment</div>';
+  const sel=crs.filter(x=>x.ok),tot=sel.reduce((a,x)=>a+x.n*x.prix,0);
+  $('#crsT').innerHTML=`<div style="display:flex;justify-content:space-between"><span>${sel.length} article(s)</span><span>Budget estimé</span></div><div class="big" style="text-align:right">${F(tot)}</div>${sel.some(x=>!x.prix)?'<div class="mut">Certains prix d\'achat manquent dans les fiches.</div>':''}`}
+function texteCourses(){const P=$('#crsP')?.checked,sel=crs.filter(x=>x.ok);
+  return `🛒 Commande — ${S.boutique}\n${new Date().toLocaleDateString('fr-FR')}\n\n`+sel.map(x=>`• ${x.n} ${x.u}${x.n>1&&!/s$/.test(x.u)?'s':''} ${x.nom}${x.u==='pièce'||x.uq<=1?'':' ('+x.uq+')'}${P&&x.prix?' — '+F(x.n*x.prix):''}`).join('\n')+
+   (P?`\n\nTotal estimé : ${F(sel.reduce((a,x)=>a+x.n*x.prix,0))}`:'')+`\n\nMerci !`}
+function envoyerCourses(){if(!crs.some(x=>x.ok))return toast('Rien de coché');const a=document.createElement('a');a.href='https://wa.me/?text='+encodeURIComponent(texteCourses());a.target='_blank';a.rel='noopener';a.click()}
+async function copierCourses(){try{await navigator.clipboard.writeText(texteCourses());toast('📋 Liste copiée')}catch(e){toast('Copie impossible')}}
 
 render();
 fbInit();
