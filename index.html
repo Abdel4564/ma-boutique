@@ -1232,7 +1232,7 @@ function vibOk(){try{if(natif())P().Haptics?.notification({type:'SUCCESS'});else
 let dlgFin=null;
 function dlg(html){let d=$('#dlgRoot');if(!d){d=document.createElement('div');d.id='dlgRoot';document.body.appendChild(d)}
   d.innerHTML=`<div class="dlg-bg" onclick="if(event.target===this)dlgClose(null)"><div class="dlg">${html}</div></div>`;vib()}
-function dlgClose(v){const d=$('#dlgRoot .dlg-bg');if(!d)return;d.classList.add('out');setTimeout(()=>{$('#dlgRoot').innerHTML=''},160);const f=dlgFin;dlgFin=null;f&&f(v)}
+function dlgClose(v){const d=$('#dlgRoot .dlg-bg');if(!d)return;d.classList.add('out');setTimeout(()=>{d.parentNode&&d.remove()},160);const f=dlgFin;dlgFin=null;f&&f(v)}
 function ask(msg,o={}){
   const danger=o.danger??/supprim|retir|effac|annuler (cette|la)|déconnect|remplacer|recommencer/i.test(msg);
   return new Promise(res=>{dlgFin=res;
