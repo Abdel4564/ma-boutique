@@ -73,7 +73,8 @@ label{display:block;font-size:13px;font-weight:550;color:var(--mut);margin:10px 
 .list .it:last-child{border:0}
 .mut{color:var(--mut);font-size:13px}.big{font-size:28px;font-weight:800;letter-spacing:-.5px;color:var(--ink)}
 .red{color:var(--red)}.grn{color:var(--grn)}.org{color:var(--org)}
-.btn.red,.btn.org{color:#fff}
+.btn.red,.btn.org,.btn.grn{color:#fff}.btn.grn{background:linear-gradient(180deg,#22b36b,var(--grn))}
+.kcard b.red{color:var(--red)}.kcard b.grn{color:var(--grn)}
 /* Panier */
 .cart{position:fixed;bottom:calc(74px + env(safe-area-inset-bottom));left:10px;right:10px;max-width:900px;margin:auto;background:var(--ink);color:#fff;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;z-index:6;border-radius:16px;box-shadow:var(--sh3);animation:up .25s var(--ease)}
 .cart .t{flex:1;cursor:pointer}.cart .t b{font-size:20px}
@@ -286,6 +287,15 @@ function fq(p,q){
   return (Math.round(q*100)/100)+' pcs';
 }
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1800)}
+// Solde du client : >0 il doit, <0 il a une avance (dépôt pas encore consommé)
+const soldeTxt=d=>d>0?'Doit '+F(d):d<0?'Avance '+F(-d):'à jour';
+const soldeCls=d=>d>0?'red':'grn';
+// Dépôt : le client laisse de l'argent ; ses bons s'en déduisent tout seuls jusqu'à épuisement, puis deviennent une dette
+async function deposer(id){const c=cli(id);if(!c)return;
+  const v=await demande('💰 Dépôt de '+c.nom,{type:'number',place:'Montant déposé en F'});if(!v||!(+v>0))return;
+  S.paiements.push({id:uid(),date:new Date().toISOString(),clientId:id,montant:+v,depot:true});save();
+  const d=dette(id);toast(d<0?'✅ Dépôt noté · avance '+F(-d):'✅ Dépôt noté · '+soldeTxt(d));mClientDet(id);render()}
+function mChoixDepot(){mChoixClient('💰 Dépôt · pour qui ?','deposer')}
 function dette(cid){
   return S.ventes.filter(v=>v.paiement==='credit'&&v.clientId===cid&&!v.annule).reduce((a,v)=>a+v.total,0)
         -S.paiements.filter(p=>p.clientId===cid).reduce((a,p)=>a+p.montant,0);
@@ -408,7 +418,7 @@ function mEncaisser(){
    <div class="pay">${Object.entries(PAY).map(([k,l])=>`<button id="pm_${k}" class="${k==='cash'?'on':''}" onclick="setPay('${k}')">${l}</button>`).join('')}</div>
    <div id="cashBox"><label>Le client donne :</label><div class="quick">${q.map(x=>`<button onclick="$('#recu').value=${x};rendu()">${F(x)}</button>`).join('')}</div>
      <input id="recu" type="number" inputmode="numeric" placeholder="Montant reçu" oninput="rendu()"><div id="rendu" class="big grn" style="margin-top:8px"></div></div>
-   <div id="cliBox" style="display:none"><label>Client</label><select id="cliSel"><option value="">— Choisir —</option>${S.clients.map(c=>`<option value="${c.id}">${esc(c.nom)} (doit ${F(dette(c.id))})</option>`).join('')}<option value="__new">+ Nouveau client</option></select>
+   <div id="cliBox" style="display:none"><label>Client</label><select id="cliSel"><option value="">— Choisir —</option>${S.clients.map(c=>`<option value="${c.id}">${esc(c.nom)} (${soldeTxt(dette(c.id)).toLowerCase()})</option>`).join('')}<option value="__new">+ Nouveau client</option></select>
      <input id="cliNew" placeholder="Nom du nouveau client" style="display:none;margin-top:6px"></div>
    <button class="btn full" style="margin-top:14px;padding:16px" onclick="valider()">✓ Valider la vente</button>`);
   $('#cliSel').onchange=e=>{$('#cliNew').style.display=e.target.value==='__new'?'block':'none'};
@@ -538,11 +548,11 @@ function saveArr(){
 // ===================== CRÉDITS =====================
 function vClients(){
   const cs=S.clients.map(c=>({...c,d:dette(c.id)})).sort((a,b)=>b.d-a.d);
-  const tot=cs.reduce((a,c)=>a+Math.max(0,c.d),0);
+  const tot=cs.reduce((a,c)=>a+Math.max(0,c.d),0),avs=cs.filter(c=>c.d<0),tav=avs.reduce((a,c)=>a-c.d,0);
   $('#app').innerHTML=`<div class="pghead"><h2>Crédits</h2><span class="mut">${cs.filter(c=>c.d>0).length} client(s) doivent</span></div>
-   <div class="card"><div class="mut">Total des crédits dehors</div><div class="big red">${F(tot)}</div>
-   <div class="row" style="margin-top:12px"><button class="btn" onclick="mChoixBon()">${ic('bon').replace('<svg','<svg width=18 height=18')} Nouveau bon</button><button class="btn sec" onclick="mClient()">${ic('plus').replace('<svg','<svg width=18 height=18')} Client</button></div></div>
-   <div class="card list">${cs.map(c=>`<div class="it" onclick="mClientDet('${c.id}')"><div class="lft"><span class="av ${c.d>0?'red':'grn'}">${esc(ini(c.nom))}</span><div><b>${esc(c.nom)}</b><div class="mut">${esc(c.tel)||'pas de numéro'}</div></div></div>${c.d>0?`<span style="display:flex;align-items:center;gap:8px"><b class="red">${F(c.d)}</b><button class="wab" onclick="event.stopPropagation();rappelWA('${c.id}')" aria-label="Rappel WhatsApp">💬</button></span>`:'<span class="badge b-grn">à jour</span>'}</div>`).join('')||'<div class="mut">Aucun client</div>'}</div>`;
+   <div class="card"><div class="mut">Total des crédits dehors</div><div class="big red">${F(tot)}</div>${tav?`<div class="mut" style="margin-top:4px">Avances (dépôts restants) : <b class="grn">${F(tav)}</b> · ${avs.length} client(s)</div>`:''}
+   <div class="row" style="margin-top:12px"><button class="btn grn" style="white-space:nowrap" onclick="mChoixDepot()">💰 Dépôt</button><button class="btn" onclick="mChoixBon()">${ic('bon').replace('<svg','<svg width=18 height=18')} Bon</button><button class="btn sec" onclick="mClient()">${ic('plus').replace('<svg','<svg width=18 height=18')} Client</button></div></div>
+   <div class="card list">${cs.map(c=>`<div class="it" onclick="mClientDet('${c.id}')"><div class="lft"><span class="av ${c.d>0?'red':'grn'}">${esc(ini(c.nom))}</span><div><b>${esc(c.nom)}</b><div class="mut">${esc(c.tel)||'pas de numéro'}</div></div></div>${c.d>0?`<span style="display:flex;align-items:center;gap:8px"><b class="red">${F(c.d)}</b><button class="wab" onclick="event.stopPropagation();rappelWA('${c.id}')" aria-label="Rappel WhatsApp">💬</button></span>`:c.d<0?`<b class="grn">Avance ${F(-c.d)}</b>`:'<span class="badge b-grn">à jour</span>'}</div>`).join('')||'<div class="mut">Aucun client</div>'}</div>`;
 }
 function mClient(id){
   const c=id?cli(id):{nom:'',tel:''};
@@ -553,11 +563,11 @@ function ini(n){return (n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join
 function mClientDet(id){
   const c=cli(id),d=dette(id);
   const h=[...S.ventes.filter(v=>v.clientId===id&&v.paiement==='credit'&&!v.annule).map(v=>({date:v.date,t:'Achat : '+v.lignes.map(l=>l.nom).join(', '),m:v.total})),
-           ...S.paiements.filter(p=>p.clientId===id).map(p=>({date:p.date,t:'Paiement reçu',m:-p.montant}))].sort((a,b)=>b.date.localeCompare(a.date));
+           ...S.paiements.filter(p=>p.clientId===id).map(p=>({date:p.date,t:p.depot?'💰 Dépôt':'Paiement reçu',m:-p.montant}))].sort((a,b)=>b.date.localeCompare(a.date));
   const msg=encodeURIComponent(`Bonjour ${c.nom}, votre crédit à la boutique ${S.boutique} est de ${F(d)}. Merci.`);
   modal(`<div class="dhead"><span class="av ${d>0?'red':'grn'}">${esc(ini(c.nom))}</span><div><h2 style="margin:0">${esc(c.nom)}</h2><div class="mut">${esc(c.tel)||'pas de numéro'}</div></div></div>
-   <div class="kcard"><span>Doit</span><b class="${d>0?'red':'grn'}" style="font-size:26px">${F(d)}</b></div>
-   <div class="row" style="margin-top:10px"><button class="btn" onclick="mBon('${id}')">${ic('bon').replace('<svg','<svg width=18 height=18')} Nouveau bon</button></div>
+   <div class="kcard"><span>${d<0?'Avance (il lui reste)':'Doit'}</span><b class="${soldeCls(d)}" style="font-size:26px">${F(Math.abs(d))}</b></div>
+   <div class="row" style="margin-top:10px"><button class="btn grn" style="white-space:nowrap" onclick="deposer('${id}')">💰 Dépôt</button><button class="btn" onclick="mBon('${id}')">${ic('bon').replace('<svg','<svg width=18 height=18')} Bon</button></div>
    <div class="panel"><b>Rappel de paiement</b>
     ${c.rappel?`<div>Prévu le <b>${new Date(c.rappel).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}</b> ${c.rappelNote?'· '+esc(c.rappelNote):''} <button class="x" onclick="delete cli('${id}').rappel;save();mClientDet('${id}');render()">×</button></div>`:'<div class="mut">Aucun rappel</div>'}
     <div class="row" style="margin-top:6px"><input id="r_d" type="datetime-local"><button class="btn" style="flex:0" onclick="setRappel('${id}')">OK</button></div>
@@ -725,7 +735,7 @@ function vAccueil(){
 function mChoixClient(titre,fn,filtre){
   const cs=S.clients.map(c=>({...c,d:dette(c.id)})).filter(filtre||(()=>true)).sort((x,y)=>y.d-x.d);
   modal(`<h2>${titre}</h2><input placeholder="Chercher un client…" oninput="document.querySelectorAll('#chx .it').forEach(e=>e.style.display=e.dataset.n.includes(this.value.toLowerCase())?'':'none')">
-   <div class="list" id="chx" style="margin-top:6px">${cs.map(c=>`<div class="it" data-n="${esc(c.nom.toLowerCase())}" onclick="${fn}('${c.id}')"><b>${esc(c.nom)}</b><b class="${c.d>0?'red':'grn'}">${c.d>0?F(c.d):'à jour'}</b></div>`).join('')||'<div class="mut">Aucun client</div>'}</div>
+   <div class="list" id="chx" style="margin-top:6px">${cs.map(c=>`<div class="it" data-n="${esc(c.nom.toLowerCase())}" onclick="${fn}('${c.id}')"><b>${esc(c.nom)}</b><b class="${soldeCls(c.d)}">${c.d>0?F(c.d):soldeTxt(c.d)}</b></div>`).join('')||'<div class="mut">Aucun client</div>'}</div>
    <div class="row" style="margin-top:12px"><button class="btn sec" onclick="closeM()">Fermer</button><button class="btn" onclick="mClient()">+ Nouveau client</button></div>`);
 }
 function mChoixBon(){mChoixClient('Bon / crédit · pour qui ?','mBon')}
