@@ -1006,16 +1006,19 @@ async function reinitialiser(){
   if(!await ask('Tout effacer et repartir d’une boutique vide ? Produits, ventes, crédits, dépenses, carnets et caisses seront supprimés.',{oui:'Continuer'}))return;
   if(!await ask('Vraiment ? C’est définitif. Pensez à ⬇️ Exporter avant.',{oui:'Tout effacer'}))return;
   const nom=S.boutique,reg={...(S.reglages||{})};
+  // photos connues (écoute en ligne + photos des produits) : on les efface par leur numéro, sans les télécharger
+  const phIds=new Set([...Object.keys(PH),...Object.keys(phAtt),...(S.produits||[]).map(p=>p.photo).filter(x=>x&&!x.startsWith('data:'))]);
   S={...demo(),boutique:nom,reglages:reg,carnets:[],soldes:[],caisses:[],notifLog:{},imports:[]};
   try{localStorage.removeItem('magawa_courses');localStorage.removeItem('magawa_ph_att')}catch(e){}
   crs=[];Object.keys(phAtt).forEach(k=>delete phAtt[k]);Object.keys(PH).forEach(k=>delete PH[k]);
   localStorage.setItem(KEY,JSON.stringify(S));
-  if(enLigne()&&patron()&&fbReady&&sid){toast('⏳ Effacement en ligne…');
-    try{await pushAll(true);
-      const ph=await db().collection(`shops/${sid}/photos`).get();
-      for(let i=0;i<ph.docs.length;i+=400){const b=db().batch();ph.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
-    }catch(e){toast('⚠️ Effacement en ligne incomplet : '+(e.code||e.message));return render()}}
-  save();tab='accueil';render();toast('✅ Boutique remise à zéro')}
+  // écran vidé tout de suite ; l'effacement en ligne part en arrière-plan (gardé sur le téléphone s'il n'y a pas de réseau)
+  save();tab='accueil';render();toast('✅ Boutique remise à zéro');
+  if(enLigne()&&patron()&&fbReady&&sid){
+    try{pushAll(false);
+      const ids=[...phIds];
+      for(let i=0;i<ids.length;i+=400){const b=db().batch();ids.slice(i,i+400).forEach(id=>b.delete(db().doc(`shops/${sid}/photos/${id}`)));b.commit().catch(e=>toast('⚠️ Photos en ligne : '+(e.code||e.message)))}
+    }catch(e){toast('⚠️ Effacement en ligne incomplet : '+(e.code||e.message))}}}
 function exporter(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
   a.download=`boutique-${new Date().toISOString().slice(0,10)}.json`;a.click();
