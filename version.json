@@ -1,7 +1,7 @@
 {
-  "code": 3,
-  "version": "1.2",
+  "code": 4,
+  "version": "1.3",
   "taille": 30,
-  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.2/magaza.apk",
-  "notes": "Crédits : supprimer un client, remettre son compte à zéro, supprimer un paiement ou un dépôt noté par erreur\nCarnets : bouton Supprimer visible"
+  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.3/magaza.apk",
+  "notes": "Application plus rapide : défilement et ouverture des fenêtres plus fluides\nVibration seulement quand on touche vraiment un bouton"
 }

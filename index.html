@@ -183,7 +183,9 @@ main.sl{animation:sl .26s var(--ease)}main.sr{animation:sr .26s var(--ease)}
 /* ===== Verre liquide : fond coloré doux + surfaces translucides, texte toujours bien contrasté ===== */
 :root{--glass:rgba(255,255,255,.72);--glass2:rgba(255,255,255,.86);--gbd:rgba(255,255,255,.85);--gsh:0 8px 24px -10px rgba(8,60,52,.22),inset 0 1px 0 rgba(255,255,255,.9);--card:var(--glass);--bg:rgba(255,255,255,.55)}
 html{background:#e9f5f1}
-body{background:radial-gradient(60vmax 60vmax at 0% 0%,#c9f1e3 0%,transparent 60%),radial-gradient(55vmax 55vmax at 100% 30%,#d6e8ff 0%,transparent 60%),radial-gradient(60vmax 60vmax at 30% 100%,#fff0d6 0%,transparent 60%),#eef6f3;background-attachment:fixed;touch-action:manipulation}
+body{background:transparent;touch-action:manipulation}
+/* fond dégradé sur sa propre couche fixe : peint une fois, jamais repeint pendant le défilement */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60vmax 60vmax at 0% 0%,#c9f1e3 0%,transparent 60%),radial-gradient(55vmax 55vmax at 100% 30%,#d6e8ff 0%,transparent 60%),radial-gradient(60vmax 60vmax at 30% 100%,#fff0d6 0%,transparent 60%),#eef6f3;transform:translateZ(0)}
 button,.it,.tile,.act,.alert,.chip,.fmt{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 header{background:rgba(255,255,255,.55);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);border-bottom:1px solid rgba(255,255,255,.7);box-shadow:0 4px 20px -12px rgba(8,60,52,.25)}
 .hdr-cash{background:rgba(255,255,255,.6);border:1px solid var(--gbd);box-shadow:inset 0 1px 0 #fff}
@@ -217,7 +219,17 @@ input,select,textarea{background:rgba(255,255,255,.85);border-color:rgba(8,60,52
 nav button:active .ni{transform:scale(.9)}
 .list .it:active{background:rgba(255,255,255,.5)}
 /* téléphones faibles : moins de flou si l'utilisateur préfère moins d'animations */
-@media(prefers-reduced-transparency:reduce){header,nav,.sheet,.cart{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}}
+/* RAPIDITÉ : aucun flou d'arrière-plan (le téléphone devait le recalculer à chaque mouvement). Fonds presque opaques = même allure « verre ». */
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+header{background:rgba(250,253,252,.96)}
+nav{background:rgba(255,255,255,.97)}
+.sheet{background:#f9fcfb}
+.modal{background:rgba(15,23,40,.38)}
+.cart{background:rgba(15,23,40,.95)}
+.toast{background:rgba(15,23,40,.92)}
+.hero .kpi{background:rgba(255,255,255,.2)}
+/* animations plus courtes : l'écran répond plus vite */
+main{animation-duration:.12s!important}main.sl,main.sr{animation-duration:.16s!important}
 </style>
 </head>
 <body>
@@ -1323,11 +1335,11 @@ function demande(titre,o={}){
 // Effet d'appui (onde) + petite vibration sur tout ce qui se touche
 document.addEventListener('pointerdown',e=>{
   const t=e.target.closest('.btn,.act,.tile,.fmt,nav button,.chip,.list .it,.alert,.pay button,.kcard[onclick],.card[onclick]');if(!t)return;
-  vib();
   const r=t.getBoundingClientRect(),s=Math.max(r.width,r.height)*1.2,w=document.createElement('span');
   w.className='rip';w.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;
-  if(getComputedStyle(t).position==='static')t.style.position='relative';t.style.overflow='hidden';t.appendChild(w);setTimeout(()=>w.remove(),500);
+  if(!t._rp){t._rp=1;if(getComputedStyle(t).position==='static')t.style.position='relative';t.style.overflow='hidden'}t.appendChild(w);setTimeout(()=>w.remove(),450);
 },{passive:true});
+document.addEventListener('click',e=>{if(e.target.closest('.btn,.act,.tile,.fmt,nav button,.chip,.list .it,.alert,.pay button,.kcard[onclick],.card[onclick]'))vib()},{passive:true});
 // Changement d'onglet avec glissement dans le bon sens
 const _go=go;let ordre=()=>[...document.querySelectorAll('#nav button')].map(b=>b.getAttribute('onclick').match(/'(\w+)'/)[1]);
 go=function(t){const o=ordre(),a=o.indexOf(tab),b=o.indexOf(t);if(t===tab)return scrollTo({top:0,behavior:'smooth'});_go(t);const m=$('#app');m.classList.remove('sl','sr');void m.offsetWidth;m.classList.add(b>a?'sl':'sr')};
