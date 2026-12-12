@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>MAGAWA</title>
+<title>MAGAZA</title>
 <link rel="manifest" href="manifest.json">
 <script src="config.js"></script>
 <style>
-/* ===== MAGAWA — système de design ===== */
+/* ===== MAGAZA — système de design ===== */
 :root{
   --pri:#0b6e5f;--pri2:#10a37f;--pri-50:#ecf8f4;--pri-100:#d3f0e6;
   --ink:#0f1728;--txt:#1d2433;--mut:#667085;--mut2:#98a2b3;
@@ -221,7 +221,7 @@ nav button:active .ni{transform:scale(.9)}
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="logo" style="padding:0;overflow:hidden;background:none"><img src="icon.svg" alt="" style="width:100%;height:100%;display:block"></div><div style="min-width:0"><h1>MAGAWA</h1><span class="sub"><span id="shopName"></span> · <span id="today"></span></span></div></div><div class="hdr-cash"><small>Caisse du jour</small><div id="hdrTotal">0 F</div></div></header>
+<header><div class="brand"><div class="logo" style="padding:0;overflow:hidden;background:none"><img src="icon.svg" alt="" style="width:100%;height:100%;display:block"></div><div style="min-width:0"><h1>MAGAZA</h1><span class="sub"><span id="shopName"></span> · <span id="today"></span></span></div></div><div class="hdr-cash"><small>Caisse du jour</small><div id="hdrTotal">0 F</div></div></header>
 <main id="app"></main>
 <div id="cartBar"></div>
 <nav id="nav"></nav>
@@ -633,7 +633,7 @@ let tPlan;function planifierNatif(){if(!natifNotif())return;clearTimeout(tPlan);
   const LN=Capacitor.Plugins.LocalNotifications,p=await LN.checkPermissions();if(p.display!=='granted')return;
   const old=await LN.getPending();if(old.notifications.length)await LN.cancel({notifications:old.notifications.map(n=>({id:n.id}))});
   const R=S.reglages?.rapport||{},n=[];
-  if(R.on??true)n.push({id:1,title:'📊 Rapport du jour',body:'Ouvrez MAGAWA pour voir les ventes, la caisse et le bénéfice du jour.',schedule:{on:{hour:R.heure??21,minute:0},allowWhileIdle:true}});
+  if(R.on??true)n.push({id:1,title:'📊 Rapport du jour',body:'Ouvrez MAGAZA pour voir les ventes, la caisse et le bénéfice du jour.',schedule:{on:{hour:R.heure??21,minute:0},allowWhileIdle:true}});
   n.push({id:2,title:'☀️ Soldes du matin',body:'Notez les soldes Airtel et Moov (stock, appel, Money).',schedule:{on:{hour:7,minute:30},allowWhileIdle:true}});
   n.push({id:3,title:'🌙 Soldes du soir',body:'Notez les soldes Airtel et Moov du soir pour connaître le vendu.',schedule:{on:{hour:19,minute:30},allowWhileIdle:true}});
   S.clients.forEach((c,i)=>{if(c.rappel&&new Date(c.rappel)>new Date()&&dette(c.id)>0)n.push({id:100+i,title:'⏰ '+c.nom+' doit payer',body:F(dette(c.id))+(c.rappelNote?' · '+c.rappelNote:''),schedule:{at:new Date(c.rappel),allowWhileIdle:true}})});
@@ -718,6 +718,7 @@ function vAccueil(){
     <button class="act" onclick="go('rapport')"><span class="ai t-grn">${ic('chart')}</span>Caisse</button>
    </div>
    ${(()=>{const e=etatSoldes(sJour(0)),hr=new Date().getHours();const a=hr>=6&&e.matin<6?["☀️ Noter les soldes du matin",e.matin+"/6 notés"]:hr>=18&&e.soir<6?["🌙 Noter les soldes du soir",e.soir+"/6 notés"]:null;return a?`<div class="sect">Soldes Airtel · Moov</div><div class="alert" onclick="mSoldes()"><span class="ai" style="display:flex;gap:2px;width:auto">${lg("airtel",22)}${lg("moov",22)}</span><div><b>${a[0]}</b><div class="mut">${a[1]}</div></div>${ic("chev").replace("<svg","<svg class=\"chev\"")}</div>`:""})()}
+   ${majInfo?`<div class="alert" onclick="go('plus')"><span class="ai t-grn">🔄</span><div><b>Nouvelle version ${esc(majInfo.version)}</b><div class="mut">toucher pour mettre à jour</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>`:''}
    ${dus.length||low||exp?`<div class="sect">À faire</div>
      ${dus.map(c=>`<div class="alert" onclick="mClientDet('${c.id}')"><span class="ai t-red">${ic('clock')}</span><div><b>${esc(c.nom)}</b><div class="mut">devait payer aujourd'hui</div></div><b class="red">${F(dette(c.id))}</b>${ic('chev').replace('<svg','<svg class="chev"')}</div>`).join('')}
      ${low?`<div class="alert" onclick="go('stock')"><span class="ai t-org">${ic('alert')}</span><div><b>Produits à racheter</b><div class="mut">stock bas ou fini</div></div><b class="org">${low}</b>${ic('chev').replace('<svg','<svg class="chev"')}</div>`:''}
@@ -993,11 +994,53 @@ function saveLigneC(cid,sens,lid){
   majCarnet(cid,{},1);toast('✅ Noté');mCarnet(cid);
 }
 
+// ===================== MISE À JOUR DEPUIS L'APPLICATION =====================
+// Le fichier version.json (en ligne) dit quelle est la dernière version et où la télécharger.
+// Téléphone : on télécharge la nouvelle appli (APK) puis Android demande « Installer ? ». Les données restent.
+// Navigateur : la page se recharge avec la dernière version.
+const MAJ_URL='https://abdel4564.github.io/ma-boutique/version.json';
+let majInfo=null,majEnCours=false,majPc='',majAttente=false,verApp=null;
+const majPlug=()=>natif()?(Capacitor.Plugins.MiseAJour||(Capacitor.registerPlugin&&Capacitor.registerPlugin('MiseAJour'))):null;
+async function versionApp(){if(verApp)return verApp;try{if(natif()&&Capacitor.Plugins.App){const i=await Capacitor.Plugins.App.getInfo();verApp={code:+i.build||0,nom:i.version}}}catch(e){}return verApp}
+async function chercherMaj(silence){
+  if(!navigator.onLine){if(!silence)toast('Pas de connexion internet');return}
+  if(!natif())return majWeb();
+  if(!silence)toast('🔎 Recherche de mise à jour…');
+  try{const v=await (await fetch(MAJ_URL+'?t='+Date.now(),{cache:'no-store'})).json(),a=await versionApp();
+    try{localStorage.setItem('magaza_maj_t',Date.now())}catch(e){}
+    majInfo=a&&v&&+v.code>a.code&&v.apk?v:null;
+    if(majInfo)toast('🔄 Nouvelle version '+majInfo.version+' disponible');else if(!silence)toast('✅ Vous avez la dernière version ('+(a?.nom||'?')+')');
+    render();
+  }catch(e){if(!silence)toast('⚠️ Vérification impossible : '+(e.message||e))}}
+async function majWeb(){toast('🔄 Mise à jour…');try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update()}catch(e){}setTimeout(()=>location.reload(),400)}
+async function installerMaj(){const P=majPlug();if(!P||!majInfo||majEnCours)return;
+  if(!await ask(`Installer MAGAZA ${majInfo.version} ? Téléchargement d’environ ${majInfo.taille||30} Mo. Vos données restent dans l’appli.`,{oui:'Télécharger'}))return;
+  majEnCours=true;majPc='0 %';render();let ec;
+  try{ec=await P.addListener('progres',p=>{majPc=p.pc>=0?p.pc+' %':Math.round(p.recu/1e6)+' Mo';const e=document.getElementById('majPc');if(e)e.textContent=majPc});
+    const r=await P.installer({url:majInfo.apk});
+    if(r&&r.permission)await demanderAutorisationMaj();
+  }catch(e){toast('⚠️ Mise à jour : '+(e.message||e))}
+  finally{majEnCours=false;try{ec&&ec.remove()}catch(e){}render()}}
+async function demanderAutorisationMaj(){majAttente=true;
+  if(await ask('Android demande votre accord une seule fois : autorisez MAGAZA à « installer des applis inconnues », puis revenez ici.',{oui:'Ouvrir le réglage'}))await majPlug().ouvrirAutorisation()}
+async function relancerMaj(){try{const r=await majPlug().relancer();if(r&&r.permission)return demanderAutorisationMaj();majAttente=false;render()}catch(e){toast('⚠️ '+(e.message||e));majAttente=false;render()}}
+function carteMaj(){const v=verApp;
+  return `<div class="card"><b>Mise à jour</b><div class="mut">${natif()?'MAGAZA version '+(v?esc(v.nom):'…'):'Version web : elle se met à jour toute seule au rechargement.'}</div>
+   ${majInfo?`<div class="panel" style="margin-top:8px"><b>🎉 Nouvelle version ${esc(majInfo.version)}</b>${majInfo.notes?`<div class="mut" style="white-space:pre-wrap">${esc(majInfo.notes)}</div>`:''}</div>`:''}
+   ${majEnCours?`<button class="btn full" style="margin-top:8px" disabled>⏳ Téléchargement… <span id="majPc">${majPc}</span></button>`
+    :majAttente?`<button class="btn grn full" style="margin-top:8px" onclick="relancerMaj()">📲 Installer maintenant</button>`
+    :majInfo?`<button class="btn grn full" style="margin-top:8px" onclick="installerMaj()">⬇️ Installer la mise à jour</button>`
+    :`<button class="btn sec full" style="margin-top:8px" onclick="chercherMaj()">🔄 Vérifier les mises à jour</button>`}</div>`}
+// au démarrage : vérification discrète ; au retour du réglage d'autorisation, on relance l'installation
+setTimeout(async()=>{if(!natif())return;await versionApp();
+  try{Capacitor.Plugins.App&&Capacitor.Plugins.App.addListener('appStateChange',s=>{if(s.isActive&&majAttente)relancerMaj()})}catch(e){}
+  chercherMaj(true)},3000);
 function vPlus(){
   $('#app').innerHTML=`<div class="pghead"><h2>Plus</h2></div>${carteEnLigne()}
    ${patron()?`<div class="alert" onclick="mCarnets()"><span class="ai t-red">${ic('note')}</span><div><b>Carnets</b><div class="mut">notes, salle de jeu, activités à côté</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>`:""}
    ${patron()?`<div class="alert" onclick="mZakat()"><span class="ai t-grn">🌙</span><div><b>Zakat</b><div class="mut">calculer 2,5 % de vos biens</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>`:''}
    ${patron()?`<div class="card"><label>Nom de la boutique</label><div class="row"><input id="bn" value="${esc(S.boutique)}"><button class="btn" style="flex:0" onclick="S.boutique=$('#bn').value||'Ma Boutique';save();render()">OK</button></div></div>`:''}
+   ${carteMaj()}
    <div class="card"><b>Notifications</b>
     <div class="mut">État : <b>${natifNotif()?'📱 notifications Android (même appli fermée)':!('Notification' in window)?'non supportées':Notification.permission==='granted'?'✅ activées':Notification.permission==='denied'?'❌ bloquées (autoriser dans le navigateur)':'pas encore activées'}</b></div>
     <button class="btn full" style="margin-top:8px" onclick="Promise.resolve(natifNotif()?askNotif():('Notification' in window)&&Notification.requestPermission()).then(()=>render())">Activer les notifications</button>
@@ -1303,8 +1346,8 @@ if(natif()){
   });
   setTimeout(()=>P().SplashScreen?.hide({fadeOutDuration:250}),200);
 }
-// Écran de démarrage MAGAWA
-(()=>{const s=document.createElement('div');s.id='boot';s.innerHTML='<div class="logo" style="width:96px;height:96px;border-radius:26px;padding:0;overflow:hidden;background:none"><img src="icon.svg" alt="" style="width:100%;height:100%;display:block"></div><div style="margin-top:14px;font-weight:800;letter-spacing:3px;color:#fff">MAGAWA</div>';
+// Écran de démarrage MAGAZA
+(()=>{const s=document.createElement('div');s.id='boot';s.innerHTML='<div class="logo" style="width:96px;height:96px;border-radius:26px;padding:0;overflow:hidden;background:none"><img src="icon.svg" alt="" style="width:100%;height:100%;display:block"></div><div style="margin-top:14px;font-weight:800;letter-spacing:3px;color:#fff">MAGAZA</div>';
   document.body.appendChild(s);setTimeout(()=>{s.classList.add('out');setTimeout(()=>s.remove(),400)},650)})();
 
 // ===================== PHOTOS (compressées, gratuites : Firestore « photos ») =====================
@@ -1395,7 +1438,7 @@ async function scanCode(){const c=await scanner();if(!c)return;const o=parCode(c
 async function partagerRecu(id){const v=S.ventes.find(x=>x.id===id);if(!v)return;
   const L=v.lignes,W=640,H=300+L.length*46,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#0b6e5f';g.fillRect(0,0,W,108);
-  g.fillStyle='#fff';g.font='bold 32px sans-serif';g.fillText((S.boutique||'MAGAWA').slice(0,28),30,52);
+  g.fillStyle='#fff';g.font='bold 32px sans-serif';g.fillText((S.boutique||'MAGAZA').slice(0,28),30,52);
   g.font='19px sans-serif';g.fillText('Reçu du '+new Date(v.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}),30,86);
   let y=158;g.fillStyle='#16202b';
   L.forEach(l=>{g.font='21px sans-serif';g.textAlign='left';g.fillText((l.n+' × '+l.nom+' '+(l.label||'')).slice(0,36),30,y);g.textAlign='right';g.fillText(F(l.prix*l.n),W-30,y);y+=46});
