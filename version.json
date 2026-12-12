@@ -1,7 +1,7 @@
 {
-  "code": 6,
-  "version": "1.5",
+  "code": 7,
+  "version": "1.6",
   "taille": 30,
-  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.5/magaza.apk",
-  "notes": "Factures PDF professionnelles (logo, numéro, signatures, cachet), rapport journalier PDF, relevé de compte et reçu de paiement PDF, carnets en PDF\nOnglet Paramètres : logo et coordonnées de la boutique, type d'activité (pharmacie, quincaillerie, grossiste, prêt-à-porter, restaurant, services), remise à l'encaissement"
+  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.6/magaza.apk",
+  "notes": "Personnalisation des factures et reçus (Paramètres › Apparence des documents) : 4 modèles, couleur, police, papier A4 ou A5, titre, éléments à afficher, libellés des signatures, conditions de vente, aperçu spécimen\nRégime fiscal (IGL ou TVA 19,25 %) et mention sur la facture, numéro de patente, NIF du client\nTextes d'exemple retirés des champs"
 }
