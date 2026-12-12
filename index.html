@@ -226,6 +226,9 @@ svg.i-ok{color:var(--grn)}svg.i-warn{color:var(--org)}svg.i-bad{color:var(--red)
 .toast svg.i{margin-right:6px}.toast svg.i-ok{color:#4ade80}.toast svg.i-warn{color:#fbbf24}.toast svg.i-bad{color:#f87171}
 /* produit sans photo : pastille aux initiales, couleur selon la catégorie */
 .mono{width:100%;height:100%;display:grid;place-items:center;border-radius:inherit;font-weight:800;font-size:.82em;letter-spacing:.02em;font-style:normal}
+.btn>svg:not(.i){width:18px;height:18px;vertical-align:-4px;margin-right:4px}.hdr-cash small{white-space:nowrap}
+label.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--bd);color:var(--txt);font-size:15px;cursor:pointer}label.opt input{width:22px;height:22px;flex:none;margin-top:2px}
+nav button{font-size:10.5px;letter-spacing:-.1px}
 /* RAPIDITÉ : aucun flou d'arrière-plan (le téléphone devait le recalculer à chaque mouvement). Fonds presque opaques = même allure « verre ». */
 *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 header{background:rgba(250,253,252,.96)}
@@ -240,7 +243,7 @@ main{animation-duration:.12s!important}main.sl,main.sr{animation-duration:.16s!i
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="logo" style="padding:0;overflow:hidden;background:none"><img src="icon.svg" alt="" style="width:100%;height:100%;display:block"></div><div style="min-width:0"><h1>MAGAZA</h1><span class="sub"><span id="shopName"></span> · <span id="today"></span></span></div></div><div class="hdr-cash"><small>Caisse du jour</small><div id="hdrTotal">0 F</div></div></header>
+<header><div class="brand"><div class="logo" style="padding:0;overflow:hidden;background:none"><img id="hdrLogo" src="icon.svg" alt="" style="width:100%;height:100%;display:block;object-fit:contain"></div><div style="min-width:0"><h1>MAGAZA</h1><span class="sub"><span id="shopName"></span> · <span id="today"></span></span></div></div><div class="hdr-cash"><small>Caisse du jour</small><div id="hdrTotal">0 F</div></div></header>
 <main id="app"></main>
 <div id="cartBar"></div>
 <nav id="nav"></nav>
@@ -250,7 +253,10 @@ main{animation-duration:.12s!important}main.sl,main.sr{animation-duration:.16s!i
 // ===================== DONNÉES =====================
 const KEY='maboutique_v1';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const CATS=['Alimentation','Boissons','Hygiène & Beauté','Pharmacie','Papeterie','Électrique','Divers'];
+const CATS_DEF=['Alimentation','Boissons','Hygiène & Beauté','Pharmacie','Papeterie','Électrique','Divers'];
+const CATS_PAR={pharmacie:['Médicaments','Parapharmacie','Matériel médical','Hygiène & Bébé','Compléments','Divers'],quincaillerie:['Outillage','Plomberie','Électricité','Peinture','Matériaux','Quincaillerie','Divers'],grossiste:['Alimentation','Boissons','Hygiène','Ménager','Divers'],pret:['Vêtements','Chaussures','Cosmétiques','Accessoires','Divers'],restaurant:['Plats','Boissons','Desserts','Snacks','Divers'],service:['Prestations','Pièces','Produits','Divers']};
+// catégories = celles du métier choisi + celles déjà utilisées par vos produits
+function cats(){const base=CATS_PAR[(S.reglages||{}).activite]||CATS_DEF,u=[...new Set((S.produits||[]).map(p=>p.cat).filter(Boolean))];return [...base,...u.filter(c=>!base.includes(c))]}
 const UNITES={piece:'pièce',g:'g',ml:'ml'};
 
 // boutique vide au départ (plus de catalogue d'exemple)
@@ -312,8 +318,8 @@ const soldeCls=d=>d>0?'red':'grn';
 // Dépôt : le client laisse de l'argent ; ses bons s'en déduisent tout seuls jusqu'à épuisement, puis deviennent une dette
 async function deposer(id){const c=cli(id);if(!c)return;
   const v=await demande('💰 Dépôt de '+c.nom,{type:'number',place:'Montant déposé en F'});if(!v||!(+v>0))return;
-  S.paiements.push({id:uid(),date:new Date().toISOString(),clientId:id,montant:+v,depot:true});save();
-  const d=dette(id);toast(d<0?'✅ Dépôt noté · avance '+F(-d):'✅ Dépôt noté · '+soldeTxt(d));mClientDet(id);render()}
+  const pp={id:uid(),date:new Date().toISOString(),clientId:id,montant:+v,depot:true};S.paiements.push(pp);save();
+  const d=dette(id);mClientDet(id);render();toastAct(d<0?'✅ Dépôt noté · avance '+F(-d):'✅ Dépôt noté · '+soldeTxt(d),'Reçu PDF',()=>recuPaiementPdf(pp.id))}
 async function supprimerClient(id){const c=cli(id);if(!c)return;const d=dette(id);
   if(!await ask(`Supprimer le client « ${c.nom} » ?${d?` Son compte n’est pas à zéro (${soldeTxt(d).toLowerCase()}) : ce montant sera oublié.`:''} Ses paiements et dépôts seront effacés ; les ventes restent dans l’historique de la boutique.`,{oui:'Supprimer'}))return;
   S.clients=S.clients.filter(x=>x.id!==id);S.paiements=S.paiements.filter(p=>p.clientId!==id);save();closeM();render();toast('🗑 Client supprimé')}
@@ -394,12 +400,15 @@ const ICO={
  lock:'<rect x="4.5" y="10.5" width="15" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
  trend:'<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>',
  bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3 1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8 1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+ doc:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',
  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>'
 };
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[n]}</svg>`;
-const TABS=[['accueil','home','Accueil'],['stock','box','Stock'],['vendre','cart','Vendre'],['clients','book','Crédits'],['rapport','chart','Caisse'],['plus','more','Plus']];
+const TABS=[['accueil','home','Accueil'],['stock','box','Stock'],['vendre','cart','Vendre'],['clients','book','Crédits'],['rapport','chart','Caisse'],['plus','gear','Paramètres']];
 function render(){
   $('#shopName').textContent=S.boutique;
+  {const lg=$('#hdrLogo'),u=(S.reglages||{}).logo||'';if(lg&&lg.dataset.u!==u){lg.dataset.u=u;lg.src=u||'icon.svg';lg.style.background=u?'#fff':'none'}}
   $('#today').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   $('#hdrTotal').textContent=F(S.ventes.filter(v=>isToday(v.date)&&!v.annule&&v.paiement!=='credit').reduce((a,v)=>a+v.total,0)+S.paiements.filter(p=>isToday(p.date)).reduce((a,p)=>a+p.montant,0)-pretsDu(new Date().toDateString()));
   const T=TABS.filter(([k])=>patron()||['vendre','clients','rapport','plus'].includes(k));
@@ -416,14 +425,14 @@ function vVendre(){
   const ps=S.produits.filter(p=>(cat==='Tout'||p.cat===cat)&&p.nom.toLowerCase().includes(search.toLowerCase()));
   $('#app').innerHTML=`
    <div class="search">${ic('search')}<input id="srch" placeholder="Chercher un produit…" value="${esc(search)}" oninput="search=this.value;vVendreGrid()">${peutScan()?`<button class="scanb" onclick="scanVendre()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
-   <div class="chips">${['Tout',...CATS].map(c=>`<button class="chip ${c===cat?'on':''}" onclick="cat='${c}';render()">${c}</button>`).join('')}</div>
+   <div class="chips">${['Tout',...cats()].map(c=>`<button class="chip ${c===cat?'on':''}" onclick="cat='${c}';render()">${c}</button>`).join('')}</div>
    <div class="grid" id="pgrid"></div>`;
   vVendreGrid();
 }
 function vVendreGrid(){
   const ps=S.produits.filter(p=>(cat==='Tout'||p.cat===cat)&&p.nom.toLowerCase().includes(search.toLowerCase()));
   $('#pgrid').innerHTML=`<div class="tile" onclick="mDivers()" style="background:#fef3c7"><div class="ico">✏️</div><div class="nm">Divers</div><div class="pr">taper un montant</div></div>`+
-   ps.map(p=>`<div class="tile ${p.stock<=0?'out':p.stock<=p.seuil?'low':''}" onclick="mProduit('${p.id}')">
+   ps.map(p=>`<div class="tile ${p.service?'':p.stock<=0?'out':p.stock<=p.seuil?'low':''}" onclick="mProduit('${p.id}')">
      <div class="ico">${vign(p)}</div><div class="nm">${esc(p.nom)}</div>
      <div class="pr">${p.formats.map(f=>f.prix).sort((a,b)=>a-b).slice(0,3).join(' · ')} F</div></div>`).join('');
 }
@@ -434,21 +443,24 @@ let mq=1;
 function mProduit(id){
   const p=prod(id);mq=1;
   modal(`${phUrl(p.photo)?`<img src="${phUrl(p.photo)}" alt="" onclick="voirPhoto('${p.photo}')" style="width:100%;max-height:190px;object-fit:cover;border-radius:16px;margin-bottom:10px">`:''}<h2>${phUrl(p.photo)?'':(p.ico||'')} ${esc(p.nom)}</h2>
-   <div class="mut">Stock : <b class="${p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b></div>
+   ${p.service?'<div class="mut">Prestation (sans stock)</div>':`<div class="mut">Stock : <b class="${p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b></div>`}
    <div class="qty"><button onclick="mq=Math.max(1,mq-1);$('#mq').textContent=mq">−</button><span id="mq">1</span><button onclick="mq++;$('#mq').textContent=mq">+</button></div>
    <div class="fmts">${p.formats.map(f=>`<div class="fmt" onclick="addCart('${p.id}','${f.id}')">${F(f.prix)}<small>${esc(f.label)}</small></div>`).join('')}</div>
    <label>💰 Vendre au montant (« donne-moi pour 150 »)</label>
    <div class="row"><input id="mt" type="number" inputmode="numeric" placeholder="Montant en F"><button class="btn" style="flex:0" onclick="addMontant('${p.id}')">OK</button></div>
    <button class="btn sec full" style="margin-top:12px" onclick="closeM()">Fermer</button>`);
 }
-function addCart(pid,fid){
+// pharmacie : on prévient avant de vendre un produit périmé
+async function perimeOk(p){if(!(modules().pharmacie&&p.exp&&p.exp<dLoc()))return true;return ask('Ce produit est PÉRIMÉ depuis le '+new Date(p.exp).toLocaleDateString('fr-FR')+'. Le vendre quand même ?',{oui:'Vendre quand même'})}
+async function addCart(pid,fid){
   const p=prod(pid),f=p.formats.find(x=>x.id===fid);
+  if(!await perimeOk(p))return;
   const ex=cart.find(l=>l.pid===pid&&l.fid===fid);
   if(ex)ex.n+=mq;else cart.push({pid,fid,nom:p.nom,label:f.label,prix:f.prix,qte:f.qte,n:mq});
   closeM();toast(`+ ${mq} × ${p.nom} ${f.label}`);renderCart();
 }
-function addMontant(pid){
-  const p=prod(pid),m=+$('#mt').value;if(!m||m<=0)return;
+async function addMontant(pid){
+  const p=prod(pid),m=+$('#mt').value;if(!m||m<=0)return;if(!await perimeOk(p))return;
   // prix au détail de référence = format le plus petit
   const ref=[...p.formats].sort((a,b)=>a.qte-b.qte)[0];
   const qte=m*ref.qte/ref.prix;
@@ -472,11 +484,12 @@ function mPanier(){
   modal(`<h2>🧺 Panier</h2><div class="list">${cart.map((l,i)=>`<div class="it"><div><b>${l.n} × ${esc(l.nom)}</b><div class="mut">${esc(l.label)}</div></div><div class="row" style="flex:0;white-space:nowrap"><b>${F(l.prix*l.n)}</b><button class="x" onclick="cart.splice(${i},1);cart.length?mPanier():closeM();renderCart()">×</button></div></div>`).join('')}</div>
    <div class="row" style="margin-top:12px"><button class="btn red" onclick="cart=[];closeM();renderCart()">Vider</button><button class="btn" onclick="mEncaisser()">Encaisser</button></div>`);
 }
-let payMode='cash',payCli='';
+let payMode='cash',payCli='',remise=0;const totalNet=()=>Math.max(0,cartTotal()-remise);
 function mEncaisser(){
-  const t=cartTotal();payMode='cash';payCli='';
+  const t=cartTotal();payMode='cash';payCli='';remise=0;
   const q=[...new Set([t,Math.ceil(t/500)*500,Math.ceil(t/1000)*1000,Math.ceil(t/5000)*5000,10000])].filter(x=>x>=t).slice(0,4);
-  modal(`<h2>Encaisser</h2><div class="big">${F(t)}</div>
+  modal(`<h2>Encaisser</h2><div class="big" id="encTot">${F(t)}</div>
+   ${modules().remise?`<div class="row" style="align-items:center;margin-bottom:8px"><label style="margin:0;flex:0 0 auto">Remise</label><input id="remise" type="number" inputmode="numeric" placeholder="0 F" oninput="remise=Math.min(cartTotal(),Math.max(0,+this.value||0));$('#encTot').textContent=F(totalNet());rendu()"></div>`:''}
    <div class="pay">${Object.entries(PAY).map(([k,l])=>`<button id="pm_${k}" class="${k==='cash'?'on':''}" onclick="setPay('${k}')">${l}</button>`).join('')}</div>
    <div id="cashBox"><label>Le client donne :</label><div class="quick">${q.map(x=>`<button onclick="$('#recu').value=${x};rendu()">${F(x)}</button>`).join('')}</div>
      <input id="recu" type="number" inputmode="numeric" placeholder="Montant reçu" oninput="rendu()"><div id="rendu" class="big grn" style="margin-top:8px"></div></div>
@@ -486,7 +499,7 @@ function mEncaisser(){
   $('#cliSel').onchange=e=>{$('#cliNew').style.display=e.target.value==='__new'?'block':'none'};
 }
 function setPay(k){payMode=k;Object.keys(PAY).forEach(x=>$('#pm_'+x).classList.toggle('on',x===k));$('#cashBox').style.display=k==='cash'?'block':'none';$('#cliBox').style.display=k==='credit'?'block':'none'}
-function rendu(){const r=+$('#recu').value-cartTotal();$('#rendu').innerHTML=$('#recu').value?(r>=0?'Rendre : '+F(r):'<span class="red">Manque '+F(-r)+'</span>'):''}
+function rendu(){const r=+$('#recu').value-totalNet();$('#rendu').innerHTML=$('#recu').value?(r>=0?'Rendre : '+F(r):'<span class="red">Manque '+F(-r)+'</span>'):''}
 function valider(){
   let clientId=null;
   if(payMode==='credit'){
@@ -495,15 +508,15 @@ function valider(){
     if(!v)return toast('Choisir le client');clientId=v;
   }
   const lignes=cart.map(l=>({...l}));
-  lignes.forEach(l=>{if(l.pid){const p=prod(l.pid);if(p)p.stock-=l.qte*l.n}});
-  S.ventes.push({id:uid(),date:new Date().toISOString(),lignes,total:cartTotal(),paiement:payMode,clientId,par:moi()});
-  const vid=S.ventes[S.ventes.length-1].id;save();cart=[];closeM();toastAct('✅ Vente enregistrée','Envoyer le reçu',()=>partagerRecu(vid));render();
+  lignes.forEach(l=>{if(l.pid){const p=prod(l.pid);if(p&&!p.service)p.stock-=l.qte*l.n}});
+  S.ventes.push({id:uid(),date:new Date().toISOString(),lignes,total:totalNet(),remise:remise||0,paiement:payMode,clientId,par:moi()});
+  const vid=S.ventes[S.ventes.length-1].id;save();cart=[];closeM();toastAct('✅ Vente enregistrée','Reçu / Facture',()=>apresVente(vid));render();
 }
 
 // ===================== STOCK =====================
 function vStock(){
-  const low=S.produits.filter(p=>p.stock<=p.seuil);
-  const val=S.produits.reduce((a,p)=>a+Math.max(0,p.stock)*p.cout,0);
+  const low=S.produits.filter(p=>!p.service&&p.stock<=p.seuil);
+  const val=S.produits.reduce((a,p)=>a+(p.service?0:Math.max(0,p.stock)*p.cout),0);
   $('#app').innerHTML=`
    <div class="pghead"><h2>Stock</h2><span class="mut">${S.produits.length} produits</span></div>
    <div class="kgrid" style="margin-bottom:12px"><div class="kcard"><span>Valeur du stock</span><b>${F(val)}</b></div><div class="kcard" onclick="mCourses()" style="cursor:pointer"><span>À racheter · 🛒 liste</span><b class="${low.length?'org':''}">${low.length}</b></div></div>
@@ -522,19 +535,21 @@ function vStockList(){
 }
 let ef=[],ee=[];
 function mEditProd(id,code){
-  const p=id?prod(id):{nom:'',cat:'Alimentation',ico:'',unite:'piece',stock:0,cout:0,seuil:5,formats:[],code:code||''};if(!id&&code)setTimeout(()=>nomDepuisCode(code),300);
+  const p=id?prod(id):{nom:'',cat:cats()[0],ico:'',unite:'piece',stock:0,cout:0,seuil:5,formats:[],code:code||''};if(!id&&code)setTimeout(()=>nomDepuisCode(code),300);
   ef=p.formats.length?p.formats.map(f=>({...f})):[{id:uid(),label:'1 pièce',prix:0,qte:1}];
   ee=(p.emb||[]).map(x=>({...x}));
   modal(`<h2>${id?'Modifier':'Nouveau'} produit</h2>
    <input id="e_ico" type="hidden" value="${esc(p.ico||'')}"><label>Nom</label><input id="e_nom" value="${esc(p.nom)}">
    ${blocPhoto('prod',p.photo,'Photo du produit')}
    <label>Code-barres</label><div class="row" style="gap:8px"><input id="e_code" data-id="${id||''}" value="${esc(p.code||'')}" placeholder="Scanner ou taper le code">${peutScan()?`<button class="btn sec" style="flex:0 0 52px;padding:0" onclick="scanCode()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
-   <div class="row"><div><label>Catégorie</label><select id="e_cat">${CATS.map(c=>`<option ${c===p.cat?'selected':''}>${c}</option>`).join('')}</select></div>
+   <div class="row"><div><label>Catégorie</label><select id="e_cat">${cats().map(c=>`<option ${c===p.cat?'selected':''}>${c}</option>`).join('')}</select></div>
    <div><label>Compté en</label><select id="e_un" onchange="drawF();margeE()">${Object.entries(UNITES).map(([k,l])=>`<option value="${k}" ${k===p.unite?'selected':''}>${l}</option>`).join('')}</select></div></div>
    <div class="row"><div><label>Stock actuel (<span class="un"></span>)</label><input id="e_st" type="number" value="${Math.round(p.stock*100)/100}"></div>
    <div><label>Alerte si moins de</label><input id="e_se" type="number" value="${p.seuil}"></div></div>
    <div class="row"><div><label>Prix d'achat par <span class="un"></span></label><input id="e_co" type="number" step="any" value="${p.cout}"></div>
    <div><label>📅 Date d'expiration</label><input id="e_ex" type="date" value="${p.exp||''}"></div></div>
+   ${modules().pharmacie?`<label>N° de lot</label><input id="e_lot" value="${esc(p.lot||'')}" placeholder="ex : LT2411A">`:''}
+   ${modules().services?`<label class="opt" style="border:0"><input type="checkbox" id="e_svc" ${p.service?'checked':''}><div><b>Prestation / service</b><div class="mut">Pas de stock : la quantité n’est jamais comptée ni alertée.</div></div></label>`:''}
    <h3 style="margin:14px 0 4px">Formats de vente</h3><div class="mut">Ex : « Sachet 50F », prix 50, quantité 65 (g)</div>
    <div class="frow mut" style="margin-top:6px"><span>Nom</span><span>Prix F</span><span>Qté (<span class="un"></span>)</span><span></span></div>
    <div id="flist"></div><button class="btn sec full" onclick="ef.push({id:uid(),label:'',prix:0,qte:1});drawF()">+ Ajouter un format</button>
@@ -569,7 +584,7 @@ function margeE(maj){const u=UNITES[$('#e_un').value],ok=ee.filter(x=>x.qte>0),b
 function saveProd(id){
   const nom=$('#e_nom').value.trim();if(!nom)return toast('Nom ?');
   const fs=ef.filter(f=>f.prix>0&&f.qte>0).map(f=>({...f,label:f.label||F(f.prix)}));if(!fs.length)return toast('Au moins un format avec prix et quantité');
-  const pr=id?prod(id):null,d={emb:ee.filter(x=>x.qte>0).map(x=>({...x,label:x.label||'Emballage'})),code:$('#e_code').value.trim(),photo:finPhoto('prod',pr?.photo||''),nom,ico:$('#e_ico').value||'',cat:$('#e_cat').value,unite:$('#e_un').value,stock:+$('#e_st').value||0,seuil:+$('#e_se').value||0,cout:+$('#e_co').value||0,exp:$('#e_ex').value||'',formats:fs};
+  const pr=id?prod(id):null,d={emb:ee.filter(x=>x.qte>0).map(x=>({...x,label:x.label||'Emballage'})),code:$('#e_code').value.trim(),photo:finPhoto('prod',pr?.photo||''),nom,ico:$('#e_ico').value||'',cat:$('#e_cat').value,unite:$('#e_un').value,stock:$('#e_svc')?.checked?0:+$('#e_st').value||0,seuil:$('#e_svc')?.checked?0:+$('#e_se').value||0,cout:+$('#e_co').value||0,exp:$('#e_ex').value||'',lot:$('#e_lot')?$('#e_lot').value.trim():(pr?.lot||''),service:$('#e_svc')?$('#e_svc').checked:!!pr?.service,formats:fs};
   if(id)Object.assign(prod(id),d);else S.produits.push({id:uid(),...d});
   save();closeM();render();toast('✅ Enregistré');
 }
@@ -635,10 +650,11 @@ function mClientDet(id){
     ${c.rappel?`<div>Prévu le <b>${new Date(c.rappel).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}</b> ${c.rappelNote?'· '+esc(c.rappelNote):''} <button class="x" onclick="delete cli('${id}').rappel;save();mClientDet('${id}');render()">×</button></div>`:'<div class="mut">Aucun rappel</div>'}
     <div class="row" style="margin-top:6px"><input id="r_d" type="datetime-local"><button class="btn" style="flex:0" onclick="setRappel('${id}')">OK</button></div>
     <input id="r_n" placeholder="Note (ex: paie à la fin du mois)" style="margin-top:6px"></div>
-   <div class="panel"><b>Encaisser un paiement</b><div class="row"><input id="p_m" type="number" inputmode="numeric" placeholder="Montant"><button class="btn" style="flex:0" onclick="const m=+$('#p_m').value;if(m>0){S.paiements.push({id:uid(),date:new Date().toISOString(),clientId:'${id}',montant:m});save();toast('✅ Paiement noté');mClientDet('${id}');render()}">Payer</button></div></div>
+   <div class="panel"><b>Encaisser un paiement</b><div class="row"><input id="p_m" type="number" inputmode="numeric" placeholder="Montant"><button class="btn" style="flex:0" onclick="encaisserPaiement('${id}')">Payer</button></div></div>
    ${d>0?`<button class="btn sec full" style="margin-top:8px" onclick="rappelWA('${id}')">💬 Rappel WhatsApp</button>`:''}
    <h3>Historique</h3><div class="list">${h.map(x=>x.zero?`<div class="it" style="justify-content:center"><b class="mut">— Compte remis à zéro le ${new Date(x.date).toLocaleDateString('fr-FR')} —</b></div>`
      :`<div class="it" style="${apresZero(id,x.date)?'':'opacity:.45'}"><div>${esc(x.t)}<div class="mut">${new Date(x.date).toLocaleString('fr-FR')}</div></div><span style="display:flex;align-items:center;gap:8px"><b class="${x.m>0?'red':'grn'}">${x.m>0?'+':''}${F(x.m)}</b>${x.pid&&patron()?`<button class="x" aria-label="Supprimer" onclick="supprimerPaiement('${x.pid}','${id}')">🗑</button>`:''}</span></div>`).join('')||'<div class="mut">Rien</div>'}</div>
+   <button class="btn sec full" style="margin-top:10px" onclick="relevePdf('${id}')">${ic('doc')} Relevé de compte PDF</button>
    <div class="row" style="margin-top:12px"><button class="btn sec" onclick="mClient('${id}')">✏️ Modifier</button><button class="btn sec" onclick="closeM()">Fermer</button></div>
    ${patron()?`<div class="row" style="margin-top:8px"><button class="btn sec" onclick="zeroClient('${id}')">↺ Remettre à zéro</button><button class="btn red" onclick="supprimerClient('${id}')">🗑 Supprimer</button></div>`:''}`);
 }
@@ -683,11 +699,12 @@ function bonLignes(){return Object.entries(bon).map(([pid,b])=>{const p=prod(pid
 const pretsDu=ds=>S.ventes.filter(v=>!v.annule&&new Date(v.date).toDateString()===ds).reduce((a,v)=>a+v.lignes.filter(l=>l.cash).reduce((b,l)=>b+l.prix*l.n,0),0);
 function bonTot(){const L=bonLignes();
   $('#bonX').innerHTML=bonX.map((x,i)=>`<div class="it"><span>${x.n} × ${esc(x.nom)}</span><span class="row" style="flex:0;white-space:nowrap"><b>${F(x.prix*x.n)}</b><button class="x" onclick="bonX.splice(${i},1);bonTot()">×</button></span></div>`).join('');$('#bonR').innerHTML=L.map(l=>`${l.n} × ${esc(l.nom)} (${esc(l.label)}) = ${F(l.prix*l.n)}`).join('<br>');$('#bonT').textContent=F(L.reduce((a,l)=>a+l.prix*l.n,0))}
-function saveBon(cid){
+async function saveBon(cid){
   const L=bonLignes();if(!L.length)return toast('Cocher au moins un produit');
-  L.forEach(l=>{if(l.pid)prod(l.pid).stock-=l.qte*l.n});
+  for(const l of L){const p=l.pid&&prod(l.pid);if(p&&!await perimeOk(p))return}
+  L.forEach(l=>{const p=l.pid&&prod(l.pid);if(p&&!p.service)p.stock-=l.qte*l.n});
   S.ventes.push({id:uid(),date:new Date().toISOString(),lignes:L,total:L.reduce((a,l)=>a+l.prix*l.n,0),paiement:'credit',clientId:cid,bon:true,par:moi()});
-  save();toast('✅ Bon enregistré');mClientDet(cid);render();
+  save();const vb=S.ventes[S.ventes.length-1].id;toastAct('✅ Bon enregistré','Facture PDF',()=>facturePdf(vb));mClientDet(cid);render();
 }
 
 // ===================== NOTIFICATIONS =====================
@@ -738,7 +755,7 @@ function chiffres(a,b){ // a inclus, b exclu (Date)
   const r={ventes:vs.length,ca:0,cout:0,cash:0,mm:0,credit:0,pret:0,rec:0,dep:0};
   vs.forEach(v=>{
     if(v.paiement==='cash')r.cash+=v.total;else if(v.paiement==='credit')r.credit+=v.total;else r.mm+=v.total;
-    v.lignes.forEach(l=>{if(l.cash){r.pret+=l.prix*l.n;return}r.ca+=l.prix*l.n;const p=l.pid&&prod(l.pid);if(p)r.cout+=p.cout*l.qte*l.n});
+    v.lignes.forEach(l=>{if(l.cash){r.pret+=l.prix*l.n;return}r.ca+=l.prix*l.n;const p=l.pid&&prod(l.pid);if(p)r.cout+=p.cout*l.qte*l.n});r.ca-=v.remise||0;
   });
   r.rec=S.paiements.filter(p=>ok(p.date)).reduce((x,p)=>x+p.montant,0);
   r.dep=(S.depenses||[]).filter(d=>ok(d.date)).reduce((x,d)=>x+d.montant,0);
@@ -763,7 +780,7 @@ function vAccueil(){
   const t=chiffres(apres(jour0()),plusJ(jour0(),1));
   const {a,b}=periodeMois(),m=chiffres(apres(a),b);
   const tot=depuis?chiffres(depuis,new Date(8.64e15)):null;
-  const low=S.produits.filter(p=>p.stock<=p.seuil).length;
+  const low=S.produits.filter(p=>!p.service&&p.stock<=p.seuil).length;
   const J=S.reglages?.joursExp??30,exp=S.produits.filter(p=>p.exp&&p.stock>0&&joursRest(p.exp)<=J).length;
   const dus=S.clients.filter(c=>c.rappel&&new Date(c.rappel)<=new Date()&&dette(c.id)>0);
   const dehors=S.clients.reduce((x,c)=>x+Math.max(0,dette(c.id)),0);
@@ -879,7 +896,7 @@ function vSemaine(){
   const vs=S.ventes.filter(v=>!v.annule&&new Date(v.date)>=d0&&new Date(v.date)<d1);
   const st={};S.produits.forEach(p=>st[p.id]={p,m:0,q:0,n:0});
   let ca=0,cout=0;const jours=[0,0,0,0,0,0,0];
-  vs.forEach(v=>{jours[(new Date(v.date).getDay()+6)%7]+=v.total;v.lignes.forEach(l=>{if(l.cash)return;ca+=l.prix*l.n;const s=l.pid&&st[l.pid];if(s){s.m+=l.prix*l.n;s.q+=l.qte*l.n;s.n+=l.n;cout+=s.p.cout*l.qte*l.n}})});
+  vs.forEach(v=>{jours[(new Date(v.date).getDay()+6)%7]+=v.total;v.lignes.forEach(l=>{if(l.cash)return;ca+=l.prix*l.n;const s=l.pid&&st[l.pid];if(s){s.m+=l.prix*l.n;s.q+=l.qte*l.n;s.n+=l.n;cout+=s.p.cout*l.qte*l.n}});ca-=v.remise||0});
   const arr=Object.values(st),top=arr.filter(s=>s.m>0).sort((a,b)=>b.m-a.m),flop=arr.filter(s=>s.p.stock>0).sort((a,b)=>a.m-b.m).slice(0,10);
   const mx=Math.max(1,...jours),fin=new Date(d1);fin.setDate(fin.getDate()-1);
   const row=(s,i)=>`<div class="it"><span>${i+1}. ${esc(s.p.nom)}<div class="mut">${fq(s.p,s.q)} vendus</div></span><b>${F(s.m)}</b></div>`;
@@ -893,7 +910,7 @@ function vSemaine(){
 }
 function ligneVente(v){
   return `<div class="it"><div><b>${new Date(v.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</b> · ${PAY[v.paiement]}${v.clientId?' · '+esc(cli(v.clientId)?.nom):''}${v.bon?' · 📝 bon':''}
-   <div class="mut">${v.lignes.map(l=>esc(l.n+'× '+l.nom+' '+l.label)).join(', ')}</div></div><b style="white-space:nowrap">${F(v.total)}<button class="shr" onclick="event.stopPropagation();partagerRecu('${v.id}')" aria-label="Envoyer le reçu">${ic('share')}</button></b></div>`;
+   <div class="mut">${v.lignes.map(l=>esc(l.n+'× '+l.nom+' '+l.label)).join(', ')}</div></div><b style="white-space:nowrap">${F(v.total)}<button class="shr" onclick="event.stopPropagation();facturePdf('${v.id}')" aria-label="Facture PDF">${ic('doc')}</button><button class="shr" onclick="event.stopPropagation();partagerRecu('${v.id}')" aria-label="Envoyer le reçu">${ic('share')}</button></b></div>`;
 }
 function histJours(vs,d0){
   let h='';
@@ -915,12 +932,13 @@ function vJour(){
   const by=k=>vs.filter(v=>v.paiement===k).reduce((a,v)=>a+v.total,0);
   const rec=ps.reduce((a,p)=>a+p.montant,0);
   let ca=0,cout=0;const top={};
-  vs.forEach(v=>v.lignes.forEach(l=>{if(l.cash)return;ca+=l.prix*l.n;const p=l.pid&&prod(l.pid);if(p)cout+=p.cout*l.qte*l.n;top[l.nom]=(top[l.nom]||0)+l.prix*l.n}));
+  vs.forEach(v=>{v.lignes.forEach(l=>{if(l.cash)return;ca+=l.prix*l.n;const p=l.pid&&prod(l.pid);if(p)cout+=p.cout*l.qte*l.n;top[l.nom]=(top[l.nom]||0)+l.prix*l.n});ca-=v.remise||0});
   const pret=pretsDu(ds);
   const tops=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  const low=S.produits.filter(p=>p.stock<=p.seuil);
+  const low=S.produits.filter(p=>!p.service&&p.stock<=p.seuil);
   $('#rBody').innerHTML=`
    <div class="row" style="margin-bottom:10px"><button class="btn sec" style="flex:0" onclick="rDay--;render()">◀</button><b style="text-align:center">${rDay===0?"Aujourd'hui":day.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</b><button class="btn sec" style="flex:0" onclick="if(rDay<0){rDay++;render()}">▶</button></div>
+   <button class="btn sec full" style="margin-bottom:10px" onclick="rapportPdf('${ds}')">${ic('doc')} Rapport PDF de la journée</button>
    <div class="hero"><div class="lbl">Il doit y avoir dans la caisse (espèces)</div><div class="amt">${F(by('cash')+rec-pret)}</div><div style="font-size:13px;opacity:.9">+ ${F(rec)} de crédits remboursés${pret?` · − ${F(pret)} d'argent liquide prêté`:''}</div></div>
    <div class="stats">
     <div class="kcard"><span>Total vendu · ${vs.length} vente(s)</span><b>${F(ca)}</b></div>
@@ -932,12 +950,12 @@ function vJour(){
    ${tops.length?`<div class="card"><b>Meilleures ventes</b><div class="list">${tops.map(([n,m])=>`<div class="it"><span>${esc(n)}</span><b>${F(m)}</b></div>`).join('')}</div></div>`:''}
    ${low.length?`<div class="card"><b class="org">À racheter</b><div class="list">${low.map(p=>`<div class="it"><span>${esc(p.nom)}</span><b class="org">${fq(p,p.stock)}</b></div>`).join('')}</div></div>`:''}
    <div class="card"><b>Ventes de la journée</b><div class="list">${[...vs].reverse().map(v=>`<div class="it"><div>${new Date(v.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${PAY[v.paiement]}${v.clientId?' · '+esc(cli(v.clientId)?.nom):''}${v.par?' · 👤 '+esc(v.par):''}<div class="mut">${v.lignes.map(l=>esc(l.n+'× '+l.nom+' '+l.label)).join(', ')}</div></div>
-     <div style="text-align:right;white-space:nowrap"><b>${F(v.total)}</b>${patron()?`<br><button class="x" style="font-size:12px;padding:4px 8px" onclick="annuler('${v.id}')">annuler</button>`:''}</div></div>`).join('')||'<div class="mut">Aucune vente</div>'}</div></div>`;
+     <div style="text-align:right;white-space:nowrap"><b>${F(v.total)}</b><br><button class="x" style="font-size:12px;padding:4px 8px" onclick="facturePdf('${v.id}')">facture</button>${patron()?`<button class="x" style="font-size:12px;padding:4px 8px" onclick="annuler('${v.id}')">annuler</button>`:''}</div></div>`).join('')||'<div class="mut">Aucune vente</div>'}</div></div>`;
 }
 async function annuler(id){
   if(!await ask('Annuler cette vente ? Le stock sera remis.'))return;
   const v=S.ventes.find(x=>x.id===id);v.annule=true;
-  v.lignes.forEach(l=>{const p=l.pid&&prod(l.pid);if(p)p.stock+=l.qte*l.n});
+  v.lignes.forEach(l=>{const p=l.pid&&prod(l.pid);if(p&&!p.service)p.stock+=l.qte*l.n});
   save();render();toast('Vente annulée');
 }
 
@@ -1033,7 +1051,7 @@ function mCarnet(id){
     <input value="${esc(c.titre)}" style="font-size:20px;font-weight:800;background:transparent;border:none;padding:0" onchange="majCarnet('${id}',{titre:this.value||'Sans titre'})">
     <textarea rows="${c.texte?4:2}" placeholder="Écrire une note…" style="width:100%;background:transparent;border:1px dashed #cbd5e1;border-radius:10px;padding:8px;font-size:15px;margin-top:6px" oninput="clearTimeout(tTexte);const v=this.value;tTexte=setTimeout(()=>majCarnet('${id}',{texte:v},1),600)">${esc(c.texte||'')}</textarea>
     <div class="quick">${COULEURS.map(k=>`<span onclick="majCarnet('${id}',{couleur:'${k}'});mCarnet('${id}')" style="width:26px;height:26px;border-radius:50%;background:${k};border:2px solid ${k===c.couleur?'var(--pri)':'#cbd5e1'};display:inline-block;cursor:pointer"></span>`).join('')}
-     <button class="btn sec" style="flex:0;padding:4px 10px;font-size:13px" onclick="majCarnet('${id}',{epingle:!${!!c.epingle}});mCarnet('${id}')">${c.epingle?'Désépingler':'📌 Épingler'}</button></div></div>
+     <button class="btn sec" style="flex:0;padding:4px 10px;font-size:13px" onclick="majCarnet('${id}',{epingle:!${!!c.epingle}});mCarnet('${id}')">${c.epingle?'Désépingler':'📌 Épingler'}</button><button class="btn sec" style="flex:0;padding:4px 10px;font-size:13px" onclick="carnetPdf('${id}')">${ic('doc')} PDF</button></div></div>
    ${compte?`<div class="row" style="margin:10px 0"><button class="btn sec" style="flex:0" onclick="cDec--;mCarnet('${id}')">◀</button><b style="text-align:center">${fd(a)} → ${fd(plusJ(b,-1))}</b><button class="btn sec" style="flex:0" onclick="if(cDec<0){cDec++;mCarnet('${id}')}">▶</button></div>
    <div class="card" style="background:#f8fafc;margin:0"><div class="list">
     <div class="it"><span>💰 Argent gagné</span><b class="grn">${F(m.e)}</b></div>
@@ -1133,11 +1151,244 @@ const CATCOL={'Alimentation':['#fef3c7','#92400e'],'Boissons':['#dbeafe','#1e40a
 function mono(p){const c=CATCOL[p.cat]||['#e0f2f1','#0b6e5f'];return `<span class="mono" style="background:${c[0]};color:${c[1]}">${esc(iniProd(p.nom))}</span>`}
 // initiales d'un produit : lettres seulement (« Spaghetti 500g » → SP, « Lait Nido » → LN, « Huile (détail) » → HU)
 function iniProd(n){const w=String(n||'?').split(/[\s\-\/]+/).filter(x=>/^\p{L}/u.test(x));if(!w.length)return '#';const b=w.slice(1).find(x=>x.length>2);return (b?w[0][0]+b[0]:w[0].slice(0,2)).toUpperCase()}
-function vPlus(){
-  $('#app').innerHTML=`<div class="pghead"><h2>Plus</h2></div>${carteEnLigne()}
-   ${patron()?`<div class="alert" onclick="mCarnets()"><span class="ai t-red">${ic('note')}</span><div><b>Carnets</b><div class="mut">notes, salle de jeu, activités à côté</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>`:""}
-   ${patron()?`<div class="alert" onclick="mZakat()"><span class="ai t-grn">🌙</span><div><b>Zakat</b><div class="mut">calculer 2,5 % de vos biens</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>`:''}
-   ${patron()?`<div class="card"><label>Nom de la boutique</label><div class="row"><input id="bn" value="${esc(S.boutique)}"><button class="btn" style="flex:0" onclick="S.boutique=$('#bn').value||'Ma Boutique';save();render()">OK</button></div></div>`:''}
+// ===================== DOCUMENTS PDF (facture, rapport, relevé client, carnet) =====================
+// Générés sur le téléphone (bibliothèque jsPDF, locale : marche sans Internet). Partage WhatsApp, impression, enregistrement.
+let _pdfLib=null;
+function chargerPdf(){if(window.jspdf)return Promise.resolve();if(_pdfLib)return _pdfLib;
+  return _pdfLib=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='lib/jspdf.umd.min.js';s.onload=ok;s.onerror=()=>{_pdfLib=null;ko(new Error('Bibliothèque PDF introuvable'))};document.head.appendChild(s)})}
+// Identité de la boutique (affichée sur tous les documents)
+function identite(){const r=S.reglages||{};return {nom:S.boutique||'Ma Boutique',adresse:r.adresse||'',tel:r.tel||'',nif:r.nif||'',rccm:r.rccm||'',slogan:r.slogan||'',pied:r.pied??'Merci de votre confiance.',tva:+r.tva||0,prefixe:(r.prefixe||'FAC').toUpperCase(),logo:r.logo||'',activite:r.activite||'boutique'}}
+// Montant pour PDF : espaces normales (les polices PDF ne connaissent pas l'espace fine) et « FCFA »
+const Fp=n=>Math.round(+n||0).toLocaleString('fr-FR').replace(/[  ]/g,' ')+' FCFA';
+const Fn=n=>Math.round(+n||0).toLocaleString('fr-FR').replace(/[  ]/g,' ');
+// Nombre en lettres (français), jusqu'à 999 999 999 999
+function enLettres(n){n=Math.round(Math.abs(+n||0));if(n===0)return 'zéro';
+  const U=['','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'];
+  const D=['','dix','vingt','trente','quarante','cinquante','soixante','soixante','quatre-vingt','quatre-vingt'];
+  const cent=x=>{let s='';const c=Math.floor(x/100),r=x%100;
+    if(c)s+=(c>1?U[c]+' ':'')+'cent'+(c>1&&!r?'s':'');
+    if(r){if(s)s+=' ';if(r<20)s+=U[r];else{const d=Math.floor(r/10),u=r%10;
+      if(d===7||d===9){s+=D[d]+(u===1&&d===7?' et ':'-')+U[10+u]}
+      else{s+=D[d];if(u===1&&d<8)s+=' et un';else if(u)s+='-'+U[u];else if(d===8)s+='s'}}}
+    return s};
+  const parts=[],G=[[1e9,'milliard','milliards'],[1e6,'million','millions'],[1e3,'mille','mille']];
+  let r=n;G.forEach(([v,s1,s2])=>{const q=Math.floor(r/v);if(q){let c=cent(q);if(v===1e3)c=c.replace(/(cent|vingt)s$/,'$1');parts.push((v===1e3&&q===1?'':c+' ')+(q>1?s2:s1));r%=v}});
+  if(r)parts.push(cent(r));
+  return parts.join(' ').replace(/\s+/g,' ').trim()}
+// Numéro de facture : PREFIXE-AAAA-0001, attribué à la vente une fois pour toutes (sans compteur : déduit des factures déjà numérotées)
+// Numéro suivant d'une série (ex. FAC-2026). En ligne : compteur central dans le document de la boutique (transaction,
+// donc jamais deux fois le même numéro, même depuis deux téléphones). Hors ligne : plus grand numéro connu + 1.
+// La mémoire locale (reglages.numMax) empêche de réutiliser un numéro après une suppression ou une remise à zéro.
+async function numSuivant(k,mx){const R=S.reglages||{};mx=Math.max(mx,(R.numMax||{})[k]||0,((shopDoc||{}).cpt||{})[k]||0);
+  if(enLigne()&&fbReady&&navigator.onLine){try{const n=await Promise.race([db().runTransaction(async t=>{const ref=db().doc('shops/'+sid),s=await t.get(ref),n=Math.max(((s.data()||{}).cpt||{})[k]||0,mx)+1;t.update(ref,new firebase.firestore.FieldPath('cpt',k),n);return n}),new Promise((_,j)=>setTimeout(()=>j(new Error('délai')),8000))]);mx=n-1}catch(e){console.warn('compteur',e)}}
+  const n=mx+1;S.reglages={...R,numMax:{...(R.numMax||{}),[k]:n}};return n}
+async function numFacture(v){if(v.num)return v.num;const an=String(new Date(v.date).getFullYear()),p=identite().prefixe,k=p+'-'+an,re=new RegExp('^'+p+'-'+an+'-(\\d+)$');
+  let mx=0;S.ventes.forEach(x=>{const m=x.num&&x.num.match(re);if(m)mx=Math.max(mx,+m[1])});
+  v.num=k+'-'+String(await numSuivant(k,mx)).padStart(4,'0');save();return v.num}
+const ACTIVITES={boutique:'Boutique / Alimentation',pharmacie:'Pharmacie / Dépôt pharmaceutique',quincaillerie:'Quincaillerie / Matériaux',grossiste:'Grossiste / Dépôt de stockage',pret:'Prêt-à-porter / Cosmétiques',restaurant:'Restaurant / Cafétéria',service:'Services / Atelier',autre:'Autre commerce'};
+// ---- gabarit commun (A4, marges 15 mm) ----
+const PDF={W:210,H:297,M:15,pri:[11,110,95],ink:[15,23,40],mut:[107,119,133],bd:[229,233,239],lt:[244,247,246]};
+function pdfNouveau(){const {jsPDF}=window.jspdf;const d=new jsPDF({unit:'mm',format:'a4'});d.setFont('helvetica');return d}
+function pdfTexte(d,t,x,y,o={}){d.setFont('helvetica',o.b?'bold':'normal');d.setFontSize(o.s||10);d.setTextColor(...(o.c||PDF.ink));d.text(String(t??''),x,y,{align:o.al||'left',maxWidth:o.w});}
+function pdfLigne(d,x1,y,x2,c){d.setDrawColor(...(c||PDF.bd));d.setLineWidth(.25);d.line(x1,y,x2,y)}
+// En-tête : logo, nom, coordonnées, et à droite le titre du document + ses infos. Renvoie le y où continuer.
+function pdfEntete(d,titre,infos){const I=identite(),M=PDF.M;let x=M,y=M;
+  if(I.logo){try{const fmt=I.logo.startsWith('data:image/png')?'PNG':I.logo.startsWith('data:image/webp')?'WEBP':'JPEG';const p=d.getImageProperties(I.logo),k=Math.min(22/p.width,22/p.height),w=p.width*k,h=p.height*k;d.addImage(I.logo,fmt,M,M,w,h);x=M+w+5}catch(e){}}
+  pdfTexte(d,I.nom,x,y+6,{b:1,s:17,c:PDF.pri});let yy=y+11;
+  if(I.slogan){pdfTexte(d,I.slogan,x,yy,{s:9,c:PDF.mut});yy+=4.5}
+  const co=[I.adresse,I.tel?'Tél. '+I.tel:'',[I.nif?'NIF '+I.nif:'',I.rccm?'RCCM '+I.rccm:''].filter(Boolean).join(' · ')].filter(Boolean);
+  co.forEach(l=>{pdfTexte(d,l,x,yy,{s:9,c:PDF.mut});yy+=4.5});
+  // bloc de droite
+  const R=PDF.W-M;pdfTexte(d,titre,R,y+7,{b:1,s:15,al:'right'});let yr=y+13;
+  (infos||[]).forEach(([k,v])=>{pdfTexte(d,k,R-62,yr,{s:9,c:PDF.mut});pdfTexte(d,v,R,yr,{s:9,b:1,al:'right'});yr+=4.8});
+  const fin=Math.max(yy,yr)+3;d.setDrawColor(...PDF.pri);d.setLineWidth(.6);d.line(M,fin,R,fin);return fin+6}
+// Tableau : cols=[{t:'Désignation',w:90,al:'left'}...] ; lignes=[[...]] ; gère les sauts de page avec en-tête répété
+function pdfTableau(d,y,cols,lignes,o={}){const M=PDF.M,W=PDF.W-2*M;const tot=cols.reduce((a,c)=>a+c.w,0);const sc=W/tot;const H=o.h||7;
+  const entete=yy=>{d.setFillColor(...PDF.pri);d.rect(M,yy,W,H,'F');let x=M;cols.forEach(c=>{const w=c.w*sc;pdfTexte(d,c.t,c.al==='right'?x+w-2:x+2,yy+4.8,{s:8.5,b:1,c:[255,255,255],al:c.al||'left'});x+=w});return yy+H};
+  if(y+H+12>PDF.H-32){d.addPage();y=PDF.M}
+  y=entete(y);let alt=false;
+  lignes.forEach(row=>{const cells=row.map((v,i)=>d.splitTextToSize(String(v??''),cols[i].w*sc-4));const n=Math.max(1,...cells.map(c=>c.length));const h=Math.max(H,n*4.2+2.8);
+    if(y+h>PDF.H-32){d.addPage();y=entete(PDF.M)}
+    if(alt){d.setFillColor(...PDF.lt);d.rect(M,y,W,h,'F')}alt=!alt;
+    let x=M;cells.forEach((c,i)=>{const col=cols[i],w=col.w*sc;c.forEach((t,k)=>pdfTexte(d,t,col.al==='right'?x+w-2:x+2,y+4.8+k*4.2,{s:9,b:col.b,c:col.c,al:col.al||'left'}));x+=w});
+    pdfLigne(d,M,y+h,M+W);y+=h});
+  return y+2}
+// Titre de section : passe à la page suivante s'il ne reste pas la place pour le titre et quelques lignes
+function pdfSection(d,y,t){if(y+32>PDF.H-32){d.addPage();y=PDF.M}pdfTexte(d,t,PDF.M,y+4,{s:11,b:1});return y+7}
+// Totaux à droite : [[libellé, valeur, gras?]]
+function pdfTotaux(d,y,L){const R=PDF.W-PDF.M;L.forEach(([k,v,b])=>{if(y>PDF.H-32){d.addPage();y=PDF.M}
+  if(b){d.setFillColor(...PDF.lt);d.rect(R-80,y-5,80,8,'F')}pdfTexte(d,k,R-78,y,{s:b?11:9.5,b,c:b?PDF.ink:PDF.mut});pdfTexte(d,v,R-2,y,{s:b?11:9.5,b,al:'right',c:b?PDF.pri:PDF.ink});y+=b?9:6});return y}
+// Zones de signature et cachet
+function pdfSignatures(d,y,noms){const M=PDF.M,W=PDF.W-2*M,n=noms.length,g=6,w=(W-g*(n-1))/n;if(y+36>PDF.H-22){d.addPage();y=PDF.H-70}
+  noms.forEach((t,i)=>{const x=M+i*(w+g);d.setDrawColor(...PDF.bd);d.setLineWidth(.3);if(/cachet/i.test(t))d.setLineDashPattern([1.5,1.5],0);d.roundedRect(x,y,w,30,2,2);d.setLineDashPattern([],0);pdfTexte(d,t,x+w/2,y+5,{s:8.5,b:1,al:'center',c:PDF.mut})});return y+36}
+// Pied de page : message + numéro de page + généré par MAGAZA
+function pdfPied(d){const I=identite(),n=d.getCurrentPageInfo().pageNumber,y=PDF.H-12;pdfLigne(d,PDF.M,y-4,PDF.W-PDF.M);
+  if(I.pied)pdfTexte(d,I.pied,PDF.W/2,y,{s:8.5,al:'center',c:PDF.mut});
+  pdfTexte(d,I.nom+' · '+new Date().toLocaleDateString('fr-FR'),PDF.M,y+5,{s:7,c:PDF.mut});pdfTexte(d,'Page '+n,PDF.W-PDF.M,y+5,{s:7,al:'right',c:PDF.mut})}
+function pdfFinir(d){const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);pdfPied(d)}return d}
+const dLoc=(x=new Date())=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+const nomFichier=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
+// ---- sortie : partager / imprimer / télécharger ----
+async function sortirPdf(d,fichier,titre){const data=d.output('datauristring').split(',')[1];
+  if(natif()&&P().Filesystem&&P().Share){
+    const choix=await new Promise(res=>{dlgFin=res;dlg(`<div class="dlg-t">${esc(titre)}</div><div class="mut" style="text-align:center;margin-top:-6px">${esc(fichier)}</div><div class="dlg-b" style="flex-direction:column;margin-top:14px">
+      <button class="btn" onclick="dlgClose('share')">${ic('share')} Partager (WhatsApp, e-mail…)</button>
+      <button class="btn sec" onclick="dlgClose('print')">${ic('clip')} Imprimer ou enregistrer en PDF</button>
+      <button class="btn sec" onclick="dlgClose(null)">Fermer</button></div>`)});
+    if(!choix)return false;
+    try{const r=await P().Filesystem.writeFile({path:'pdf/'+fichier,data,directory:'CACHE',recursive:true});
+      if(choix==='share')await P().Share.share({title:titre,files:[r.uri],dialogTitle:titre});
+      else{const Im=P().Impression||(Capacitor.registerPlugin&&Capacitor.registerPlugin('Impression'));if(!Im)throw new Error('Impression indisponible');await Im.imprimerPdf({chemin:r.uri,titre:fichier.replace(/\.pdf$/,'')})}
+      return true}catch(e){if(!/cancel|annul/i.test(String(e.message||e)))toast('⚠️ '+(e.message||e));return false}}
+  // navigateur : télécharger (et proposer le partage si possible)
+  try{const b=d.output('blob');const f=new File([b],fichier,{type:'application/pdf'});
+    if(navigator.canShare?.({files:[f]})&&await ask(titre+' : partager le PDF ?',{oui:'Partager',non:'Télécharger'})){await navigator.share({files:[f],title:titre});return true}
+    const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=fichier;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);toast('✅ PDF téléchargé');return true}catch(e){toast('⚠️ '+(e.message||e));return false}}
+async function avecPdf(fn){toast('⏳ Préparation du PDF…');try{await chargerPdf();await fn()}catch(e){console.error(e);toast('⚠️ PDF : '+(e.message||e))}}
+// ---- FACTURE d'une vente ----
+const MODE_PAIE={cash:'Espèces',momo:'Airtel Money',om:'Moov Money',credit:'Crédit (à régler)'};
+function facturePdf(id){return avecPdf(async()=>{const v=S.ventes.find(x=>x.id===id);if(!v)return;const I=identite(),num=await numFacture(v),c=v.clientId?cli(v.clientId):null;const copie=(v.pdf||0)>0;
+  const so=c?dette(c.id):0,reste=v.paiement==='credit'?Math.min(v.total,Math.max(0,so)):0,paye=v.total-reste;
+  const d=pdfNouveau();const dt=new Date(v.date);
+  let y=pdfEntete(d,'FACTURE',[['N°',num],['Date',dt.toLocaleDateString('fr-FR')+' '+dt.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})],['Vendeur',v.par||I.nom],['Exemplaire',copie?'Duplicata':'Original']]);
+  // client
+  d.setFillColor(...PDF.lt);d.roundedRect(PDF.M,y,90,c?20:14,2,2,'F');pdfTexte(d,'FACTURÉ À',PDF.M+4,y+5,{s:8,b:1,c:PDF.mut});
+  pdfTexte(d,c?c.nom:'Client comptant',PDF.M+4,y+11,{s:11,b:1});if(c&&c.tel)pdfTexte(d,'Tél. '+c.tel,PDF.M+4,y+16.5,{s:9,c:PDF.mut});
+  const etat=v.annule?['ANNULÉE',[214,48,49],[254,243,242]]:v.paiement==='credit'&&reste>0?['À CRÉDIT',[214,48,49],[254,243,242]]:['PAYÉE',[7,148,85],[236,253,243]];
+  d.setFillColor(...etat[2]);d.roundedRect(PDF.W-PDF.M-34,y+2,34,9,4.5,4.5,'F');pdfTexte(d,etat[0],PDF.W-PDF.M-17,y+8,{s:9,b:1,al:'center',c:etat[1]});
+  y+=(c?20:14)+8;
+  // lignes
+  const L=v.lignes||[];const rows=L.map((l,i)=>[i+1,l.nom+(l.cash?' (argent liquide prêté)':'')+(modules().pharmacie&&l.pid&&prod(l.pid)?.lot?' - Lot '+prod(l.pid).lot:''),l.label||'',Fn(l.n),Fn(l.prix),Fn(l.prix*l.n)]);
+  y=pdfTableau(d,y,[{t:'#',w:9,al:'right'},{t:'Désignation',w:68},{t:'Format',w:30},{t:'Qté',w:14,al:'right'},{t:'P.U.',w:26,al:'right'},{t:'Montant',w:30,al:'right',b:1}],rows);
+  // totaux
+  const brut=L.reduce((a,l)=>a+l.prix*l.n,0),remise=Math.max(0,brut-v.total),tva=I.tva?Math.round(v.total*I.tva/(100+I.tva)):0;
+  const T=[['Sous-total',Fp(brut)]];if(remise)T.push(['Remise','- '+Fp(remise)]);if(I.tva)T.push(['Dont TVA '+I.tva+' %',Fp(tva)]);T.push(['TOTAL À PAYER',Fp(v.total),1]);
+  y=pdfTotaux(d,y+4,T);if(y+40>PDF.H-32){d.addPage();y=PDF.M}
+  pdfTexte(d,'Arrêtée la présente facture à la somme de : '+enLettres(v.total)+' francs CFA.',PDF.M,y+2,{s:9,w:PDF.W-2*PDF.M});y+=9;
+  pdfTexte(d,'Mode de paiement : '+(v.paiement==='credit'&&!reste?'Crédit (déduit du dépôt du client)':MODE_PAIE[v.paiement]||v.paiement),PDF.M,y,{s:9.5,b:1});
+  pdfTexte(d,'Payé : '+Fp(paye)+'   ·   Reste à payer : '+Fp(reste),PDF.M,y+5.5,{s:9.5,c:reste>0?[214,48,49]:PDF.mut});y+=11;
+  if(c){const auj=new Date().toLocaleDateString('fr-FR');if(so>0)pdfTexte(d,'Solde du compte client au '+auj+' : '+Fp(so)+' (à régler)',PDF.M,y,{s:9,c:PDF.mut});else if(so<0)pdfTexte(d,'Avance restante du client au '+auj+' : '+Fp(-so),PDF.M,y,{s:9,c:PDF.mut});y+=8}
+  let ys=Math.max(y+4,PDF.H-70);if(ys+36>PDF.H-22){d.addPage();ys=PDF.H-70}pdfTexte(d,'Fait '+((S.reglages||{}).ville?'à '+(S.reglages||{}).ville+', ':'')+'le '+dt.toLocaleDateString('fr-FR'),PDF.W-PDF.M,ys-3,{s:9,al:'right',c:PDF.mut});
+  y=pdfSignatures(d,ys,['Le vendeur','Le client','Cachet de '+I.nom]);
+  pdfFinir(d);if(await sortirPdf(d,'Facture-'+nomFichier(num)+'-'+nomFichier(I.nom)+'.pdf','Facture '+num)){v.pdf=(v.pdf||0)+1;save()}})}
+// ---- RAPPORT JOURNALIER ----
+function rapportPdf(ds){return avecPdf(async()=>{const I=identite(),day=new Date(ds);const a=jour0(day),b=plusJ(a,1),r=chiffres(a,b);
+  const vs=S.ventes.filter(v=>!v.annule&&new Date(v.date)>=a&&new Date(v.date)<b).sort((x,y)=>x.date.localeCompare(y.date));
+  const dep=(S.depenses||[]).filter(x=>new Date(x.date)>=a&&new Date(x.date)<b),ps=S.paiements.filter(p=>new Date(p.date)>=a&&new Date(p.date)<b);
+  const d=pdfNouveau();let y=pdfEntete(d,'RAPPORT JOURNALIER',[['Journée du',day.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})],['Édité le',new Date().toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})],['Par',moi()||I.nom]]);
+  // grille de chiffres
+  const K=[['Total vendu',Fp(r.ca),PDF.pri],['Nombre de ventes',String(r.ventes)],['Espèces',Fp(r.cash)],['Airtel + Moov Money',Fp(r.mm)],['Vendu à crédit',Fp(r.credit),[214,48,49]],['Crédits remboursés',Fp(r.rec)],['Dépenses',Fp(r.dep),[214,48,49]],['Argent liquide prêté',Fp(r.pret)]];
+  if(patron())K.push(['Bénéfice brut estimé',Fp(r.benef),PDF.pri],['Bénéfice net (après dépenses)',Fp(r.net),PDF.pri]);
+  K.push(['Espèces attendues en caisse',Fp(r.caisse),PDF.pri]);
+  const cw=(PDF.W-2*PDF.M-8)/3;K.forEach((k,i)=>{const x=PDF.M+(i%3)*(cw+4),yy=y+Math.floor(i/3)*18;d.setFillColor(...PDF.lt);d.roundedRect(x,yy,cw,15,2,2,'F');pdfTexte(d,k[0],x+3,yy+5,{s:7.5,c:PDF.mut});pdfTexte(d,k[1],x+3,yy+11.5,{s:11,b:1,c:k[2]||PDF.ink})});
+  y+=Math.ceil(K.length/3)*18+4;
+  // clôture de caisse
+  const k=typeof caisseDu==='function'&&caisseDu(day.toDateString());
+  if(k){y=pdfSection(d,y,'Clôture de caisse');
+    y=pdfTableau(d,y,[{t:'Fond de caisse',w:30,al:'right'},{t:'Attendu',w:30,al:'right'},{t:'Compté',w:30,al:'right'},{t:'Écart',w:26,al:'right',b:1},{t:'Pour demain',w:30,al:'right'},{t:'Note',w:44}],[[Fn(k.fond),Fn(k.attendu),Fn(k.compte),(k.ecart>0?'+':'')+Fn(k.ecart),Fn(k.laisse),k.note||'']]);y+=4}
+  // ventes
+  y=pdfSection(d,y,'Ventes de la journée ('+vs.length+')');
+  y=pdfTableau(d,y,[{t:'Heure',w:14},{t:'N°',w:28},{t:'Client',w:34},{t:'Articles',w:64},{t:'Mode',w:22},{t:'Montant',w:26,al:'right',b:1}],
+    vs.map(v=>[new Date(v.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),v.num||'—',v.clientId?(cli(v.clientId)?.nom||''):'Comptant',v.lignes.map(l=>l.n+'× '+l.nom).join(', '),MODE_PAIE[v.paiement]?.split(' (')[0]||'',Fn(v.total)]));
+  if(!vs.length){pdfTexte(d,'Aucune vente',PDF.M+2,y+4,{s:9,c:PDF.mut});y+=8}
+  // paiements reçus / dépenses
+  if(ps.length){y+=4;y=pdfSection(d,y,'Crédits remboursés et dépôts ('+ps.length+')');
+    y=pdfTableau(d,y,[{t:'Heure',w:20},{t:'Client',w:70},{t:'Type',w:50},{t:'Montant',w:30,al:'right',b:1}],ps.map(p=>[new Date(p.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),cli(p.clientId)?.nom||'',p.depot?'Dépôt (avance)':'Remboursement',Fn(p.montant)]))}
+  if(dep.length){y+=4;y=pdfSection(d,y,'Dépenses ('+dep.length+')');
+    y=pdfTableau(d,y,[{t:'Catégorie',w:50},{t:'Détail',w:90},{t:'Montant',w:30,al:'right',b:1}],dep.map(x=>[x.cat||'',x.note||x.lib||'',Fn(x.montant)]))}
+  // soldes airtel/moov
+  if(typeof COMPTES!=='undefined'){const dk=a.getFullYear()+'-'+String(a.getMonth()+1).padStart(2,'0')+'-'+String(a.getDate()).padStart(2,'0');
+    const rows=COMPTES.map(c=>{const f=(S.soldes||[]).find(s=>s.id===dk+'_'+c.k);if(!f)return null;const cs=calcS(f);return [c.nom,f.matin==null?'—':Fn(f.matin),Fn(cs.rc),f.soir==null?'—':Fn(f.soir),f.matin==null||f.soir==null?'—':Fn(cs.vendu)]}).filter(Boolean);
+    if(rows.length){y+=4;y=pdfSection(d,y,'Soldes Airtel · Moov');y=pdfTableau(d,y,[{t:'Compte',w:60},{t:'Matin',w:28,al:'right'},{t:'Recharges',w:28,al:'right'},{t:'Soir',w:28,al:'right'},{t:'Vendu / sorti',w:36,al:'right',b:1}],rows)}}
+  // meilleures ventes
+  const top={};vs.forEach(v=>v.lignes.forEach(l=>{if(!l.cash)top[l.nom]=(top[l.nom]||0)+l.prix*l.n}));const tops=Object.entries(top).sort((x,z)=>z[1]-x[1]).slice(0,8);
+  if(tops.length){y+=4;y=pdfSection(d,y,'Meilleures ventes');y=pdfTableau(d,y,[{t:'Produit',w:120},{t:'Montant',w:50,al:'right',b:1}],tops.map(([n,m])=>[n,Fn(m)]))}
+  y=pdfSignatures(d,y+8,['Le responsable','Visa / Cachet']);
+  pdfFinir(d);const dj=a.getFullYear()+'-'+String(a.getMonth()+1).padStart(2,'0')+'-'+String(a.getDate()).padStart(2,'0');await sortirPdf(d,'Rapport-'+nomFichier(I.nom)+'-'+dj+'.pdf','Rapport du '+day.toLocaleDateString('fr-FR'))})}
+// ---- RELEVÉ DE COMPTE d'un client (crédits) ----
+function relevePdf(cid){return avecPdf(async()=>{const c=cli(cid);if(!c)return;const I=identite();
+  const mv=[...S.ventes.filter(v=>v.clientId===cid&&v.paiement==='credit'&&!v.annule&&apresZero(cid,v.date)).map(v=>({date:v.date,lib:'Achat'+(v.num?' '+v.num:'')+' : '+v.lignes.map(l=>l.n+'× '+l.nom).join(', '),deb:v.total,cre:0})),
+    ...S.paiements.filter(p=>p.clientId===cid&&apresZero(cid,p.date)).map(p=>({date:p.date,lib:p.depot?'Dépôt (avance)':'Paiement reçu',deb:0,cre:p.montant}))].sort((x,z)=>x.date.localeCompare(z.date));
+  let solde=0;const rows=mv.map(m=>{solde+=m.deb-m.cre;return [new Date(m.date).toLocaleDateString('fr-FR'),m.lib,m.deb?Fn(m.deb):'',m.cre?Fn(m.cre):'',Fn(solde)]});
+  const d=pdfNouveau();let y=pdfEntete(d,'RELEVÉ DE COMPTE',[['Client',c.nom],['Téléphone',c.tel||'—'],['Édité le',new Date().toLocaleDateString('fr-FR')],['Mouvements',String(mv.length)]]);
+  if(c.zero)pdfTexte(d,'Compte remis à zéro le '+new Date(c.zero).toLocaleDateString('fr-FR')+' : seuls les mouvements suivants sont comptés.',PDF.M,y,{s:8.5,c:PDF.mut}),y+=6;
+  y=pdfTableau(d,y,[{t:'Date',w:22},{t:'Libellé',w:88},{t:'Doit (débit)',w:24,al:'right'},{t:'Payé (crédit)',w:24,al:'right'},{t:'Solde',w:22,al:'right',b:1}],rows);
+  if(!rows.length){pdfTexte(d,'Aucun mouvement',PDF.M+2,y+4,{s:9,c:PDF.mut});y+=8}
+  const tot=dette(cid);y=pdfTotaux(d,y+4,[['Total des achats à crédit',Fp(mv.reduce((a,m)=>a+m.deb,0))],['Total payé',Fp(mv.reduce((a,m)=>a+m.cre,0))],[tot>0?'RESTE À PAYER':tot<0?'AVANCE DU CLIENT':'SOLDE',Fp(Math.abs(tot)),1]]);
+  if(y+14>PDF.H-32){d.addPage();y=PDF.M}if(tot>0)pdfTexte(d,'Soit : '+enLettres(tot)+' francs CFA.',PDF.M,y+2,{s:9});
+  y=pdfSignatures(d,Math.max(y+10,PDF.H-70),['La boutique','Le client','Cachet']);
+  pdfFinir(d);await sortirPdf(d,'Releve-'+nomFichier(c.nom)+'-'+dLoc()+'.pdf','Relevé de '+c.nom)})}
+// ---- CARNET (activité comptée ou simple note) ----
+function carnetPdf(id,tout){return avecPdf(async()=>{const c=carnets().find(x=>x.id===id);if(!c)return;const I=identite();
+  const compte=c.compte||(c.lignes||[]).length;const {a,b}=periodeMois(cDec||0);
+  const ls=(c.lignes||[]).filter(l=>tout||(new Date(l.date)>=a&&new Date(l.date)<b)).sort((x,z)=>x.date.localeCompare(z.date));
+  const d=pdfNouveau();let y=pdfEntete(d,compte?'CARNET DE COMPTE':'NOTE',[['Titre',c.titre||'Sans titre'],compte?['Période',tout?'Depuis le début':'du '+fd(a)+' au '+fd(plusJ(b,-1))]:['Modifié le',c.maj?new Date(c.maj).toLocaleDateString('fr-FR'):'—'],['Édité le',new Date().toLocaleDateString('fr-FR')]]);
+  if(c.texte){const t=d.splitTextToSize(c.texte,PDF.W-2*PDF.M);t.forEach(l=>{if(y>PDF.H-25){d.addPage();y=PDF.M}pdfTexte(d,l,PDF.M,y,{s:10});y+=5});y+=4}
+  if(compte){const t=totC(ls);
+    y=pdfTableau(d,y,[{t:'Date',w:24},{t:'Libellé',w:96},{t:'Gagné (+)',w:30,al:'right'},{t:'Dépense (-)',w:30,al:'right'}],ls.map(l=>[new Date(l.date).toLocaleDateString('fr-FR'),l.lib||(l.sens==='-'?'Dépense':'Recette'),l.sens==='-'?'':Fn(l.montant),l.sens==='-'?Fn(l.montant):'']));
+    if(!ls.length){pdfTexte(d,'Rien de noté sur la période',PDF.M+2,y+4,{s:9,c:PDF.mut});y+=8}
+    y=pdfTotaux(d,y+4,[['Total gagné',Fp(t.e)],['Total dépenses',Fp(t.d)],[t.n>=0?'RESTE (BÉNÉFICE)':'PERTE',Fp(Math.abs(t.n)),1]])}
+  y=pdfSignatures(d,Math.max(y+10,PDF.H-70),['Le responsable','Cachet']);
+  pdfFinir(d);await sortirPdf(d,'Carnet-'+nomFichier(c.titre||'note')+'-'+dLoc()+'.pdf',compte?'Carnet '+c.titre:'Note '+c.titre)})}
+// ---- REÇU DE PAIEMENT (crédit remboursé ou dépôt) ----
+async function numRecu(p){if(p.num)return p.num;const an=String(new Date(p.date).getFullYear()),k='REC-'+an,re=new RegExp('^REC-'+an+'-(\\d+)$');let mx=0;S.paiements.forEach(x=>{const m=x.num&&x.num.match(re);if(m)mx=Math.max(mx,+m[1])});p.num=k+'-'+String(await numSuivant(k,mx)).padStart(4,'0');save();return p.num}
+function recuPaiementPdf(pid){return avecPdf(async()=>{const p=S.paiements.find(x=>x.id===pid);if(!p)return;const c=cli(p.clientId),I=identite(),num=await numRecu(p),d=pdfNouveau();
+  let y=pdfEntete(d,'REÇU DE PAIEMENT',[['N°',num],['Date',new Date(p.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})],['Reçu par',moi()||I.nom]]);
+  d.setFillColor(...PDF.lt);d.roundedRect(PDF.M,y,PDF.W-2*PDF.M,40,2,2,'F');
+  pdfTexte(d,'Reçu de : '+(c?c.nom:'-')+(c&&c.tel?'  ·  Tél. '+c.tel:''),PDF.M+5,y+8,{s:11,b:1});
+  pdfTexte(d,'La somme de : '+Fp(p.montant),PDF.M+5,y+17,{s:13,b:1,c:PDF.pri});
+  pdfTexte(d,'Soit '+enLettres(p.montant)+' francs CFA.',PDF.M+5,y+24,{s:9.5,w:PDF.W-2*PDF.M-10});
+  pdfTexte(d,p.depot?'Objet : dépôt d’avance sur achats à venir.':'Objet : règlement (partiel ou total) du compte client.',PDF.M+5,y+34,{s:9.5,c:PDF.mut});y+=48;
+  const so=dette(p.clientId);pdfTexte(d,so>0?'Reste à payer après ce versement : '+Fp(so):so<0?'Avance restante du client : '+Fp(-so):'Compte soldé.',PDF.M,y,{s:10.5,b:1,c:so>0?[214,48,49]:PDF.pri});y+=10;
+  y=pdfSignatures(d,y+6,['Le client','Pour '+I.nom,'Cachet']);pdfFinir(d);await sortirPdf(d,'Recu-'+nomFichier(num)+'-'+nomFichier(c?c.nom:'client')+'.pdf','Reçu '+num)})}
+// ===================== PARAMÈTRES : MA BOUTIQUE, DOCUMENTS, TYPE D'ACTIVITÉ =====================
+function modules(){return (S.reglages||{}).modules||{}}
+function dessinLogo(){const u=phTmp.logo;return u?`<img src="${u}" alt="" style="width:84px;height:84px;object-fit:contain;border-radius:18px;background:#fff;border:1px solid var(--bd)">`:`<div class="mono" style="width:84px;height:84px;border-radius:18px;background:#e0f2f1;color:var(--pri);font-size:26px">${esc(ini(S.boutique||'MB'))}</div>`}
+function mBoutique(){const I=identite();phTmp.logo=I.logo;
+  modal(`<h2>Ma boutique</h2><div class="mut">Ces informations apparaissent sur vos factures, rapports, relevés et reçus.</div>
+   <div style="display:flex;gap:12px;align-items:center;margin:12px 0"><div id="pb_logo" style="flex:none">${dessinLogo()}</div><div style="flex:1;min-width:0"><b>Logo</b><div class="mut">Photo de votre enseigne ou logo, de préférence carré.</div><div class="row" style="margin-top:6px"><button class="btn sec" onclick="prendrePhoto('logo','Logo')">${ic('cam')} ${I.logo?'Changer':'Ajouter'}</button><button class="btn sec" style="flex:0" onclick="phTmp.logo='';$('#pb_logo').innerHTML=dessinLogo()">Retirer</button></div></div></div>
+   <label>Nom de la boutique / entreprise</label><input id="b_nom" value="${esc(I.nom)}">
+   <label>Activité ou slogan (sous le nom)</label><input id="b_slo" value="${esc(I.slogan)}" placeholder="ex : Alimentation générale · Ouvert 7j/7">
+   <div class="row"><div><label>Ville</label><input id="b_ville" value="${esc((S.reglages||{}).ville||'')}" placeholder="ex : N’Djamena"></div><div><label>Téléphone(s)</label><input id="b_tel" type="tel" value="${esc(I.tel)}" placeholder="66 00 00 00"></div></div>
+   <label>Adresse / quartier</label><input id="b_adr" value="${esc(I.adresse)}" placeholder="ex : Quartier Moursal, face à la pharmacie">
+   <div class="row"><div><label>NIF (facultatif)</label><input id="b_nif" value="${esc(I.nif)}"></div><div><label>RCCM (facultatif)</label><input id="b_rc" value="${esc(I.rccm)}"></div></div>
+   <div class="row" style="margin-top:14px"><button class="btn sec" onclick="closeM()">Annuler</button><button class="btn" onclick="saveBoutique()">Enregistrer</button></div>`)}
+function saveBoutique(){S.boutique=$('#b_nom').value.trim()||'Ma Boutique';
+  S.reglages={...(S.reglages||{}),slogan:$('#b_slo').value.trim(),ville:$('#b_ville').value.trim(),adresse:$('#b_adr').value.trim(),tel:$('#b_tel').value.trim(),nif:$('#b_nif').value.trim(),rccm:$('#b_rc').value.trim(),logo:phTmp.logo||''};
+  save();closeM();render();toast('✅ Boutique enregistrée')}
+function mDocuments(){const I=identite(),an=new Date().getFullYear();
+  modal(`<h2>Factures et documents</h2>
+   <label>Préfixe des numéros de facture</label><input id="d_pre" value="${esc(I.prefixe)}" maxlength="6" style="text-transform:uppercase" oninput="$('#d_ap').textContent=(this.value.trim()||'FAC').toUpperCase()+'-${an}-0001'">
+   <div class="mut">Aperçu : <b id="d_ap">${esc(I.prefixe)}-${an}-0001</b>. Le numéro suit l’ordre des ventes et n’est jamais réutilisé.</div>
+   <label>TVA en % (0 si vous n’êtes pas assujetti)</label><input id="d_tva" type="number" inputmode="decimal" min="0" max="50" step="any" value="${I.tva||''}" placeholder="0">
+   <div class="mut">Si un taux est saisi, la facture affiche la ligne « dont TVA ». Vos prix restent les mêmes (TTC).</div>
+   <label>Message en bas des documents</label><input id="d_pied" value="${esc(I.pied)}" placeholder="ex : Merci de votre confiance. Pas de reprise après 3 jours.">
+   <div class="row" style="margin-top:14px"><button class="btn sec" onclick="closeM()">Annuler</button><button class="btn" onclick="S.reglages={...(S.reglages||{}),prefixe:($('#d_pre').value.trim()||'FAC').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||'FAC',tva:Math.max(0,+$('#d_tva').value||0),pied:$('#d_pied').value.trim()};save();closeM();render();toast('✅ Enregistré')">Enregistrer</button></div>`)}
+const OPTIONS=[['pharmacie','Lots et péremption','N° de lot sur chaque produit, péremption mise en avant, et l’appli vous prévient avant de vendre un produit périmé.'],['services','Prestations sans stock','Pour créer des articles « service » (réparation, coiffure, transport, livraison…) qui ne touchent pas au stock.'],['remise','Remise sur une vente','Un champ « Remise » à l’encaissement ; elle apparaît sur la facture et dans les totaux.']];
+function mActivite(){const I=identite(),m=modules();
+  modal(`<h2>Type d’activité</h2><div class="mut">Adapte les catégories et les options à votre métier. Rien n’est effacé, vous pouvez changer à tout moment.</div>
+   <label>Mon activité</label><select id="a_act">${Object.entries(ACTIVITES).map(([k,l])=>`<option value="${k}" ${k===I.activite?'selected':''}>${l}</option>`).join('')}</select>
+   <div class="mut" style="margin-top:4px">Catégories proposées : ${esc((CATS_PAR[I.activite]||CATS_DEF).join(', '))}</div>
+   <h3 style="margin:14px 0 2px">Options</h3>
+   ${OPTIONS.map(([k,t,d])=>`<label class="opt"><input type="checkbox" id="a_${k}" ${m[k]?'checked':''}><div><b>${t}</b><div class="mut">${d}</div></div></label>`).join('')}
+   <div class="row" style="margin-top:14px"><button class="btn sec" onclick="closeM()">Annuler</button><button class="btn" onclick="saveActivite()">Enregistrer</button></div>`);
+  $('#a_act').onchange=e=>{const el=e.target.parentNode.querySelector('.mut');};}
+function saveActivite(){const act=$('#a_act').value,m={};OPTIONS.forEach(([k])=>m[k]=$('#a_'+k).checked);
+  S.reglages={...(S.reglages||{}),activite:act,modules:m};save();closeM();render();toast('✅ Activité enregistrée')}
+// Après une vente : reçu image (WhatsApp) ou facture PDF
+function apresVente(id){dlg(`<div class="dlg-t">Vente enregistrée</div><div class="dlg-b" style="flex-direction:column"><button class="btn" onclick="dlgClose();facturePdf('${id}')">${ic('doc')} Facture PDF</button><button class="btn sec" onclick="dlgClose();partagerRecu('${id}')">${ic('share')} Reçu image (WhatsApp)</button><button class="btn sec" onclick="dlgClose()">Fermer</button></div>`)}
+function encaisserPaiement(id){const m=+$('#p_m').value;if(!(m>0))return toast('Montant ?');const pp={id:uid(),date:new Date().toISOString(),clientId:id,montant:m};S.paiements.push(pp);save();mClientDet(id);render();toastAct('✅ Paiement noté','Reçu PDF',()=>recuPaiementPdf(pp.id))}
+function vPlus(){const I=identite(),m=modules();
+  const ligne=(ico,t,s,fn,tone)=>`<div class="alert" onclick="${fn}"><span class="ai ${tone||'t-blue'}">${ic(ico)}</span><div><b>${t}</b><div class="mut">${s}</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>`;
+  $('#app').innerHTML=`<div class="pghead"><h2>Paramètres</h2></div>${carteEnLigne()}
+   ${patron()?`<div class="sect">Ma boutique</div>
+   <div class="alert" onclick="mBoutique()">${I.logo?`<img src="${I.logo}" alt="" style="width:48px;height:48px;object-fit:contain;border-radius:12px;background:#fff;border:1px solid var(--bd);flex:none">`:`<span class="ai t-grn" style="font-weight:800">${esc(ini(I.nom))}</span>`}<div style="min-width:0"><b>${esc(I.nom)}</b><div class="mut">${esc([I.slogan,I.adresse,I.tel].filter(Boolean).join(' · ')||'Logo, adresse, téléphone, NIF… pour vos documents')}</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>
+   ${ligne('doc','Factures et documents',`Numéros ${esc(I.prefixe)}-${new Date().getFullYear()}-0001${I.tva?' · TVA '+I.tva+' %':''} · message de bas de page`,'mDocuments()','t-grn')}
+   ${ligne('store','Type d’activité',esc(ACTIVITES[I.activite]||'Boutique')+(Object.values(m).some(Boolean)?' · options : '+OPTIONS.filter(([k])=>m[k]).map(([,t])=>t.toLowerCase()).join(', '):''),'mActivite()','t-org')}
+   <div class="sect">Outils</div>
+   ${ligne('note','Carnets','notes, salle de jeu, activités à côté','mCarnets()','t-red')}
+   ${ligne('moon','Zakat','calculer 2,5 % de vos biens','mZakat()','t-grn')}`:''}
+   <div class="sect">Application</div>
    ${carteMaj()}
    <div class="card"><b>Notifications</b>
     <div class="mut">État : <b>${natifNotif()?'📱 notifications Android (même appli fermée)':!('Notification' in window)?'non supportées':Notification.permission==='granted'?'✅ activées':Notification.permission==='denied'?'❌ bloquées (autoriser dans le navigateur)':'pas encore activées'}</b></div>
@@ -1330,6 +1581,9 @@ async function pushAll(tout){
         if(stock!==os)u.stock=firebase.firestore.FieldValue.increment(stock-os);
         if(JSON.stringify(r)!==JSON.stringify(or))Object.assign(u,clean(r));
         if(Object.keys(u).length)ops.push(b=>b.set(ref,u,{merge:true}));
+      }else if(prev[id]&&(col==='ventes'||col==='paiements')){
+        const o=JSON.parse(prev[id]),u={};let autre=false;new Set([...Object.keys(x),...Object.keys(o)]).forEach(k=>{if(JSON.stringify(x[k])!==JSON.stringify(o[k])){if(k==='num'||k==='pdf')u[k]=x[k];else autre=true}});
+        ops.push(b=>autre?b.set(ref,clean(x)):b.set(ref,clean(u),{merge:true}));
       }else ops.push(b=>b.set(ref,clean(x)));
       prev[id]=j;
     });
@@ -1461,13 +1715,13 @@ function phSet(d){const id=uid();PH[id]=d;phAtt[id]=d;phEnvoyer();return id}
 function phDel(id){if(!id||!PH[id])return;delete PH[id];delete phAtt[id];phSave();if(fbReady&&sid)db().doc(`shops/${sid}/photos/${id}`).delete().catch(()=>{})}
 const _ecout=ecouterDonnees;ecouterDonnees=function(code){_ecout(code);
   unsubs.push(db().collection(`shops/${code}/photos`).onSnapshot(qs=>{qs.docChanges().forEach(ch=>{if(ch.type==='removed')delete PH[ch.doc.id];else PH[ch.doc.id]=ch.doc.data().d});planRender();phEnvoyer()},()=>{}))};
-function compresser(file,max,q){return new Promise((ok,ko)=>{const r=new FileReader();r.onerror=ko;r.onload=()=>{const im=new Image();im.onerror=ko;im.onload=()=>{
+function compresser(file,max,q,fmt){return new Promise((ok,ko)=>{const r=new FileReader();r.onerror=ko;r.onload=()=>{const im=new Image();im.onerror=ko;im.onload=()=>{
   const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
-  let d=c.toDataURL('image/webp',q);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/jpeg',q);ok(d)};im.src=r.result};r.readAsDataURL(file)})}
+  let d=fmt?c.toDataURL(fmt,q):c.toDataURL('image/webp',q);if(!fmt&&!d.startsWith('data:image/webp'))d=c.toDataURL('image/jpeg',q);ok(d)};im.src=r.result};r.readAsDataURL(file)})}
 function sourcePhoto(){return new Promise(res=>{dlgFin=res;dlg('<div class="dlg-t">Ajouter une photo</div><div class="dlg-b" style="flex-direction:column"><button class="btn" onclick="dlgClose(1)">'+ic('cam')+' Prendre une photo</button><button class="btn sec" onclick="dlgClose(2)">Choisir dans la galerie</button><button class="btn sec" onclick="dlgClose(0)">Annuler</button></div>')})}
-async function choisirPhoto(max,q){const src=await sourcePhoto();if(!src)return null;return new Promise(ok=>{const i=document.createElement('input');i.type='file';i.accept='image/*';if(src===1)i.capture='environment';
-  i.onchange=async()=>{const f=i.files[0];if(!f)return ok(null);try{ok(await compresser(f,max,q))}catch(e){toast('⚠️ Photo illisible');ok(null)}};i.click()})}
+async function choisirPhoto(max,q,fmt){const src=await sourcePhoto();if(!src)return null;return new Promise(ok=>{const i=document.createElement('input');i.type='file';i.accept='image/*';if(src===1)i.capture='environment';
+  i.onchange=async()=>{const f=i.files[0];if(!f)return ok(null);try{ok(await compresser(f,max,q,fmt))}catch(e){toast('⚠️ Photo illisible');ok(null)}};i.click()})}
 const phUrl=x=>!x?'':x.startsWith('data:')?x:(PH[x]||'');
 function vign(p){const u=phUrl(p.photo);return u?`<img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:mono(p)}
 function voirPhoto(x){const u=phUrl(x);if(!u)return;dlg(`<img src="${u}" alt="" style="width:100%;max-height:65vh;object-fit:contain;border-radius:14px"><div class="dlg-b"><button class="btn sec" onclick="dlgClose(null)">Fermer</button></div>`)}
@@ -1477,7 +1731,7 @@ function blocPhoto(cle,val,titre){phTmp[cle]=val||'';return `<div id="pb_${cle}"
 function dessinPhoto(cle,titre){const u=phUrl(phTmp[cle]);
   return u?`<div class="phb"><img src="${u}" alt="" onclick="voirPhoto(phTmp['${cle}'])"><div class="phb-a"><button class="btn sec" onclick="prendrePhoto('${cle}','${titre}')">${ic('cam')} Changer</button><button class="btn sec" onclick="phTmp['${cle}']='';$('#pb_${cle}').innerHTML=dessinPhoto('${cle}','${titre}')">Retirer</button></div></div>`
    :`<button class="btn sec full phadd" onclick="prendrePhoto('${cle}','${titre}')">${ic('cam')} ${titre}</button>`}
-async function prendrePhoto(cle,titre){const d=await choisirPhoto(cle==='prod'?480:1000,cle==='prod'?.62:.55);if(!d)return;phTmp[cle]=d;$('#pb_'+cle).innerHTML=dessinPhoto(cle,titre);vibOk()}
+async function prendrePhoto(cle,titre){const d=await choisirPhoto(cle==='prod'?480:cle==='logo'?320:1000,cle==='prod'?.62:cle==='logo'?.88:.55,cle==='logo'?'image/jpeg':undefined);if(!d)return;phTmp[cle]=d;$('#pb_'+cle).innerHTML=cle==='logo'?dessinLogo():dessinPhoto(cle,titre);vibOk()}
 // à l'enregistrement : renvoie l'id de la photo (nouvelle → envoyée, retirée → supprimée)
 function finPhoto(cle,ancien){const v=phTmp[cle]||'';if(v===ancien)return ancien||'';if(ancien)phDel(ancien);return v.startsWith('data:')?phSet(v):v}
 
@@ -1535,12 +1789,13 @@ async function scanCode(){const c=await scanner();if(!c)return;const o=parCode(c
 
 // ===================== REÇU DE VENTE EN IMAGE (WhatsApp…) =====================
 async function partagerRecu(id){const v=S.ventes.find(x=>x.id===id);if(!v)return;
-  const L=v.lignes,W=640,H=300+L.length*46,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const L=v.lignes,R=v.remise||0,W=640,H=300+L.length*46+(R?46:0),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#0b6e5f';g.fillRect(0,0,W,108);
   g.fillStyle='#fff';g.font='bold 32px sans-serif';g.fillText((S.boutique||'MAGAZA').slice(0,28),30,52);
   g.font='19px sans-serif';g.fillText('Reçu du '+new Date(v.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}),30,86);
   let y=158;g.fillStyle='#16202b';
   L.forEach(l=>{g.font='21px sans-serif';g.textAlign='left';g.fillText((l.n+' × '+l.nom+' '+(l.label||'')).slice(0,36),30,y);g.textAlign='right';g.fillText(F(l.prix*l.n),W-30,y);y+=46});
+  if(R){g.font='21px sans-serif';g.textAlign='left';g.fillText('Remise',30,y);g.textAlign='right';g.fillText('- '+F(R),W-30,y);y+=46}
   g.strokeStyle='#d8dee6';g.lineWidth=2;g.beginPath();g.moveTo(30,y-22);g.lineTo(W-30,y-22);g.stroke();
   g.font='bold 28px sans-serif';g.textAlign='left';g.fillText('TOTAL',30,y+18);g.textAlign='right';g.fillStyle='#0b6e5f';g.fillText(F(v.total),W-30,y+18);
   g.font='18px sans-serif';g.fillStyle='#6b7785';g.textAlign='left';g.fillText('Payé : '+({cash:'Espèces',momo:'Airtel Money',om:'Moov Money',credit:'Crédit'}[v.paiement]||''),30,y+58);
@@ -1596,7 +1851,7 @@ function blocCaisse(ds){const k=caisseDu(ds);
    <button class="btn ${k?'sec':''} full" style="margin-top:10px" onclick="mCaisse('${ds}')">🧮 ${k?'Recompter':'Compter la caisse'}</button></div>`}
 
 // ===================== ZAKAT =====================
-function mZakat(){const R=S.reglages?.zakat||{or:75000},stock=S.produits.reduce((a,p)=>a+Math.max(0,p.stock)*(p.cout||0),0),
+function mZakat(){const R=S.reglages?.zakat||{or:75000},stock=S.produits.reduce((a,p)=>a+(p.service?0:Math.max(0,p.stock)*(p.cout||0)),0),
   cred=S.clients.reduce((a,c)=>a+Math.max(0,dette(c.id)),0);
   modal(`<h2>🌙 Calcul de la zakat</h2><div class="mut">2,5 % des biens gardés pendant une année lunaire, si le total atteint le nisab (valeur de 85 g d'or).</div>
    <label>Prix du gramme d'or aujourd'hui (F)</label><input id="z_or" type="number" inputmode="numeric" value="${R.or}" oninput="calcZakat()">
@@ -1630,7 +1885,7 @@ function calcCourses(){const J=S.reglages?.coursesJ||7,now=Date.now(),D30=30*864
     v.lignes.forEach(l=>{if(l.pid)vendu[l.pid]=(vendu[l.pid]||0)+(l.qte||1)*(l.n||1)})});
   const jours=Math.max(7,Math.min(30,(now-premier)/864e5));
   const JX=S.reglages?.joursExp??30;
-  return S.produits.map(p=>{const jr=(vendu[p.id]||0)/jours,seuil=p.seuil||0,jx=p.exp&&p.stock>0?joursRest(p.exp):null;
+  return S.produits.map(p=>{if(p.service)return null;const jr=(vendu[p.id]||0)/jours,seuil=p.seuil||0,jx=p.exp&&p.stock>0?joursRest(p.exp):null;
     // alertes : rupture, sous le seuil, expiration proche (le stock qui va expirer ne compte plus)
     const expire=jx!==null&&jx<=JX,st=expire?0:Math.max(0,p.stock),pourquoi=[];
     if(p.stock<=0)pourquoi.push('🚫 rupture');else if(p.stock<=seuil)pourquoi.push('⚠️ sous le seuil ('+fq(p,seuil)+')');

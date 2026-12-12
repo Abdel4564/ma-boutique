@@ -1,7 +1,7 @@
 {
-  "code": 5,
-  "version": "1.4",
+  "code": 6,
+  "version": "1.5",
   "taille": 30,
-  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.4/magaza.apk",
-  "notes": "Nouveau design professionnel : icônes cohérentes à la place des émojis\nProduits sans photo : pastille aux initiales, couleur selon la catégorie"
+  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.5/magaza.apk",
+  "notes": "Factures PDF professionnelles (logo, numéro, signatures, cachet), rapport journalier PDF, relevé de compte et reçu de paiement PDF, carnets en PDF\nOnglet Paramètres : logo et coordonnées de la boutique, type d'activité (pharmacie, quincaillerie, grossiste, prêt-à-porter, restaurant, services), remise à l'encaissement"
 }
