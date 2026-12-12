@@ -295,10 +295,21 @@ async function deposer(id){const c=cli(id);if(!c)return;
   const v=await demande('💰 Dépôt de '+c.nom,{type:'number',place:'Montant déposé en F'});if(!v||!(+v>0))return;
   S.paiements.push({id:uid(),date:new Date().toISOString(),clientId:id,montant:+v,depot:true});save();
   const d=dette(id);toast(d<0?'✅ Dépôt noté · avance '+F(-d):'✅ Dépôt noté · '+soldeTxt(d));mClientDet(id);render()}
+async function supprimerClient(id){const c=cli(id);if(!c)return;const d=dette(id);
+  if(!await ask(`Supprimer le client « ${c.nom} » ?${d?` Son compte n’est pas à zéro (${soldeTxt(d).toLowerCase()}) : ce montant sera oublié.`:''} Ses paiements et dépôts seront effacés ; les ventes restent dans l’historique de la boutique.`,{oui:'Supprimer'}))return;
+  S.clients=S.clients.filter(x=>x.id!==id);S.paiements=S.paiements.filter(p=>p.clientId!==id);save();closeM();render();toast('🗑 Client supprimé')}
+async function zeroClient(id){const c=cli(id);if(!c)return;const d=dette(id);
+  if(!await ask(`Remettre le compte de « ${c.nom} » à zéro ?${d?` (${soldeTxt(d).toLowerCase()} sera effacé)`:''} L’historique reste visible, la caisse ne change pas.`,{oui:'Remettre à zéro'}))return;
+  c.zero=new Date().toISOString();save();mClientDet(id);render();toast('✅ Compte remis à zéro')}
+async function supprimerPaiement(pid,cid){const p=S.paiements.find(x=>x.id===pid);if(!p)return;
+  if(!await ask(`Supprimer ce ${p.depot?'dépôt':'paiement'} de ${F(p.montant)} ? (s’il a été noté par erreur ; la caisse du jour baisse aussi)`,{oui:'Supprimer'}))return;
+  S.paiements=S.paiements.filter(x=>x.id!==pid);save();mClientDet(cid);render();toast('🗑 Supprimé')}
 function mChoixDepot(){mChoixClient('💰 Dépôt · pour qui ?','deposer')}
+// Remise à zéro d'un client : on garde l'historique, mais le solde repart de 0 à partir de cette date (la caisse n'est pas touchée)
+const apresZero=(cid,d)=>{const z=cli(cid)?.zero;return !z||d>z};
 function dette(cid){
-  return S.ventes.filter(v=>v.paiement==='credit'&&v.clientId===cid&&!v.annule).reduce((a,v)=>a+v.total,0)
-        -S.paiements.filter(p=>p.clientId===cid).reduce((a,p)=>a+p.montant,0);
+  return S.ventes.filter(v=>v.paiement==='credit'&&v.clientId===cid&&!v.annule&&apresZero(cid,v.date)).reduce((a,v)=>a+v.total,0)
+        -S.paiements.filter(p=>p.clientId===cid&&apresZero(cid,p.date)).reduce((a,p)=>a+p.montant,0);
 }
 // Opérateurs du Tchad : pastilles aux couleurs d'Airtel (rouge) et de Moov Africa (bleu + orange, ex-Tigo)
 const OPS={
@@ -563,7 +574,8 @@ function ini(n){return (n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join
 function mClientDet(id){
   const c=cli(id),d=dette(id);
   const h=[...S.ventes.filter(v=>v.clientId===id&&v.paiement==='credit'&&!v.annule).map(v=>({date:v.date,t:'Achat : '+v.lignes.map(l=>l.nom).join(', '),m:v.total})),
-           ...S.paiements.filter(p=>p.clientId===id).map(p=>({date:p.date,t:p.depot?'💰 Dépôt':'Paiement reçu',m:-p.montant}))].sort((a,b)=>b.date.localeCompare(a.date));
+           ...S.paiements.filter(p=>p.clientId===id).map(p=>({date:p.date,t:p.depot?'💰 Dépôt':'Paiement reçu',m:-p.montant,pid:p.id})),
+           ...(c.zero?[{date:c.zero,zero:1}]:[])].sort((a,b)=>b.date.localeCompare(a.date));
   const msg=encodeURIComponent(`Bonjour ${c.nom}, votre crédit à la boutique ${S.boutique} est de ${F(d)}. Merci.`);
   modal(`<div class="dhead"><span class="av ${d>0?'red':'grn'}">${esc(ini(c.nom))}</span><div><h2 style="margin:0">${esc(c.nom)}</h2><div class="mut">${esc(c.tel)||'pas de numéro'}</div></div></div>
    <div class="kcard"><span>${d<0?'Avance (il lui reste)':'Doit'}</span><b class="${soldeCls(d)}" style="font-size:26px">${F(Math.abs(d))}</b></div>
@@ -574,8 +586,10 @@ function mClientDet(id){
     <input id="r_n" placeholder="Note (ex: paie à la fin du mois)" style="margin-top:6px"></div>
    <div class="panel"><b>Encaisser un paiement</b><div class="row"><input id="p_m" type="number" inputmode="numeric" placeholder="Montant"><button class="btn" style="flex:0" onclick="const m=+$('#p_m').value;if(m>0){S.paiements.push({id:uid(),date:new Date().toISOString(),clientId:'${id}',montant:m});save();toast('✅ Paiement noté');mClientDet('${id}');render()}">Payer</button></div></div>
    ${d>0?`<button class="btn sec full" style="margin-top:8px" onclick="rappelWA('${id}')">💬 Rappel WhatsApp</button>`:''}
-   <h3>Historique</h3><div class="list">${h.map(x=>`<div class="it"><div>${esc(x.t)}<div class="mut">${new Date(x.date).toLocaleString('fr-FR')}</div></div><b class="${x.m>0?'red':'grn'}">${x.m>0?'+':''}${F(x.m)}</b></div>`).join('')||'<div class="mut">Rien</div>'}</div>
-   <div class="row" style="margin-top:12px"><button class="btn sec" onclick="mClient('${id}')">Modifier</button><button class="btn sec" onclick="closeM()">Fermer</button></div>`);
+   <h3>Historique</h3><div class="list">${h.map(x=>x.zero?`<div class="it" style="justify-content:center"><b class="mut">— Compte remis à zéro le ${new Date(x.date).toLocaleDateString('fr-FR')} —</b></div>`
+     :`<div class="it" style="${apresZero(id,x.date)?'':'opacity:.45'}"><div>${esc(x.t)}<div class="mut">${new Date(x.date).toLocaleString('fr-FR')}</div></div><span style="display:flex;align-items:center;gap:8px"><b class="${x.m>0?'red':'grn'}">${x.m>0?'+':''}${F(x.m)}</b>${x.pid&&patron()?`<button class="x" aria-label="Supprimer" onclick="supprimerPaiement('${x.pid}','${id}')">🗑</button>`:''}</span></div>`).join('')||'<div class="mut">Rien</div>'}</div>
+   <div class="row" style="margin-top:12px"><button class="btn sec" onclick="mClient('${id}')">✏️ Modifier</button><button class="btn sec" onclick="closeM()">Fermer</button></div>
+   ${patron()?`<div class="row" style="margin-top:8px"><button class="btn sec" onclick="zeroClient('${id}')">↺ Remettre à zéro</button><button class="btn red" onclick="supprimerClient('${id}')">🗑 Supprimer</button></div>`:''}`);
 }
 
 function setRappel(id){
@@ -940,12 +954,16 @@ function mCarnets(){
    <div class="row" style="margin-bottom:10px"><button class="btn" onclick="nouveauCarnet(1)">➕ Activité à compter</button><button class="btn sec" onclick="nouveauCarnet(0)">📝 Simple note</button></div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${cs.map(c=>{
      const ls=c.lignes||[],m=totC(ls.filter(l=>new Date(l.date)>=a&&new Date(l.date)<b));
-     return `<div onclick="mCarnet('${c.id}')" style="background:${c.couleur||'#fff'};border:1px solid var(--bd);border-radius:12px;padding:10px;cursor:pointer;min-height:70px">
+     return `<div onclick="mCarnet('${c.id}')" style="position:relative;background:${c.couleur||'#fff'};border:1px solid var(--bd);border-radius:12px;padding:10px 34px 10px 10px;cursor:pointer;min-height:70px">
+      <button aria-label="Supprimer" onclick="event.stopPropagation();supprimerCarnet('${c.id}')" style="position:absolute;top:6px;right:6px;border:none;background:rgba(255,255,255,.6);border-radius:8px;width:28px;height:28px;font-size:14px;cursor:pointer">🗑</button>
       <b>${c.epingle?'📌 ':''}${esc(c.titre||'Sans titre')}</b>
       ${ls.length?`<div class="mut" style="margin-top:4px">Ce mois</div><div class="${m.n>=0?'grn':'red'}" style="font-weight:800;font-size:17px">${F(m.n)}</div>`:''}
       ${c.texte?`<div class="mut" style="white-space:pre-wrap;max-height:60px;overflow:hidden;margin-top:4px">${esc(c.texte.slice(0,120))}</div>`:''}</div>`}).join('')||'<div class="mut">Aucun carnet pour l\'instant</div>'}</div>
    <button class="btn sec full" style="margin-top:12px" onclick="closeM()">Fermer</button>`);
 }
+async function supprimerCarnet(id){const c=carnets().find(x=>x.id===id);if(!c)return;
+  if(!await ask(`Supprimer le carnet « ${c.titre||'Sans titre'} » et tout ce qu’il contient ?`,{oui:'Supprimer'}))return;
+  S.carnets=carnets().filter(x=>x.id!==id);save();mCarnets();toast('🗑 Carnet supprimé')}
 async function nouveauCarnet(compte){
   const t=await demande(compte?'Nom de l\'activité':'Titre de la note',{place:compte?'ex : Salle de jeu':'ex : Idées, commandes…'});if(t===null)return;
   const c={id:uid(),titre:t.trim()||'Sans titre',texte:'',couleur:COULEURS[carnets().length%COULEURS.length],lignes:[],compte:!!compte,maj:new Date().toISOString()};
@@ -973,7 +991,7 @@ function mCarnet(id){
    <div class="row" style="margin:10px 0"><button class="btn" onclick="mLigneC('${id}','+')">+ Argent gagné</button><button class="btn org" onclick="mLigneC('${id}','-')">− Dépense</button></div>
    ${Object.keys(jours).sort().reverse().map(k=>{const t=totC(jours[k]);return `<div style="margin-top:8px;display:flex;justify-content:space-between"><b>${new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</b><b class="${t.n>=0?'grn':'red'}">${F(t.n)}</b></div>
      <div class="list">${jours[k].map(l=>`<div class="it" onclick="mLigneC('${id}','${l.sens}','${l.id}')"><span>${l.sens==='-'?'−':'+'} ${esc(l.lib||(l.sens==='-'?'Dépense':'Recette du jour'))}</span><b class="${l.sens==='-'?'red':'grn'}">${l.sens==='-'?'− ':''}${F(l.montant)}</b></div>`).join('')}</div>`}).join('')||(compte?'<div class="mut">Rien de noté ce mois-ci</div>':'')}
-   <div class="row" style="margin-top:12px"><button class="btn red" style="flex:0" onclick="ask('Supprimer ce carnet et tout ce qu\\'il contient ?').then(o=>{if(o){S.carnets=carnets().filter(x=>x.id!=='${id}');save();mCarnets()}})">🗑</button><button class="btn sec" onclick="mCarnets()">◀ Carnets</button></div>`);
+   <div class="row" style="margin-top:12px"><button class="btn red" style="flex:0;white-space:nowrap" onclick="supprimerCarnet('${id}')">🗑 Supprimer</button><button class="btn sec" onclick="mCarnets()">◀ Carnets</button></div>`);
 }
 function majCarnet(id,o,silencieux){const c=carnets().find(x=>x.id===id);if(!c)return;Object.assign(c,o,{maj:new Date().toISOString()});save();if(!silencieux)render()}
 function mLigneC(cid,sens,lid){
