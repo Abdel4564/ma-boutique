@@ -1,7 +1,7 @@
 {
-  "code": 7,
-  "version": "1.6",
+  "code": 8,
+  "version": "1.7",
   "taille": 30,
-  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.6/magaza.apk",
-  "notes": "Personnalisation des factures et reçus (Paramètres › Apparence des documents) : 4 modèles, couleur, police, papier A4 ou A5, titre, éléments à afficher, libellés des signatures, conditions de vente, aperçu spécimen\nRégime fiscal (IGL ou TVA 19,25 %) et mention sur la facture, numéro de patente, NIF du client\nTextes d'exemple retirés des champs"
+  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.7/magaza.apk",
+  "notes": "Produits en gros avec plusieurs niveaux d'emballage : gros carton, petits cartons, douzaines, pièces. Chaque emballage contient un nombre de l'emballage du dessous et le total en pièces se calcule tout seul\nLe stock s'affiche aussi en emballages (ex : 2 gros cartons · 3 douzaines · 1 pièce), l'arrivage se saisit dans n'importe quel niveau\nBouton « Un format de vente par emballage » et bouton « Douzaine »\nTextes d'exemple retirés"
 }

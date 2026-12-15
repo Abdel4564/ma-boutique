@@ -277,6 +277,13 @@ function fq(p,q){
   if(p.unite==='ml')return q>=1000?(q/1000).toLocaleString('fr-FR',{maximumFractionDigits:2})+' L':Math.round(q)+' ml';
   return (Math.round(q*100)/100)+' pcs';
 }
+// Stock en pièces détaillé en emballages (ex : 2 gros cartons · 3 douzaines · 5 pcs) ; vide si pas d'emballage défini
+// pluriel d'un nom d'emballage : « petit carton » → « petits cartons », « sac de riz » → « sacs de riz »
+function plEmb(l,n){l=(l||'emballage').toLowerCase().trim();if(!(n>1))return l;const w=l.split(/\s+/),pl=x=>/[sxz]$/i.test(x)||!/[a-zà-ÿ]$/i.test(x)?x:x+'s';
+  const adj=w.length===2&&/^(petit|petite|gros|grosse|grand|grande|moyen|moyenne|mini|demi|demie|double)$/i.test(w[0])&&/^[a-zà-ÿ]+$/i.test(w[1]);w[0]=pl(w[0]);if(adj)w[1]=pl(w[1]);return w.join(' ')}
+function detailEmb(p,q){if(p.unite!=='piece'||!(q>=1)||Math.abs(q-Math.round(q))>0.001)return '';const L=(p.emb||[]).filter(x=>x.qte>1).sort((a,b)=>b.qte-a.qte);if(!L.length)return '';
+  let r=Math.round(q);const parts=[];L.forEach(x=>{const n=Math.floor(r/x.qte);if(n>0){parts.push(n+' '+plEmb(x.label,n));r-=n*x.qte}});
+  if(!parts.length)return '';if(r>0)parts.push(r+(r>1?' pièces':' pièce'));return parts.join(' · ')}
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1800)}
 // Solde du client : >0 il doit, <0 il a une avance (dépôt pas encore consommé)
 const soldeTxt=d=>d>0?'Doit '+F(d):d<0?'Avance '+F(-d):'à jour';
@@ -498,31 +505,31 @@ function vStock(){
 function vStockList(){
   const ps=S.produits.filter(p=>p.nom.toLowerCase().includes(search.toLowerCase())).sort((a,b)=>(a.stock/(a.seuil||1))-(b.stock/(b.seuil||1)));
   $('#slist').innerHTML=ps.map(p=>`<div class="it" onclick="mEditProd('${p.id}')"><div class="lft"><span class="pico">${vign(p)}</span><div><b>${esc(p.nom)}</b><div class="mut">${esc(p.cat)} · ${p.formats.length} format(s)${p.exp?' · exp. '+new Date(p.exp).toLocaleDateString('fr-FR'):''}</div></div></div>
-   <div style="text-align:right;flex:none"><b class="${p.stock<=0?'red':p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b>${p.stock<=0?'<div><span class="badge b-red">fini</span></div>':p.stock<=p.seuil?'<div><span class="badge b-org">à racheter</span></div>':''}</div></div>`).join('')||'<div class="mut">Aucun produit</div>';
+   <div style="text-align:right;flex:none"><b class="${p.stock<=0?'red':p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b>${detailEmb(p,p.stock)?`<div class="mut" style="font-size:11px;max-width:170px">${esc(detailEmb(p,p.stock))}</div>`:''}${p.stock<=0?'<div><span class="badge b-red">fini</span></div>':p.stock<=p.seuil?'<div><span class="badge b-org">à racheter</span></div>':''}</div></div>`).join('')||'<div class="mut">Aucun produit</div>';
 }
 let ef=[],ee=[];
 function mEditProd(id,code){
   const p=id?prod(id):{nom:'',cat:cats()[0],ico:'',unite:'piece',stock:0,cout:0,seuil:5,formats:[],code:code||''};if(!id&&code)setTimeout(()=>nomDepuisCode(code),300);
   ef=p.formats.length?p.formats.map(f=>({...f})):[{id:uid(),label:'1 pièce',prix:0,qte:1}];
-  ee=(p.emb||[]).map(x=>({...x}));
+  ee=normEmb(p.emb);
   modal(`<h2>${id?'Modifier':'Nouveau'} produit</h2>
    <input id="e_ico" type="hidden" value="${esc(p.ico||'')}"><label>Nom</label><input id="e_nom" value="${esc(p.nom)}">
    ${blocPhoto('prod',p.photo,'Photo du produit')}
    <label>Code-barres</label><div class="row" style="gap:8px"><input id="e_code" data-id="${id||''}" value="${esc(p.code||'')}" placeholder="Scanner ou taper le code">${peutScan()?`<button class="btn sec" style="flex:0 0 52px;padding:0" onclick="scanCode()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
    <div class="row"><div><label>Catégorie</label><select id="e_cat">${cats().map(c=>`<option ${c===p.cat?'selected':''}>${c}</option>`).join('')}</select></div>
-   <div><label>Compté en</label><select id="e_un" onchange="drawF();margeE()">${Object.entries(UNITES).map(([k,l])=>`<option value="${k}" ${k===p.unite?'selected':''}>${l}</option>`).join('')}</select></div></div>
+   <div><label>Compté en</label><select id="e_un" onchange="drawF();drawE()">${Object.entries(UNITES).map(([k,l])=>`<option value="${k}" ${k===p.unite?'selected':''}>${l}</option>`).join('')}</select></div></div>
    <div class="row"><div><label>Stock actuel (<span class="un"></span>)</label><input id="e_st" type="number" value="${Math.round(p.stock*100)/100}"></div>
    <div><label>Alerte si moins de</label><input id="e_se" type="number" value="${p.seuil}"></div></div>
    <div class="row"><div><label>Prix d'achat par <span class="un"></span></label><input id="e_co" type="number" step="any" value="${p.cout}"></div>
    <div><label>📅 Date d'expiration</label><input id="e_ex" type="date" value="${p.exp||''}"></div></div>
    ${modules().pharmacie?`<label>N° de lot</label><input id="e_lot" value="${esc(p.lot||'')}">`:''}
    ${modules().services?`<label class="opt" style="border:0"><input type="checkbox" id="e_svc" ${p.service?'checked':''}><div><b>Prestation / service</b><div class="mut">Pas de stock : la quantité n’est jamais comptée ni alertée.</div></div></label>`:''}
-   <h3 style="margin:14px 0 4px">Formats de vente</h3><div class="mut">Ex : « Sachet 50F », prix 50, quantité 65 (g)</div>
+   <h3 style="margin:14px 0 4px">Formats de vente</h3><div class="mut">Chaque format a son prix et la quantité qu’il retire du stock.</div>
    <div class="frow mut" style="margin-top:6px"><span>Nom</span><span>Prix F</span><span>Qté (<span class="un"></span>)</span><span></span></div>
    <div id="flist"></div><button class="btn sec full" onclick="ef.push({id:uid(),label:'',prix:0,qte:1});drawF()">+ Ajouter un format</button>
-   <h3 style="margin:16px 0 4px">📦 Emballages d'achat</h3><div class="mut">Comment il arrive du grossiste. Ex : « Paquet » = 50 pièces acheté 3 500 F · « Carton » = 1 000 pièces (20 paquets).</div>
-   <div class="frow mut" style="margin-top:6px"><span>Emballage</span><span>Contient (<span class="un"></span>)</span><span>Acheté F</span><span></span></div>
-   <div id="elist"></div><button class="btn sec full" onclick="ee.push({id:uid(),label:ee.length?'Carton':'Paquet',qte:0,prix:0});drawE()">+ Ajouter un emballage</button>
+   <button class="btn sec full" style="margin-top:6px" onclick="fmtsDepuisEmb()">Un format de vente par emballage</button>
+   <h3 style="margin:16px 0 4px">📦 Emballages d'achat</h3><div class="mut">Comment il arrive du grossiste. Chaque emballage contient un nombre de l’emballage du dessous, ou de pièces : le total se calcule tout seul.</div>
+      <div id="elist"></div><div class="row" style="margin-top:2px"><button class="btn sec" onclick="addE()">+ Ajouter un emballage</button><button class="btn sec" id="e_dz" onclick="addE('Douzaine',12)">+ Douzaine</button></div>
    <div id="emarge" class="card" style="background:#f0fdfa;margin-top:10px;display:none"></div>
    <div class="row" style="margin-top:14px">${id?`<button class="btn red" style="flex:0" onclick="ask('Supprimer ce produit ?').then(o=>{if(o){phDel(prod('${id}').photo);S.produits=S.produits.filter(x=>x.id!=='${id}');save();closeM();render()}})">🗑</button>`:''}
    <button class="btn sec" onclick="closeM()">Annuler</button><button class="btn" onclick="saveProd('${id||''}')">Enregistrer</button></div>`);
@@ -530,23 +537,51 @@ function mEditProd(id,code){
 }
 function drawF(){
   const u=UNITES[$('#e_un').value];document.querySelectorAll('.un').forEach(e=>e.textContent=u);
-  $('#flist').innerHTML=ef.map((f,i)=>`<div class="frow"><input value="${esc(f.label)}" oninput="ef[${i}].label=this.value" placeholder="Sachet 50F">
+  $('#flist').innerHTML=ef.map((f,i)=>`<div class="frow"><input value="${esc(f.label)}" oninput="ef[${i}].label=this.value" placeholder="">
    <input type="number" value="${f.prix}" oninput="ef[${i}].prix=+this.value;margeE()"><input type="number" step="any" value="${f.qte}" oninput="ef[${i}].qte=+this.value">
    <button class="x" onclick="ef.splice(${i},1);drawF()">×</button></div>`).join('');
 }
+// Emballages en chaîne : chaque emballage contient « par » fois l'emballage du dessous (sous) ou des unités.
+// qte (en unités de base) est recalculée et reste le champ utilisé partout ailleurs.
+function normEmb(emb){
+  const L=(emb||[]).map(x=>({...x,id:x.id||uid()})).sort((a,b)=>(a.qte||0)-(b.qte||0));
+  L.forEach((x,i)=>{
+    const lie=x.sous&&L.slice(0,i).some(y=>y.id===x.sous);
+    if(x.par>0&&(!x.sous||lie)){if(!lie)x.sous='';return}
+    const s=L.slice(0,i).filter(y=>y.qte>0&&y.qte<x.qte&&x.qte%y.qte===0).sort((a,b)=>b.qte-a.qte)[0];
+    if(s){x.sous=s.id;x.par=x.qte/s.qte}else{x.sous='';x.par=x.qte||0}
+  });
+  recalcE(L);return L}
+function recalcE(L){L=L||ee;L.forEach((x,i)=>{const s=x.sous&&L.slice(0,i).find(y=>y.id===x.sous);x.qte=Math.round((+x.par||0)*(s?s.qte:1)*1000)/1000})}
+function addE(label,par){const last=ee[ee.length-1];if(label&&ee.some(x=>x.label===label&&!x.sous))return toast('Déjà dans la liste');
+  const nv={id:uid(),label:label||(ee.length?'Carton':'Paquet'),par:par||0,sous:label?'':(last?last.id:''),qte:par||0,prix:0};
+  const k=label?ee.findIndex(x=>x.qte>nv.qte):-1;if(k>=0)ee.splice(k,0,nv);else ee.push(nv);drawE()}
+function delE(i){const x=ee[i];recalcE();ee.forEach(y=>{if(y.sous===x.id){y.par=y.qte;y.sous=''}});ee.splice(i,1);drawE()}
+function eMaj(maj){recalcE();ee.forEach((x,i)=>{const e=document.getElementById('eq'+i);if(e)e.textContent=x.qte>0?'= '+x.qte+' '+uniteQte(x.qte):''});
+  document.querySelectorAll('#elist select option[value]').forEach(o=>{const y=o.value&&ee.find(z=>z.id===o.value);if(y)o.textContent=y.label||'Emballage'});margeE(maj)}
+function uniteQte(n){const k=$('#e_un').value;return k==='piece'?(n>1?'pièces':'pièce'):UNITES[k]}
+function uniteEmb(){const k=$('#e_un').value;return k==='piece'?'pièces':UNITES[k]}
 function drawE(){
-  $('#elist').innerHTML=ee.map((x,i)=>`<div class="frow"><input value="${esc(x.label)}" oninput="ee[${i}].label=this.value;margeE()" placeholder="Paquet">
-   <input type="number" inputmode="numeric" value="${x.qte||''}" oninput="ee[${i}].qte=+this.value;margeE(1)" placeholder="50"><input type="number" inputmode="numeric" value="${x.prix||''}" oninput="ee[${i}].prix=+this.value;margeE(1)" placeholder="3500">
-   <button class="x" onclick="ee.splice(${i},1);drawE()">×</button></div>`).join('');margeE();
+  recalcE();const u=uniteEmb();const dz=$('#e_dz');if(dz)dz.style.display=$('#e_un').value==='piece'?'':'none';
+  $('#elist').innerHTML=ee.map((x,i)=>`<div style="border:1px solid #e5e9ef;border-radius:12px;padding:10px;margin:8px 0">
+   <div style="display:flex;gap:8px"><input value="${esc(x.label)}" oninput="ee[${i}].label=this.value;eMaj()" placeholder="Nom de l'emballage"><button class="x" onclick="delE(${i})" aria-label="Retirer">×</button></div>
+   <div class="row" style="margin-top:8px"><div><label>Contient</label><input type="number" inputmode="numeric" value="${x.par||''}" oninput="ee[${i}].par=+this.value;eMaj(1)"></div>
+   <div><label>de</label><select onchange="ee[${i}].sous=this.value;eMaj(1)"><option value="">${u}</option>${ee.slice(0,i).map(y=>`<option value="${y.id}" ${y.id===x.sous?'selected':''}>${esc(y.label||'Emballage')}</option>`).join('')}</select></div></div>
+   <div class="row" style="margin-top:8px"><div><label>Acheté (F)</label><input type="number" inputmode="numeric" value="${x.prix||''}" oninput="ee[${i}].prix=+this.value;eMaj(1)"></div>
+   <div class="mut" id="eq${i}" style="align-self:end;padding-bottom:12px"></div></div></div>`).join('');
+  ee.forEach((x,i)=>{const e=document.getElementById('eq'+i);if(e)e.textContent=x.qte>0?'= '+x.qte+' '+uniteQte(x.qte):''});margeE();
 }
+function fmtsDepuisEmb(){recalcE();const b=ef.filter(f=>f.prix>0&&f.qte>0).sort((a,c)=>a.qte-c.qte)[0],pu=b?b.prix/b.qte:0;let n=0;
+  ee.filter(x=>x.qte>0).forEach(x=>{if(ef.some(f=>f.qte===x.qte))return;ef.push({id:uid(),label:x.label||'Emballage',prix:Math.round(pu*x.qte),qte:x.qte});n++});
+  drawF();toast(n?n+' format(s) ajouté(s), vérifiez les prix':'Chaque emballage a déjà son format')}
 // calcule le prix d'achat unitaire et le bénéfice par emballage
 function margeE(maj){const u=UNITES[$('#e_un').value],ok=ee.filter(x=>x.qte>0),best=ef.filter(f=>f.prix>0&&f.qte>0).sort((a,b)=>a.qte-b.qte)[0];
   const ref=ok.find(x=>x.prix>0);if(maj&&ref)$('#e_co').value=Math.round(ref.prix/ref.qte*100)/100;
   if(!ok.length){$('#emarge').style.display='none';return}
   $('#emarge').style.display='block';
   $('#emarge').innerHTML=ok.map(x=>{const co=x.prix||(+$('#e_co').value||0)*x.qte,ca=best?x.qte*best.prix/best.qte:0,
-     sous=ok.filter(y=>y!==x&&y.qte<x.qte&&x.qte%y.qte===0).sort((a,b)=>b.qte-a.qte)[0];
-    return `<div style="margin:3px 0"><b>${esc(x.label||'Emballage')}</b> = ${x.qte} ${u}${x.qte>1&&u==="pièce"?"s":""}${sous?' ('+x.qte/sous.qte+' '+esc(sous.label.toLowerCase())+'s)':''}${co?' · acheté '+F(co):''}${ca?' · revendu '+F(ca):''}${co&&ca?` · bénéfice <b class="${ca-co>=0?'grn':'red'}">${F(ca-co)}</b>`:''}</div>`}).join('');
+     sous=x.sous&&ee.find(y=>y.id===x.sous);
+    return `<div style="margin:3px 0"><b>${esc(x.label||'Emballage')}</b> = ${x.qte} ${u}${x.qte>1&&u==="pièce"?"s":""}${sous&&x.par?' ('+x.par+' '+esc(plEmb(sous.label,x.par))+')':''}${co?' · acheté '+F(co):''}${ca?' · revendu '+F(ca):''}${co&&ca?` · bénéfice <b class="${ca-co>=0?'grn':'red'}">${F(ca-co)}</b>`:''}</div>`}).join('');
 }
 function saveProd(id){
   const nom=$('#e_nom').value.trim();if(!nom)return toast('Nom ?');
@@ -556,7 +591,7 @@ function saveProd(id){
   save();closeM();render();toast('✅ Enregistré');
 }
 function mArrivage(){
-  modal(`<h2>🚚 Arrivage (achat en gros)</h2><div class="mut">Ex : 1 sac de sucre de 50 kg acheté 32 000 F.</div>
+  modal(`<h2>🚚 Arrivage (achat en gros)</h2><div class="mut">Ajoutez au stock ce que vous venez d’acheter chez le grossiste.</div>
    <label>Produit</label><div class="row" style="gap:8px"><select id="a_p" onchange="arrInfo()">${S.produits.map(p=>`<option value="${p.id}">${esc(p.nom)}</option>`).join('')}</select>${peutScan()?`<button class="btn sec" style="flex:0 0 52px;padding:0" onclick="scanArr()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
    <div class="row"><div><label>Quantité reçue</label><input id="a_q" type="number" step="any" oninput="arrInfo()"></div>
    <div><label>Unité</label><select id="a_u" onchange="arrInfo()"></select></div></div>
@@ -576,7 +611,7 @@ function arrInfo(reset){
   if(!base){$('#a_info').innerHTML=`Stock actuel : <b>${fq(p,p.stock)}</b>`;return}
   const best=[...p.formats].sort((a,b)=>a.qte-b.qte)[0];
   const ca=base*best.prix/best.qte;
-  $('#a_info').innerHTML=`= <b>${fq(p,base)}</b> ajoutés<br>Si tout est vendu en « ${esc(best.label)} » : <b>${F(ca)}</b>`+(cost?`<br>Bénéfice prévu : <b class="${ca-cost>0?'grn':'red'}">${F(ca-cost)}</b>`:'');
+  $('#a_info').innerHTML=`= <b>${fq(p,base)}</b> ajoutés${detailEmb(p,base)?' <span class="mut">('+esc(detailEmb(p,base))+')</span>':''}<br>Si tout est vendu en « ${esc(best.label)} » : <b>${F(ca)}</b>`+(cost?`<br>Bénéfice prévu : <b class="${ca-cost>0?'grn':'red'}">${F(ca-cost)}</b>`:'');
 }
 function saveArr(){
   const p=prod($('#a_p').value),base=(+$('#a_q').value||0)*(+$('#a_u').value),cost=+$('#a_c').value||0;
@@ -987,7 +1022,7 @@ function mCarnets(){
   const cs=carnets().slice().sort((a,b)=>(b.epingle?1:0)-(a.epingle?1:0)||(b.maj||'').localeCompare(a.maj||''));
   const {a,b}=periodeMois(0);
   modal(`<h2>📝 Carnets</h2>
-   <div class="mut" style="margin-bottom:8px">Notes libres, et petits comptes qui se calculent tout seuls (ex : salle de jeu, couture, transfert…).</div>
+   <div class="mut" style="margin-bottom:8px">Notes libres, et petits comptes qui se calculent tout seuls.</div>
    <div class="row" style="margin-bottom:10px"><button class="btn" onclick="nouveauCarnet(1)">➕ Activité à compter</button><button class="btn sec" onclick="nouveauCarnet(0)">📝 Simple note</button></div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${cs.map(c=>{
      const ls=c.lignes||[],m=totC(ls.filter(l=>new Date(l.date)>=a&&new Date(l.date)<b));
@@ -1002,7 +1037,7 @@ async function supprimerCarnet(id){const c=carnets().find(x=>x.id===id);if(!c)re
   if(!await ask(`Supprimer le carnet « ${c.titre||'Sans titre'} » et tout ce qu’il contient ?`,{oui:'Supprimer'}))return;
   S.carnets=carnets().filter(x=>x.id!==id);save();mCarnets();toast('🗑 Carnet supprimé')}
 async function nouveauCarnet(compte){
-  const t=await demande(compte?'Nom de l\'activité':'Titre de la note',{place:compte?'ex : Salle de jeu':'ex : Idées, commandes…'});if(t===null)return;
+  const t=await demande(compte?'Nom de l\'activité':'Titre de la note',{});if(t===null)return;
   const c={id:uid(),titre:t.trim()||'Sans titre',texte:'',couleur:COULEURS[carnets().length%COULEURS.length],lignes:[],compte:!!compte,maj:new Date().toISOString()};
   carnets().push(c);save();mCarnet(c.id);
 }
@@ -1035,7 +1070,7 @@ function mLigneC(cid,sens,lid){
   const c=carnets().find(x=>x.id===cid),l=lid?c.lignes.find(x=>x.id===lid):{montant:'',lib:'',date:new Date().toISOString()};
   modal(`<h2>${sens==='-'?'− Dépense':'+ Argent gagné'} · ${esc(c.titre)}</h2>
    <div class="row"><div><label>Montant (F)</label><input id="l_m" type="number" inputmode="numeric" value="${l.montant}"></div><div><label>Date</label><input id="l_d" type="date" value="${l.date.slice(0,10)}"></div></div>
-   <label>Note (facultatif)</label><input id="l_l" value="${esc(l.lib||'')}" placeholder="${sens==='-'?'ex : courant, réparation manette':'ex : recette du jour'}">
+   <label>Note (facultatif)</label><input id="l_l" value="${esc(l.lib||'')}">
    <div class="row" style="margin-top:12px">${lid?`<button class="btn red" style="flex:0" onclick="ask('Supprimer cette ligne ?').then(o=>{if(o){const c=carnets().find(x=>x.id==='${cid}');c.lignes=c.lignes.filter(x=>x.id!=='${lid}');majCarnet('${cid}',{});mCarnet('${cid}')}})">🗑</button>`:''}
    <button class="btn sec" onclick="mCarnet('${cid}')">Annuler</button><button class="btn ${sens==='-'?'org':''}" onclick="saveLigneC('${cid}','${sens}','${lid||''}')">Enregistrer</button></div>`);
   setTimeout(()=>$('#l_m')?.focus(),50);
