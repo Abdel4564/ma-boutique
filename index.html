@@ -279,8 +279,10 @@ function fq(p,q){
 }
 // Stock en pièces détaillé en emballages (ex : 2 gros cartons · 3 douzaines · 5 pcs) ; vide si pas d'emballage défini
 // pluriel d'un nom d'emballage : « petit carton » → « petits cartons », « sac de riz » → « sacs de riz »
-function plEmb(l,n){l=(l||'emballage').toLowerCase().trim();if(!(n>1))return l;const w=l.split(/\s+/),pl=x=>/[sxz]$/i.test(x)||!/[a-zà-ÿ]$/i.test(x)?x:x+'s';
-  const adj=w.length===2&&/^(petit|petite|gros|grosse|grand|grande|moyen|moyenne|mini|demi|demie|double)$/i.test(w[0])&&/^[a-zà-ÿ]+$/i.test(w[1]);w[0]=pl(w[0]);if(adj)w[1]=pl(w[1]);return w.join(' ')}
+function plEmb(l,n){l=(l||'emballage').toLowerCase().trim();if(!(n>1))return l;
+  const w=l.split(/\s+/),pl=x=>/^(demi|demie|mini|kg|g|l|ml|cl)$/.test(x)||/[sxz]$/.test(x)||!/[a-zà-ÿ]$/.test(x)?x:/(eau|au|eu)$/.test(x)&&!/^(pneu|bleu|landau)$/.test(x)?x+'x':/al$/.test(x)&&!/^(bal|carnaval|festival|chacal|régal)$/.test(x)?x.slice(0,-2)+'aux':x+'s';
+  const adj=w.length>1&&/^(petit|petite|gros|grosse|grand|grande|moyen|moyenne|mini|demi|demie|double)$/.test(w[0])&&/^[a-zà-ÿ]+$/.test(w[1])&&!/^(de|du|des|à|a|en|par|x)$/.test(w[1]);
+  w[0]=pl(w[0]);if(adj)w[1]=pl(w[1]);return w.join(' ')}
 function detailEmb(p,q){if(p.unite!=='piece'||!(q>=1)||Math.abs(q-Math.round(q))>0.001)return '';const L=(p.emb||[]).filter(x=>x.qte>1).sort((a,b)=>b.qte-a.qte);if(!L.length)return '';
   let r=Math.round(q);const parts=[];L.forEach(x=>{const n=Math.floor(r/x.qte);if(n>0){parts.push(n+' '+plEmb(x.label,n));r-=n*x.qte}});
   if(!parts.length)return '';if(r>0)parts.push(r+(r>1?' pièces':' pièce'));return parts.join(' · ')}
@@ -504,8 +506,8 @@ function vStock(){
 }
 function vStockList(){
   const ps=S.produits.filter(p=>p.nom.toLowerCase().includes(search.toLowerCase())).sort((a,b)=>(a.stock/(a.seuil||1))-(b.stock/(b.seuil||1)));
-  $('#slist').innerHTML=ps.map(p=>`<div class="it" onclick="mEditProd('${p.id}')"><div class="lft"><span class="pico">${vign(p)}</span><div><b>${esc(p.nom)}</b><div class="mut">${esc(p.cat)} · ${p.formats.length} format(s)${p.exp?' · exp. '+new Date(p.exp).toLocaleDateString('fr-FR'):''}</div></div></div>
-   <div style="text-align:right;flex:none"><b class="${p.stock<=0?'red':p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b>${detailEmb(p,p.stock)?`<div class="mut" style="font-size:11px;max-width:170px">${esc(detailEmb(p,p.stock))}</div>`:''}${p.stock<=0?'<div><span class="badge b-red">fini</span></div>':p.stock<=p.seuil?'<div><span class="badge b-org">à racheter</span></div>':''}</div></div>`).join('')||'<div class="mut">Aucun produit</div>';
+  $('#slist').innerHTML=ps.map(p=>`<div class="it" onclick="mEditProd('${p.id}')"><div class="lft"><span class="pico">${vign(p)}</span><div style="min-width:0;overflow-wrap:anywhere"><b>${esc(p.nom)}</b><div class="mut">${esc(p.cat)} · ${p.formats.length} format(s)${p.exp?' · exp. '+new Date(p.exp).toLocaleDateString('fr-FR'):''}</div></div></div>
+   <div style="text-align:right;flex:none"><b class="${p.stock<=0?'red':p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b>${detailEmb(p,p.stock)?`<div class="mut" style="font-size:11px;max-width:min(170px,34vw)">${esc(detailEmb(p,p.stock))}</div>`:''}${p.stock<=0?'<div><span class="badge b-red">fini</span></div>':p.stock<=p.seuil?'<div><span class="badge b-org">à racheter</span></div>':''}</div></div>`).join('')||'<div class="mut">Aucun produit</div>';
 }
 let ef=[],ee=[];
 function mEditProd(id,code){
@@ -520,7 +522,7 @@ function mEditProd(id,code){
    <div><label>Compté en</label><select id="e_un" onchange="drawF();drawE()">${Object.entries(UNITES).map(([k,l])=>`<option value="${k}" ${k===p.unite?'selected':''}>${l}</option>`).join('')}</select></div></div>
    <div class="row"><div><label>Stock actuel (<span class="un"></span>)</label><input id="e_st" type="number" value="${Math.round(p.stock*100)/100}"></div>
    <div><label>Alerte si moins de</label><input id="e_se" type="number" value="${p.seuil}"></div></div>
-   <div class="row"><div><label>Prix d'achat par <span class="un"></span></label><input id="e_co" type="number" step="any" value="${p.cout}"></div>
+   <div class="row"><div><label>Prix d'achat par <span class="un"></span></label><input id="e_co" type="number" step="any" value="${p.cout}" data-base="${+p.cout||0}" oninput="this.dataset.base=this.value"></div>
    <div><label>📅 Date d'expiration</label><input id="e_ex" type="date" value="${p.exp||''}"></div></div>
    ${modules().pharmacie?`<label>N° de lot</label><input id="e_lot" value="${esc(p.lot||'')}">`:''}
    ${modules().services?`<label class="opt" style="border:0"><input type="checkbox" id="e_svc" ${p.service?'checked':''}><div><b>Prestation / service</b><div class="mut">Pas de stock : la quantité n’est jamais comptée ni alertée.</div></div></label>`:''}
@@ -528,7 +530,7 @@ function mEditProd(id,code){
    <div class="frow mut" style="margin-top:6px"><span>Nom</span><span>Prix F</span><span>Qté (<span class="un"></span>)</span><span></span></div>
    <div id="flist"></div><button class="btn sec full" onclick="ef.push({id:uid(),label:'',prix:0,qte:1});drawF()">+ Ajouter un format</button>
    <button class="btn sec full" style="margin-top:6px" onclick="fmtsDepuisEmb()">Un format de vente par emballage</button>
-   <h3 style="margin:16px 0 4px">📦 Emballages d'achat</h3><div class="mut">Comment il arrive du grossiste. Chaque emballage contient un nombre de l’emballage du dessous, ou de pièces : le total se calcule tout seul.</div>
+   <h3 style="margin:16px 0 4px">📦 Emballages d'achat</h3><div class="mut">Comment il arrive du grossiste. Pour chaque emballage, indiquez ce qu’il contient : un autre emballage ou des unités. Le total se calcule tout seul, dans l’ordre que vous voulez.</div>
       <div id="elist"></div><div class="row" style="margin-top:2px"><button class="btn sec" onclick="addE()">+ Ajouter un emballage</button><button class="btn sec" id="e_dz" onclick="addE('Douzaine',12)">+ Douzaine</button></div>
    <div id="emarge" class="card" style="background:#f0fdfa;margin-top:10px;display:none"></div>
    <div class="row" style="margin-top:14px">${id?`<button class="btn red" style="flex:0" onclick="ask('Supprimer ce produit ?').then(o=>{if(o){phDel(prod('${id}').photo);S.produits=S.produits.filter(x=>x.id!=='${id}');save();closeM();render()}})">🗑</button>`:''}
@@ -541,21 +543,28 @@ function drawF(){
    <input type="number" value="${f.prix}" oninput="ef[${i}].prix=+this.value;margeE()"><input type="number" step="any" value="${f.qte}" oninput="ef[${i}].qte=+this.value">
    <button class="x" onclick="ef.splice(${i},1);drawF()">×</button></div>`).join('');
 }
-// Emballages en chaîne : chaque emballage contient « par » fois l'emballage du dessous (sous) ou des unités.
-// qte (en unités de base) est recalculée et reste le champ utilisé partout ailleurs.
+// Emballages en chaîne : chaque emballage contient « par » fois un autre emballage (sous = son id) ou des unités de base (sous = '').
+// L'ordre de saisie est libre. qte (en unités de base) est recalculée et reste le champ lu partout ailleurs.
 function normEmb(emb){
   const L=(emb||[]).map(x=>({...x,id:x.id||uid()})).sort((a,b)=>(a.qte||0)-(b.qte||0));
   L.forEach((x,i)=>{
-    const lie=x.sous&&L.slice(0,i).some(y=>y.id===x.sous);
-    if(x.par>0&&(!x.sous||lie)){if(!lie)x.sous='';return}
-    const s=L.slice(0,i).filter(y=>y.qte>0&&y.qte<x.qte&&x.qte%y.qte===0).sort((a,b)=>b.qte-a.qte)[0];
-    if(s){x.sous=s.id;x.par=x.qte/s.qte}else{x.sous='';x.par=x.qte||0}
+    const s=x.sous?L.find(y=>y.id===x.sous&&y!==x):null,att=(+x.par||0)*(s?s.qte||0:1);
+    // chaîne valide et cohérente avec la quantité enregistrée : on la garde (une ancienne version de l'appli a pu changer qte seule)
+    if(x.par>0&&(!x.sous||s)&&(!(x.qte>0)||Math.abs(att-x.qte)<=0.002))return;
+    const dep=y=>{for(let c=y,k=0;c&&k++<60;c=c.sous?L.find(z=>z.id===c.sous):null)if(c===x)return true;return false};
+    const t=L.slice(0,i).filter(y=>y.qte>0&&y.qte<x.qte&&x.qte%y.qte===0&&!dep(y)).sort((a,b)=>b.qte-a.qte)[0];
+    if(t){x.sous=t.id;x.par=x.qte/t.qte}else{x.sous='';x.par=x.qte||0}
   });
   recalcE(L);return L}
-function recalcE(L){L=L||ee;L.forEach((x,i)=>{const s=x.sous&&L.slice(0,i).find(y=>y.id===x.sous);x.qte=Math.round((+x.par||0)*(s?s.qte:1)*1000)/1000})}
-function addE(label,par){const last=ee[ee.length-1];if(label&&ee.some(x=>x.label===label&&!x.sous))return toast('Déjà dans la liste');
-  const nv={id:uid(),label:label||(ee.length?'Carton':'Paquet'),par:par||0,sous:label?'':(last?last.id:''),qte:par||0,prix:0};
-  const k=label?ee.findIndex(x=>x.qte>nv.qte):-1;if(k>=0)ee.splice(k,0,nv);else ee.push(nv);drawE()}
+// y dépend-il de x (y lui-même, ou construit dessus) ?
+function dependE(y,x){const m=new Map(ee.map(z=>[z.id,z]));let k=0;for(let c=y;c&&k++<60;c=c.sous?m.get(c.sous):null)if(c===x)return true;return false}
+function recalcE(L){L=L||ee;const m=new Map(L.map(x=>[x.id,x])),fait=new Map(),pile=new Set();
+  const q=x=>{if(fait.has(x.id))return fait.get(x.id);pile.add(x.id);let base=1;const s=x.sous?m.get(x.sous):null;
+    if(s&&!pile.has(s.id))base=q(s);else if(x.sous)x.sous='';// lien perdu ou en boucle : on revient aux unités
+    pile.delete(x.id);const v=Math.round((+x.par||0)*base*1000)/1000;fait.set(x.id,v);x.qte=v;return v};
+  L.forEach(x=>q(x))}
+function addE(label,par){if(label&&ee.some(x=>x.label===label&&!x.sous))return toast('Déjà dans la liste');
+  ee.push({id:uid(),label:label||(ee.length?'Carton':'Paquet'),par:par||0,sous:'',qte:par||0,prix:0});drawE()}
 function delE(i){const x=ee[i];recalcE();ee.forEach(y=>{if(y.sous===x.id){y.par=y.qte;y.sous=''}});ee.splice(i,1);drawE()}
 function eMaj(maj){recalcE();ee.forEach((x,i)=>{const e=document.getElementById('eq'+i);if(e)e.textContent=x.qte>0?'= '+x.qte+' '+uniteQte(x.qte):''});
   document.querySelectorAll('#elist select option[value]').forEach(o=>{const y=o.value&&ee.find(z=>z.id===o.value);if(y)o.textContent=y.label||'Emballage'});margeE(maj)}
@@ -565,18 +574,18 @@ function drawE(){
   recalcE();const u=uniteEmb();const dz=$('#e_dz');if(dz)dz.style.display=$('#e_un').value==='piece'?'':'none';
   $('#elist').innerHTML=ee.map((x,i)=>`<div style="border:1px solid #e5e9ef;border-radius:12px;padding:10px;margin:8px 0">
    <div style="display:flex;gap:8px"><input value="${esc(x.label)}" oninput="ee[${i}].label=this.value;eMaj()" placeholder="Nom de l'emballage"><button class="x" onclick="delE(${i})" aria-label="Retirer">×</button></div>
-   <div class="row" style="margin-top:8px"><div><label>Contient</label><input type="number" inputmode="numeric" value="${x.par||''}" oninput="ee[${i}].par=+this.value;eMaj(1)"></div>
-   <div><label>de</label><select onchange="ee[${i}].sous=this.value;eMaj(1)"><option value="">${u}</option>${ee.slice(0,i).map(y=>`<option value="${y.id}" ${y.id===x.sous?'selected':''}>${esc(y.label||'Emballage')}</option>`).join('')}</select></div></div>
+   <div class="row" style="margin-top:8px"><div><label>Combien dedans ?</label><input type="number" inputmode="decimal" step="any" min="0" value="${x.par||''}" oninput="ee[${i}].par=+this.value;eMaj(1)"></div>
+   <div><label>De quoi ?</label><select onchange="ee[${i}].sous=this.value;drawE();margeE(1)"><option value="">${u}</option>${ee.filter(y=>!dependE(y,x)).map(y=>`<option value="${y.id}" ${y.id===x.sous?'selected':''}>${esc(y.label||'Emballage')}</option>`).join('')}</select></div></div>
    <div class="row" style="margin-top:8px"><div><label>Acheté (F)</label><input type="number" inputmode="numeric" value="${x.prix||''}" oninput="ee[${i}].prix=+this.value;eMaj(1)"></div>
    <div class="mut" id="eq${i}" style="align-self:end;padding-bottom:12px"></div></div></div>`).join('');
   ee.forEach((x,i)=>{const e=document.getElementById('eq'+i);if(e)e.textContent=x.qte>0?'= '+x.qte+' '+uniteQte(x.qte):''});margeE();
 }
-function fmtsDepuisEmb(){recalcE();const b=ef.filter(f=>f.prix>0&&f.qte>0).sort((a,c)=>a.qte-c.qte)[0],pu=b?b.prix/b.qte:0;let n=0;
+function fmtsDepuisEmb(){recalcE();if(!ee.some(x=>x.qte>0))return toast('Ajoutez d’abord un emballage');const b=ef.filter(f=>f.prix>0&&f.qte>0).sort((a,c)=>a.qte-c.qte)[0],pu=b?b.prix/b.qte:0;let n=0;
   ee.filter(x=>x.qte>0).forEach(x=>{if(ef.some(f=>f.qte===x.qte))return;ef.push({id:uid(),label:x.label||'Emballage',prix:Math.round(pu*x.qte),qte:x.qte});n++});
-  drawF();toast(n?n+' format(s) ajouté(s), vérifiez les prix':'Chaque emballage a déjà son format')}
+  drawF();toast(n?n+' format(s) ajouté(s), '+(pu?'vérifiez les prix':'mettez leur prix'):'Chaque emballage a déjà son format')}
 // calcule le prix d'achat unitaire et le bénéfice par emballage
-function margeE(maj){const u=UNITES[$('#e_un').value],ok=ee.filter(x=>x.qte>0),best=ef.filter(f=>f.prix>0&&f.qte>0).sort((a,b)=>a.qte-b.qte)[0];
-  const ref=ok.find(x=>x.prix>0);if(maj&&ref)$('#e_co').value=Math.round(ref.prix/ref.qte*100)/100;
+function margeE(maj){const u=UNITES[$('#e_un').value],ok=ee.filter(x=>x.qte>0).sort((a,b)=>a.qte-b.qte),best=ef.filter(f=>f.prix>0&&f.qte>0).sort((a,b)=>a.qte-b.qte)[0];
+  const ref=ok.find(x=>x.prix>0);if(maj){const c=$('#e_co');c.value=ref?Math.round(ref.prix/ref.qte*100)/100:c.dataset.base}
   if(!ok.length){$('#emarge').style.display='none';return}
   $('#emarge').style.display='block';
   $('#emarge').innerHTML=ok.map(x=>{const co=x.prix||(+$('#e_co').value||0)*x.qte,ca=best?x.qte*best.prix/best.qte:0,
@@ -586,7 +595,7 @@ function margeE(maj){const u=UNITES[$('#e_un').value],ok=ee.filter(x=>x.qte>0),b
 function saveProd(id){
   const nom=$('#e_nom').value.trim();if(!nom)return toast('Nom ?');
   const fs=ef.filter(f=>f.prix>0&&f.qte>0).map(f=>({...f,label:f.label||F(f.prix)}));if(!fs.length)return toast('Au moins un format avec prix et quantité');
-  const pr=id?prod(id):null,d={emb:ee.filter(x=>x.qte>0).map(x=>({...x,label:x.label||'Emballage'})),code:$('#e_code').value.trim(),photo:finPhoto('prod',pr?.photo||''),nom,ico:$('#e_ico').value||'',cat:$('#e_cat').value,unite:$('#e_un').value,stock:$('#e_svc')?.checked?0:+$('#e_st').value||0,seuil:$('#e_svc')?.checked?0:+$('#e_se').value||0,cout:+$('#e_co').value||0,exp:$('#e_ex').value||'',lot:$('#e_lot')?$('#e_lot').value.trim():(pr?.lot||''),service:$('#e_svc')?$('#e_svc').checked:!!pr?.service,formats:fs};
+  recalcE();const pr=id?prod(id):null,d={emb:ee.filter(x=>x.qte>0).sort((a,b)=>a.qte-b.qte).map(x=>({...x,label:x.label||'Emballage'})),code:$('#e_code').value.trim(),photo:finPhoto('prod',pr?.photo||''),nom,ico:$('#e_ico').value||'',cat:$('#e_cat').value,unite:$('#e_un').value,stock:$('#e_svc')?.checked?0:+$('#e_st').value||0,seuil:$('#e_svc')?.checked?0:+$('#e_se').value||0,cout:+$('#e_co').value||0,exp:$('#e_ex').value||'',lot:$('#e_lot')?$('#e_lot').value.trim():(pr?.lot||''),service:$('#e_svc')?$('#e_svc').checked:!!pr?.service,formats:fs};
   if(id)Object.assign(prod(id),d);else S.produits.push({id:uid(),...d});
   save();closeM();render();toast('✅ Enregistré');
 }
@@ -605,8 +614,9 @@ function arrUnits(p){const e=(p.emb||[]).filter(x=>x.qte>0).map(x=>[x.label,x.qt
   const L=[...e,...b.filter(x=>!e.some(y=>y[1]===x[1]))];return L}
 function arrInfo(reset){
   const p=prod($('#a_p').value);if(!p)return;
-  if(reset||$('#a_u').dataset.p!==p.id){$('#a_u').innerHTML=arrUnits(p).map(([l,m,px])=>`<option value="${m}" data-px="${px||0}">${esc(l)}${p.unite==='piece'&&m>1?' ('+m+')':''}</option>`).join('');$('#a_u').dataset.p=p.id;$('#a_c').dataset.auto=1}
-  {const px=+($('#a_u').selectedOptions[0]?.dataset.px||0),q=+$('#a_q').value||0;if(px&&q&&$('#a_c').dataset.auto)$('#a_c').value=px*q}
+  if(reset||$('#a_u').dataset.p!==p.id){$('#a_u').innerHTML=arrUnits(p).map(([l,m,px])=>`<option value="${m}" data-px="${px||0}">${esc(l)}${p.unite==='piece'&&m>1?' ('+m+')':''}</option>`).join('');$('#a_u').dataset.p=p.id;if($('#a_c').dataset.auto==='2')$('#a_c').value='';$('#a_c').dataset.auto=1}
+  {const c=$('#a_c'),px=+($('#a_u').selectedOptions[0]?.dataset.px||0),q=+$('#a_q').value||0;// auto : 1 = champ libre, 2 = total calculé par l'appli
+   if(c.dataset.auto){if(px&&q){c.value=px*q;c.dataset.auto=2}else if(c.dataset.auto==='2'){c.value='';c.dataset.auto=1}}}
   const base=(+$('#a_q').value||0)*(+$('#a_u').value),cost=+$('#a_c').value||0;
   if(!base){$('#a_info').innerHTML=`Stock actuel : <b>${fq(p,p.stock)}</b>`;return}
   const best=[...p.formats].sort((a,b)=>a.qte-b.qte)[0];
@@ -651,7 +661,7 @@ function mClientDet(id){
    <div class="panel"><b>Rappel de paiement</b>
     ${c.rappel?`<div>Prévu le <b>${new Date(c.rappel).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}</b> ${c.rappelNote?'· '+esc(c.rappelNote):''} <button class="x" onclick="delete cli('${id}').rappel;save();mClientDet('${id}');render()">×</button></div>`:'<div class="mut">Aucun rappel</div>'}
     <div class="row" style="margin-top:6px"><input id="r_d" type="datetime-local"><button class="btn" style="flex:0" onclick="setRappel('${id}')">OK</button></div>
-    <input id="r_n" placeholder="Note (ex: paie à la fin du mois)" style="margin-top:6px"></div>
+    <input id="r_n" placeholder="Note (facultatif)" style="margin-top:6px"></div>
    <div class="panel"><b>Encaisser un paiement</b><div class="row"><input id="p_m" type="number" inputmode="numeric" placeholder="Montant"><button class="btn" style="flex:0" onclick="encaisserPaiement('${id}')">Payer</button></div></div>
    ${d>0?`<button class="btn sec full" style="margin-top:8px" onclick="rappelWA('${id}')">💬 Rappel WhatsApp</button>`:''}
    <h3>Historique</h3><div class="list">${h.map(x=>x.zero?`<div class="it" style="justify-content:center"><b class="mut">— Compte remis à zéro le ${new Date(x.date).toLocaleDateString('fr-FR')} —</b></div>`
@@ -679,7 +689,7 @@ function mBon(cid){
    <input placeholder="🔍 Chercher..." oninput="bonList(this.value)" style="margin-top:8px">
    <div class="list" id="bonL" style="max-height:40vh;overflow:auto"></div>
    <div class="card" style="background:#fef3c7;margin-top:8px"><b>✏️ Écrire un produit soi-même</b>
-    <div class="row" style="margin-top:6px"><input id="bx_n" placeholder="Nom (ex: piles)" style="flex:2"><input id="bx_p" type="number" inputmode="numeric" placeholder="Prix F"><input id="bx_q" type="number" inputmode="numeric" value="1" style="flex:0 0 60px"><button class="btn" style="flex:0" onclick="bonAddLibre()">+</button></div>
+    <div class="row" style="margin-top:6px"><input id="bx_n" placeholder="Nom de l’article" style="flex:2"><input id="bx_p" type="number" inputmode="numeric" placeholder="Prix F"><input id="bx_q" type="number" inputmode="numeric" value="1" style="flex:0 0 60px"><button class="btn" style="flex:0" onclick="bonAddLibre()">+</button></div>
     <div id="bonX"></div></div>
    <div class="card" style="background:#dcfce7;margin-top:8px"><b>💵 Argent liquide prêté</b>
     <div class="row" style="margin-top:6px"><input id="bx_c" type="number" inputmode="numeric" placeholder="Somme donnée en F"><button class="btn" style="flex:0" onclick="const m=+$('#bx_c').value;if(m>0){bonX.push({nom:'Argent liquide',prix:m,n:1,cash:true});$('#bx_c').value='';bonTot()}">+</button></div></div>
@@ -2014,14 +2024,14 @@ function drawCourses(){
     <input type="checkbox" ${x.ok?'checked':''} onchange="crs[${i}].ok=this.checked;crsSave();drawCourses()" style="width:24px;height:24px;flex:none">
     <div style="flex:1;min-width:0"><b>${esc(x.nom)}</b><div class="mut">${x.pid&&prod(x.pid)?'reste '+fq(prod(x.pid),x.st)+(x.jr?' · ~'+fq(prod(x.pid),x.jr)+'/jour':''):'ajouté à la main'}${x.auto?' · ⚡ auto':''}</div>${x.why?`<div style="font-size:12px;font-weight:600;color:var(--org);margin-top:2px">${x.why}</div>`:''}</div>
     <div style="display:flex;align-items:center;gap:6px;flex:none"><button class="btn sec" style="min-height:36px;width:36px;padding:0" onclick="crs[${i}].n=Math.max(1,crs[${i}].n-1);crs[${i}].auto=0;crsSave();drawCourses()">−</button>
-     <div style="text-align:center;min-width:54px"><b>${x.n}</b><div class="mut" style="font-size:11px">${esc(x.u)}${x.n>1&&!/s$/.test(x.u)?'s':''}</div></div>
+     <div style="text-align:center;min-width:54px"><b>${x.n}</b><div class="mut" style="font-size:11px">${esc(plEmb(x.u,x.n))}</div></div>
      <button class="btn sec" style="min-height:36px;width:36px;padding:0" onclick="crs[${i}].n++;crs[${i}].auto=0;crsSave();drawCourses()">+</button></div></div>`).join('')
    :'<div class="card" style="text-align:center">Liste vide : touchez ⚡ ou ajoutez un produit</div>';
   const sel=crs.filter(x=>x.ok),tot=sel.reduce((a,x)=>a+x.n*x.prix,0);
   $('#crsT').innerHTML=`<div style="display:flex;justify-content:space-between"><span>${sel.length} article(s)</span><span>Budget estimé</span></div><div class="big" style="text-align:right">${F(tot)}</div>${sel.some(x=>!x.prix)?'<div class="mut">Certains prix d\'achat manquent dans les fiches.</div>':''}`}
 async function ask2Course(){const v=await dlg(`<h3 style="margin-top:0">Article à acheter</h3><input id="crsN"><div class="dlg-b"><button class="btn sec" onclick="dlgClose(null)">Annuler</button><button class="btn" onclick="dlgClose(document.getElementById('crsN').value.trim())">Ajouter</button></div>`);if(v)ajoutCourse(v)}
 function texteCourses(){const P=$('#crsP')?.checked,sel=crs.filter(x=>x.ok);
-  return `Commande — ${S.boutique}\n${new Date().toLocaleDateString('fr-FR')}\n\n`+sel.map(x=>`• ${x.n} ${x.u}${x.n>1&&!/s$/.test(x.u)?'s':''} ${x.nom}${x.u==='pièce'||x.uq<=1?'':' ('+x.uq+')'}${P&&x.prix?' — '+F(x.n*x.prix):''}`).join('\n')+
+  return `Commande — ${S.boutique}\n${new Date().toLocaleDateString('fr-FR')}\n\n`+sel.map(x=>`• ${x.n} ${plEmb(x.u,x.n)} ${x.nom}${x.u==='pièce'||x.uq<=1?'':' ('+x.uq+')'}${P&&x.prix?' — '+F(x.n*x.prix):''}`).join('\n')+
    (P?`\n\nTotal estimé : ${F(sel.reduce((a,x)=>a+x.n*x.prix,0))}`:'')+`\n\nMerci !`}
 function envoyerCourses(){if(!crs.some(x=>x.ok))return toast('Rien de coché');const a=document.createElement('a');a.href='https://wa.me/?text='+encodeURIComponent(texteCourses());a.target='_blank';a.rel='noopener';a.click()}
 async function copierCourses(){try{await navigator.clipboard.writeText(texteCourses());toast('📋 Liste copiée')}catch(e){toast('Copie impossible')}}
