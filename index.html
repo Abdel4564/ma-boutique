@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>MAGAZA</title>
+<script>(function(){try{var t=localStorage.getItem('magaza_theme')||'auto';if(t==='sombre'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}})()</script>
 <link rel="manifest" href="manifest.json">
 <script src="config.js"></script>
 <style>
@@ -178,7 +179,7 @@ main.sl{animation:sl .26s var(--ease)}main.sr{animation:sr .26s var(--ease)}
 #scanWeb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #scanWeb .sw-cadre{position:relative;width:72vw;max-width:340px;height:44vw;max-height:210px;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
 #scanWeb .sw-t{position:absolute;bottom:18%;color:#fff;font-weight:700;font-size:17px}
-#scanWeb .sw-x{position:absolute;top:calc(16px + env(safe-area-inset-top));left:16px;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:20px}
+#scanWeb .sw-x{position:absolute;top:calc(16px + env(safe-area-inset-top));left:16px;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#111;font-size:20px}
 .wab{border:0;background:#25D366;color:#fff;border-radius:10px;width:34px;height:34px;font-size:17px;display:grid;place-items:center}
 /* ===== Verre liquide : fond coloré doux + surfaces translucides, texte toujours bien contrasté ===== */
 :root{--glass:rgba(255,255,255,.72);--glass2:rgba(255,255,255,.86);--gbd:rgba(255,255,255,.85);--gsh:0 8px 24px -10px rgba(8,60,52,.22),inset 0 1px 0 rgba(255,255,255,.9);--card:var(--glass);--bg:rgba(255,255,255,.55)}
@@ -240,6 +241,73 @@ nav{background:rgba(255,255,255,.97)}
 .hero .kpi{background:rgba(255,255,255,.2)}
 /* animations plus courtes : l'écran répond plus vite */
 main{animation-duration:.12s!important}main.sl,main.sr{animation-duration:.16s!important}
+/* ===== Icônes façon Réglages iPhone : carré arrondi plein, pictogramme blanc, même taille partout ===== */
+.ai[class*="t-"],.dlg-ic[class*="t-"]{color:#fff;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1),0 1px 2px rgba(16,24,40,.16)}
+.ai.t-pri,.dlg-ic.t-pri{background:linear-gradient(180deg,#1cc096,#0b7d6a)}
+.ai.t-blue{background:linear-gradient(180deg,#45a3ff,#0a6cf0)}
+.ai.t-grn,.dlg-ic.t-grn{background:linear-gradient(180deg,#4fd86b,#26a541)}
+.ai.t-org{background:linear-gradient(180deg,#ffb340,#ff8a00)}
+.ai.t-red,.dlg-ic.t-red{background:linear-gradient(180deg,#ff6259,#ee3127)}
+.ai.t-vio{background:linear-gradient(180deg,#c875f2,#9a44d4)}
+.ai.t-ind{background:linear-gradient(180deg,#7b79f0,#4f4cd8)}
+.ai.t-teal{background:linear-gradient(180deg,#45c4dc,#1d9ab5)}
+.ai.t-yel{background:linear-gradient(180deg,#ffcf33,#f5a700)}
+.ai.t-gray{background:linear-gradient(180deg,#a2a2a8,#7c7c84)}
+.act .ai{width:50px;height:50px;border-radius:12.5px}.act .ai svg{width:27px;height:27px;stroke-width:2}
+.alert .ai{width:34px;height:34px;border-radius:8.5px}.alert .ai svg{width:20px;height:20px;stroke-width:2}
+.ai>svg{width:20px;height:20px;stroke-width:2;flex:none}.act .ai>svg{width:27px;height:27px}
+[hidden]{display:none!important}.tint{background:#f0fdfa}html.dark .tint{background:rgba(16,163,127,.12)}
+.quick button.dc.on{background:#ecfdf5;border-color:var(--pri)}html.dark .quick button.dc.on{background:rgba(16,163,127,.2);color:#5fe0bd;border-color:#1cc096}
+html.dark .hdr-cash small,html.dark .shr{color:#3dd6ad}html.dark [style*="color:var(--pri)"]{color:#3dd6ad!important}
+.dlg-ic{border-radius:13px}.dlg-ic svg{stroke-width:2}
+.act{gap:9px}
+/* Bon : zones de saisie et total */
+.card.bx{background:var(--pri-50);border-color:var(--pri-100)}
+.card.bx label{margin-top:8px}
+.card.bx>b svg,.pay button svg,.sheet h2 svg{width:18px;height:18px;vertical-align:-3px;margin-right:4px;flex:none}.pay button{display:flex;align-items:center;justify-content:center;gap:4px}
+.card.bontot{background:#111827;color:#fff;border-color:#111827}.card.bontot .mut{color:#9ca3af}
+details.panel summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+details.panel summary::-webkit-details-marker{display:none}
+details.panel summary::after{content:"›";margin-left:auto;color:var(--mut2);font-size:18px;transition:transform .15s}
+details.panel[open] summary::after{transform:rotate(90deg)}
+.list .it svg.chev{color:var(--mut2);flex:none}
+.segc{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:rgba(118,118,128,.12);border-radius:11px;padding:3px;margin-top:8px}
+.segc button{border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--txt);padding:8px 4px;border-radius:9px;cursor:pointer}
+.segc button.on{background:#fff;box-shadow:0 1px 3px rgba(16,24,40,.18)}
+/* ===== Mode sombre ===== */
+html.dark{color-scheme:dark;background:#0c1117;--ink:#f2f4f7;--txt:#e4e7ec;--mut:#98a2b3;--mut2:#7d8796;--bd:#2a313b;--bd2:#3a424e;
+  --card:#161b22;--glass:#161b22;--glass2:#1b212a;--gbd:#262d36;--gsh:0 8px 24px -14px rgba(0,0,0,.7);--bg:#1f2630;
+  --pri-50:rgba(16,163,127,.14);--pri-100:rgba(16,163,127,.28);--red:#f97066;--red-50:rgba(249,112,102,.15);--org:#fdb022;--org-50:rgba(253,176,34,.14);
+  --grn:#47cd89;--grn-50:rgba(71,205,137,.14);--blue:#53b1fd;--blue-50:rgba(83,177,253,.14);--sh1:none;--sh2:0 4px 12px -2px rgba(0,0,0,.5)}
+html.dark body::before{background:radial-gradient(60vmax 60vmax at 0% 0%,rgba(16,163,127,.16) 0%,transparent 60%),radial-gradient(55vmax 55vmax at 100% 30%,rgba(21,112,239,.10) 0%,transparent 60%),#0c1117}
+html.dark header{background:rgba(14,19,25,.97);border-bottom-color:var(--bd);box-shadow:none}
+html.dark nav{background:rgba(22,27,34,.98);border-color:var(--bd);box-shadow:0 12px 32px -10px rgba(0,0,0,.7)}
+html.dark nav button{color:#8b95a3}html.dark nav button.on{color:#3dd6ad}html.dark nav button.on .ni{background:rgba(16,163,127,.2);box-shadow:none}
+html.dark .sheet{background:#12171e;border-color:var(--bd)}html.dark .sheet::before{background:#3a424e}
+html.dark .dlg{background:#161b22}
+html.dark input,html.dark select,html.dark textarea{background:#0f141a;color:var(--txt);border-color:var(--bd2)}
+html.dark input::placeholder,html.dark textarea::placeholder{color:#6b7480}
+html.dark .btn.sec{background:#1f2630;color:var(--txt);border-color:var(--bd2);box-shadow:none}
+html.dark .chip{background:#1b212a;color:var(--txt);border-color:var(--bd2)}html.dark .chip.on{background:#e4e7ec;color:#0c1117;border-color:#e4e7ec}
+html.dark .pay button,html.dark .quick button,html.dark .qty button{background:#1b212a;color:var(--txt);border-color:var(--bd2)}
+html.dark .pay button.on{background:var(--pri-100);color:#5fe0bd;border-color:#1cc096}
+html.dark .hdr-cash{background:#1b212a;border-color:var(--bd);box-shadow:none}
+html.dark .tile .ico,html.dark .pico{background:#1f2630;box-shadow:none}
+html.dark .panel{background:#141920;border-color:var(--bd)}
+html.dark .list .it{border-bottom-color:var(--bd)}html.dark .list .it:active{background:rgba(255,255,255,.04)}
+html.dark label.opt{border-color:var(--bd)}
+html.dark .tact button{background:#1f2630;color:#5fe0bd}
+html.dark .x{background:var(--red-50)}
+html.dark .card.bontot{background:#05080c;border-color:var(--bd)}
+html.dark .segc button.on{background:#3a424e}
+html.dark .fmt{color:var(--ink)}
+html.dark .papier{color:#1d2433}html.dark .papier .grn{color:#067647}html.dark .papier .red{color:#b42318}html.dark .papier .mut{color:#475467}html.dark .papier input,html.dark .papier textarea{color:#1d2433;background:transparent}
+html.dark [style*="background:#fef3c7"]{background:rgba(253,176,34,.14)!important}
+html.dark [style*="background:#f0fdfa"],html.dark [style*="background:#ecfdf5"]{background:rgba(16,163,127,.12)!important}
+html.dark [style*="background:#e0f2f1"]{background:rgba(16,163,127,.2)!important}
+html.dark [style*="background:#f8fafc"]{background:#141920!important}
+html.dark [style*="border:2px solid #99f6e4"]{border-color:rgba(16,163,127,.45)!important}
+html.dark .tile{color:var(--txt)}
 </style>
 </head>
 <body>
@@ -291,18 +359,43 @@ function toast(m){const t=document.createElement('div');t.className='toast';t.te
 const soldeTxt=d=>d>0?'Doit '+F(d):d<0?'Avance '+F(-d):'à jour';
 const soldeCls=d=>d>0?'red':'grn';
 // Dépôt : le client laisse de l'argent ; ses bons s'en déduisent tout seuls jusqu'à épuisement, puis deviennent une dette
-async function deposer(id){const c=cli(id);if(!c)return;
-  const v=await demande('💰 Dépôt de '+c.nom,{type:'number',place:'Montant déposé en F'});if(!v||!(+v>0))return;
-  const pp={id:uid(),date:new Date().toISOString(),clientId:id,montant:+v,depot:true};S.paiements.push(pp);save();
-  const d=dette(id);mClientDet(id);render();toastAct(d<0?'✅ Dépôt noté · avance '+F(-d):'✅ Dépôt noté · '+soldeTxt(d),'Reçu PDF',()=>recuPaiementPdf(pp.id))}
+function deposer(id){mDepot(id)}
+// Un dépôt peut être de l'argent (il entre dans la caisse) ou de la marchandise laissée chez nous (café, arachide… : pas dans la caisse).
+// Dans les deux cas, ses bons suivants se déduisent du dépôt.
+function mDepot(cid,pid){const c=cli(cid);if(!c)return;const p=pid?S.paiements.find(x=>x.id===pid):null;if(pid&&!p)return mClientDet(cid);
+  modal(`<h2>${p?'Modifier le dépôt':'Dépôt de '+esc(c.nom)}</h2><div class="mut">Ses prochains bons se déduisent de ce dépôt.</div>
+   <label>Ce qu’il dépose</label><div class="pay" id="dp_k" style="margin-top:0"><button class="${p&&p.march?'':'on'}" data-k="argent" onclick="dpK(this)">${ic('cash')} De l’argent</button><button class="${p&&p.march?'on':''}" data-k="march" onclick="dpK(this)">${ic('box')} De la marchandise</button></div>
+   <label>Montant (F)</label><input id="dp_m" type="number" inputmode="numeric" value="${p?p.montant:''}">
+   <label>Motif (facultatif)</label><input id="dp_o" value="${esc(p?.motif||'')}" maxlength="80" enterkeyhint="done">
+   <div class="mut" id="dp_i" style="margin-top:8px"></div>
+   <div class="row" style="margin-top:14px"><button class="btn sec" onclick="mClientDet('${cid}')">Annuler</button><button class="btn" onclick="saveDepot('${cid}','${pid||''}')">Enregistrer</button></div>`);
+  dpInfo();if(!p)setTimeout(()=>$('#dp_m')?.focus(),250)}
+function dpK(b){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));dpInfo()}
+function dpInfo(){const m=$('#dp_k .on')?.dataset.k==='march';$('#dp_i').textContent=m?'Marchandise laissée à la boutique : elle ne compte pas dans la caisse du jour.':'Argent : il entre dans la caisse du jour.'}
+function saveDepot(cid,pid){const m=+$('#dp_m').value;if(!(m>0)){$('#dp_m').focus();return toast('Écrivez le montant')}
+  const march=$('#dp_k .on')?.dataset.k==='march',motif=$('#dp_o').value.trim();let p=pid&&S.paiements.find(x=>x.id===pid);
+  if(pid&&!p){toast('Ce dépôt a été supprimé entre-temps');return mClientDet(cid)}
+  if(p){p.montant=m;if(motif)p.motif=motif;else delete p.motif;if(march)p.march=true;else delete p.march;p.modifie=new Date().toISOString()}
+  else{p={id:uid(),date:new Date().toISOString(),clientId:cid,montant:m,depot:true};if(motif)p.motif=motif;if(march)p.march=true;S.paiements.push(p)}
+  save();const d=dette(cid),pp=p.id;mClientDet(cid);render();toastAct(pid?'✅ Dépôt modifié':d<0?'✅ Dépôt noté · avance '+F(-d):'✅ Dépôt noté · '+soldeTxt(d),'Reçu PDF',()=>recuPaiementPdf(pp))}
+// Modifier un paiement reçu (montant, motif)
+function mPaie(cid,pid){const p=S.paiements.find(x=>x.id===pid);if(!p)return mClientDet(cid);
+  modal(`<h2>Modifier le paiement</h2><div class="mut">${new Date(p.date).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}</div>
+   <label>Montant (F)</label><input id="pm_m" type="number" inputmode="numeric" value="${p.montant}">
+   <label>Motif (facultatif)</label><input id="pm_o" value="${esc(p.motif||'')}" maxlength="80">
+   <div class="row" style="margin-top:14px"><button class="btn sec" onclick="mMouv('p','${pid}','${cid}')">Annuler</button><button class="btn" onclick="savePaie('${cid}','${pid}')">Enregistrer</button></div>`)}
+function savePaie(cid,pid){const p=S.paiements.find(x=>x.id===pid),m=+$('#pm_m').value;if(!p)return;if(!(m>0))return toast('Écrivez le montant');
+  const o=$('#pm_o').value.trim();p.montant=m;if(o)p.motif=o;else delete p.motif;p.modifie=new Date().toISOString();save();mClientDet(cid);render();toast('✅ Paiement modifié')}
+const libPaie=p=>(p.depot?(p.march?'Dépôt de marchandise':'Dépôt'):'Paiement reçu')+(p.motif?' · '+p.motif:'');
+const enCaisse=p=>!p.march; // une marchandise déposée n'entre pas dans la caisse
 async function supprimerClient(id){const c=cli(id);if(!c)return;const d=dette(id);
   if(!await ask(`Supprimer le client « ${c.nom} » ?${d?` Son compte n’est pas à zéro (${soldeTxt(d).toLowerCase()}) : ce montant sera oublié.`:''} Ses paiements et dépôts seront effacés ; les ventes restent dans l’historique de la boutique.`,{oui:'Supprimer'}))return;
-  S.clients=S.clients.filter(x=>x.id!==id);S.paiements=S.paiements.filter(p=>p.clientId!==id);save();closeM();render();toast('🗑 Client supprimé')}
+  if(c.lien)couperDoc(c.lien);S.clients=S.clients.filter(x=>x.id!==id);S.paiements=S.paiements.filter(p=>p.clientId!==id);save();closeM();render();toast('🗑 Client supprimé')}
 async function zeroClient(id){const c=cli(id);if(!c)return;const d=dette(id);
   if(!await ask(`Remettre le compte de « ${c.nom} » à zéro ?${d?` (${soldeTxt(d).toLowerCase()} sera effacé)`:''} L’historique reste visible, la caisse ne change pas.`,{oui:'Remettre à zéro'}))return;
   c.zero=new Date().toISOString();save();mClientDet(id);render();toast('✅ Compte remis à zéro')}
 async function supprimerPaiement(pid,cid){const p=S.paiements.find(x=>x.id===pid);if(!p)return;
-  if(!await ask(`Supprimer ce ${p.depot?'dépôt':'paiement'} de ${F(p.montant)} ? (s’il a été noté par erreur ; la caisse du jour baisse aussi)`,{oui:'Supprimer'}))return;
+  if(!await ask(`Supprimer ce ${p.depot?'dépôt':'paiement'} de ${F(p.montant)} ?${p.march?'':' (la caisse de ce jour-là baisse aussi)'}`,{oui:'Supprimer'}))return;
   S.paiements=S.paiements.filter(x=>x.id!==pid);save();mClientDet(cid);render();toast('🗑 Supprimé')}
 function mChoixDepot(){mChoixClient('💰 Dépôt · pour qui ?','deposer')}
 // Remise à zéro d'un client : on garde l'historique, mais le solde repart de 0 à partir de cette date (la caisse n'est pas touchée)
@@ -386,7 +479,7 @@ function render(){
   $('#shopName').textContent=S.boutique;
   {const lg=$('#hdrLogo'),u=(S.reglages||{}).logo||'';if(lg&&lg.dataset.u!==u){lg.dataset.u=u;lg.src=u||'icon.svg';lg.style.background=u?'#fff':'none'}}
   $('#today').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  $('#hdrTotal').textContent=F(S.ventes.filter(v=>isToday(v.date)&&!v.annule&&v.paiement!=='credit').reduce((a,v)=>a+v.total,0)+S.paiements.filter(p=>isToday(p.date)).reduce((a,p)=>a+p.montant,0)-pretsDu(new Date().toDateString()));
+  $('#hdrTotal').textContent=F(S.ventes.filter(v=>isToday(v.date)&&!v.annule&&v.paiement!=='credit').reduce((a,v)=>a+v.total,0)+S.paiements.filter(p=>isToday(p.date)&&enCaisse(p)).reduce((a,p)=>a+p.montant,0)-pretsDu(new Date().toDateString()));
   const T=TABS.filter(([k])=>patron()||['vendre','clients','rapport','plus'].includes(k));
   if(!T.some(([k])=>k===tab))tab='vendre';
   if(!patron())rMode='jour';
@@ -532,7 +625,7 @@ function mEditProd(id,code){
    <button class="btn sec full" style="margin-top:6px" onclick="fmtsDepuisEmb()">Un format de vente par emballage</button>
    <h3 style="margin:16px 0 4px">📦 Emballages d'achat</h3><div class="mut">Comment il arrive du grossiste. Pour chaque emballage, indiquez ce qu’il contient : un autre emballage ou des unités. Le total se calcule tout seul, dans l’ordre que vous voulez.</div>
       <div id="elist"></div><div class="row" style="margin-top:2px"><button class="btn sec" onclick="addE()">+ Ajouter un emballage</button><button class="btn sec" id="e_dz" onclick="addE('Douzaine',12)">+ Douzaine</button></div>
-   <div id="emarge" class="card" style="background:#f0fdfa;margin-top:10px;display:none"></div>
+   <div id="emarge" class="card tint" style="margin-top:10px" hidden></div>
    <div class="row" style="margin-top:14px">${id?`<button class="btn red" style="flex:0" onclick="ask('Supprimer ce produit ?').then(o=>{if(o){phDel(prod('${id}').photo);S.produits=S.produits.filter(x=>x.id!=='${id}');save();closeM();render()}})">🗑</button>`:''}
    <button class="btn sec" onclick="closeM()">Annuler</button><button class="btn" onclick="saveProd('${id||''}')">Enregistrer</button></div>`);
   drawF();drawE();
@@ -586,8 +679,8 @@ function fmtsDepuisEmb(){recalcE();if(!ee.some(x=>x.qte>0))return toast('Ajoutez
 // calcule le prix d'achat unitaire et le bénéfice par emballage
 function margeE(maj){const u=UNITES[$('#e_un').value],ok=ee.filter(x=>x.qte>0).sort((a,b)=>a.qte-b.qte),best=ef.filter(f=>f.prix>0&&f.qte>0).sort((a,b)=>a.qte-b.qte)[0];
   const ref=ok.find(x=>x.prix>0);if(maj){const c=$('#e_co');c.value=ref?Math.round(ref.prix/ref.qte*100)/100:c.dataset.base}
-  if(!ok.length){$('#emarge').style.display='none';return}
-  $('#emarge').style.display='block';
+  if(!ok.length){$('#emarge').hidden=true;return}
+  $('#emarge').hidden=false;
   $('#emarge').innerHTML=ok.map(x=>{const co=x.prix||(+$('#e_co').value||0)*x.qte,ca=best?x.qte*best.prix/best.qte:0,
      sous=x.sous&&ee.find(y=>y.id===x.sous);
     return `<div style="margin:3px 0"><b>${esc(x.label||'Emballage')}</b> = ${x.qte} ${u}${x.qte>1&&u==="pièce"?"s":""}${sous&&x.par?' ('+x.par+' '+esc(plEmb(sous.label,x.par))+')':''}${co?' · acheté '+F(co):''}${ca?' · revendu '+F(ca):''}${co&&ca?` · bénéfice <b class="${ca-co>=0?'grn':'red'}">${F(ca-co)}</b>`:''}</div>`}).join('');
@@ -606,7 +699,7 @@ function mArrivage(){
    <div><label>Unité</label><select id="a_u" onchange="arrInfo()"></select></div></div>
    <div class="row"><div><label>Prix total payé (F)</label><input id="a_c" type="number" inputmode="numeric" oninput="delete this.dataset.auto;arrInfo()" placeholder="calculé si connu"></div>
    <div><label>📅 Expire le</label><input id="a_e" type="date"></div></div>
-   <div id="a_info" class="card" style="background:#f0fdfa;margin-top:10px"></div>${blocPhoto('arr','','Photo de la facture')}<div style="height:10px"></div>
+   <div id="a_info" class="card tint" style="margin-top:10px"></div>${blocPhoto('arr','','Photo de la facture')}<div style="height:10px"></div>
    <button class="btn full" onclick="saveArr()">Ajouter au stock</button>`);
   arrInfo(true);
 }
@@ -646,30 +739,52 @@ function vClients(){
 function mClient(id){
   const c=id?cli(id):{nom:'',tel:'',nif:''};
   modal(`<h2>${id?'Modifier':'Nouveau'} client</h2><label>Nom</label><input id="c_n" value="${esc(c.nom)}"><label>Téléphone</label><input id="c_t" type="tel" value="${esc(c.tel)}"><label>NIF du client (facultatif, pour les entreprises)</label><input id="c_f" value="${esc(c.nif||'')}">
-   <button class="btn full" style="margin-top:12px" onclick="const n=$('#c_n').value.trim();if(!n)return;${id?`Object.assign(cli('${id}'),{nom:n,tel:$('#c_t').value,nif:$('#c_f').value.trim()})`:`S.clients.push({id:uid(),nom:n,tel:$('#c_t').value,nif:$('#c_f').value.trim()})`};save();closeM();render()">Enregistrer</button>`);
+   <button class="btn full" style="margin-top:12px" onclick="const n=$('#c_n').value.trim();if(!n)return;${id?`Object.assign(cli('${id}'),{nom:n,tel:$('#c_t').value,nif:$('#c_f').value.trim()})`:`const nc={id:uid(),nom:n,tel:$('#c_t').value,nif:$('#c_f').value.trim(),lien:tok()};S.clients.push(nc);setTimeout(()=>toastAct('✅ Client ajouté','Envoyer son lien',()=>mLien(nc.id)),300)`};save();closeM();render()">Enregistrer</button>`);
 }
 function ini(n){return (n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
 function mClientDet(id){
-  const c=cli(id),d=dette(id);
-  const h=[...S.ventes.filter(v=>v.clientId===id&&v.paiement==='credit'&&!v.annule).map(v=>({date:v.date,t:'Achat : '+v.lignes.map(l=>l.nom).join(', '),m:v.total})),
-           ...S.paiements.filter(p=>p.clientId===id).map(p=>({date:p.date,t:p.depot?'💰 Dépôt':'Paiement reçu',m:-p.montant,pid:p.id})),
+  const c=cli(id);if(!c){closeM();return}const d=dette(id);
+  const h=[...S.ventes.filter(v=>v.clientId===id&&v.paiement==='credit'&&!v.annule).map(v=>({date:v.date,t:(v.bon?'Bon':'Achat')+' : '+v.lignes.map(l=>l.nom).join(', '),m:v.total,k:'v',id:v.id,mod:v.modifie})),
+           ...S.paiements.filter(p=>p.clientId===id).map(p=>({date:p.date,t:libPaie(p),m:-p.montant,k:'p',id:p.id,mod:p.modifie,march:p.march})),
            ...(c.zero?[{date:c.zero,zero:1}]:[])].sort((a,b)=>b.date.localeCompare(a.date));
   const msg=encodeURIComponent(`Bonjour ${c.nom}, votre crédit à la boutique ${S.boutique} est de ${F(d)}. Merci.`);
   modal(`<div class="dhead"><span class="av ${d>0?'red':'grn'}">${esc(ini(c.nom))}</span><div><h2 style="margin:0">${esc(c.nom)}</h2><div class="mut">${esc(c.tel)||'pas de numéro'}</div></div></div>
    <div class="kcard"><span>${d<0?'Avance (il lui reste)':'Doit'}</span><b class="${soldeCls(d)}" style="font-size:26px">${F(Math.abs(d))}</b></div>
-   <div class="row" style="margin-top:10px"><button class="btn grn" style="white-space:nowrap" onclick="deposer('${id}')">💰 Dépôt</button><button class="btn" onclick="mBon('${id}')">${ic('bon').replace('<svg','<svg width=18 height=18')} Bon</button></div>
-   <div class="panel"><b>Rappel de paiement</b>
-    ${c.rappel?`<div>Prévu le <b>${new Date(c.rappel).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}</b> ${c.rappelNote?'· '+esc(c.rappelNote):''} <button class="x" onclick="delete cli('${id}').rappel;save();mClientDet('${id}');render()">×</button></div>`:'<div class="mut">Aucun rappel</div>'}
+   <div class="row" style="margin-top:10px"><button class="btn" onclick="mBon('${id}')">${ic('bon')} Bon</button><button class="btn grn" onclick="mDepot('${id}')">${ic('wallet')} Dépôt</button></div>
+   <div class="panel"><b>Encaisser un paiement</b><div class="row" style="margin-top:6px"><input id="p_m" type="number" inputmode="numeric" placeholder="Montant en F" enterkeyhint="done" onkeydown="if(event.key==='Enter')encaisserPaiement('${id}')"><button class="btn" style="flex:0" onclick="encaisserPaiement('${id}')">Payer</button></div></div>
+   <h3>Historique</h3><div class="mut" style="margin:-2px 0 6px">Touchez une ligne pour la voir, la modifier ou la supprimer.</div>
+   <div class="list">${h.map(x=>x.zero?`<div class="it" style="justify-content:center;cursor:default"><b class="mut">— Compte remis à zéro le ${new Date(x.date).toLocaleDateString('fr-FR')} —</b></div>`
+     :`<div class="it" style="${apresZero(id,x.date)?'':'opacity:.45'}" onclick="mMouv('${x.k}','${x.id}','${id}')"><div style="min-width:0;overflow-wrap:anywhere">${esc(x.t)}<div class="mut">${new Date(x.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}${x.march?' · pas dans la caisse':''}${x.mod?' · modifié':''}</div></div><span style="display:flex;align-items:center;gap:6px;white-space:nowrap"><b class="${x.m>0?'red':'grn'}">${x.m>0?'+':''}${F(x.m)}</b>${ic('chev').replace('<svg','<svg class="chev" width=16 height=16')}</span></div>`).join('')||'<div class="mut">Rien pour le moment</div>'}</div>
+   <div class="sect">Partager</div>
+   <div class="row"><button class="btn sec" onclick="mLien('${id}')">${ic('share')} Lien de suivi</button>${d>0?`<button class="btn sec" onclick="rappelWA('${id}')">${ic('msg')} Rappel</button>`:''}</div>
+   <button class="btn sec full" style="margin-top:8px" onclick="relevePdf('${id}')">${ic('doc')} Relevé de compte PDF</button>
+   <details class="panel"><summary><b>Rappel de paiement</b> <span class="mut">${c.rappel?'prévu le '+new Date(c.rappel).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'}):'aucun'}</span></summary>
+    ${c.rappel?`<div style="margin-top:6px">${c.rappelNote?esc(c.rappelNote)+' · ':''}<a href="#" class="red" onclick="event.preventDefault();delete cli('${id}').rappel;save();mClientDet('${id}');render()">retirer le rappel</a></div>`:''}
     <div class="row" style="margin-top:6px"><input id="r_d" type="datetime-local"><button class="btn" style="flex:0" onclick="setRappel('${id}')">OK</button></div>
-    <input id="r_n" placeholder="Note (facultatif)" style="margin-top:6px"></div>
-   <div class="panel"><b>Encaisser un paiement</b><div class="row"><input id="p_m" type="number" inputmode="numeric" placeholder="Montant"><button class="btn" style="flex:0" onclick="encaisserPaiement('${id}')">Payer</button></div></div>
-   ${d>0?`<button class="btn sec full" style="margin-top:8px" onclick="rappelWA('${id}')">💬 Rappel WhatsApp</button>`:''}
-   <h3>Historique</h3><div class="list">${h.map(x=>x.zero?`<div class="it" style="justify-content:center"><b class="mut">— Compte remis à zéro le ${new Date(x.date).toLocaleDateString('fr-FR')} —</b></div>`
-     :`<div class="it" style="${apresZero(id,x.date)?'':'opacity:.45'}"><div>${esc(x.t)}<div class="mut">${new Date(x.date).toLocaleString('fr-FR')}</div></div><span style="display:flex;align-items:center;gap:8px"><b class="${x.m>0?'red':'grn'}">${x.m>0?'+':''}${F(x.m)}</b>${x.pid&&patron()?`<button class="x" aria-label="Supprimer" onclick="supprimerPaiement('${x.pid}','${id}')">🗑</button>`:''}</span></div>`).join('')||'<div class="mut">Rien</div>'}</div>
-   <button class="btn sec full" style="margin-top:10px" onclick="relevePdf('${id}')">${ic('doc')} Relevé de compte PDF</button>
-   <div class="row" style="margin-top:12px"><button class="btn sec" onclick="mClient('${id}')">✏️ Modifier</button><button class="btn sec" onclick="closeM()">Fermer</button></div>
-   ${patron()?`<div class="row" style="margin-top:8px"><button class="btn sec" onclick="zeroClient('${id}')">↺ Remettre à zéro</button><button class="btn red" onclick="supprimerClient('${id}')">🗑 Supprimer</button></div>`:''}`);
+    <input id="r_n" placeholder="Note (facultatif)" style="margin-top:6px"></details>
+   <div class="sect">Client</div>
+   <div class="row"><button class="btn sec" onclick="mClient('${id}')">${ic('pen')} Modifier</button><button class="btn sec" onclick="closeM()">Fermer</button></div>
+   ${patron()?`<div class="row" style="margin-top:8px"><button class="btn sec" onclick="zeroClient('${id}')">${ic('reset')} Remettre à zéro</button><button class="btn red" onclick="supprimerClient('${id}')">${ic('trash')} Supprimer le client</button></div>`:''}`);
 }
+// Une ligne de l'historique : voir le détail, modifier, supprimer
+function mMouv(k,id,cid){
+  if(k==='v'){const v=S.ventes.find(x=>x.id===id);if(!v||v.annule)return mClientDet(cid);
+    modal(`<h2>${v.bon?'Bon':'Achat à crédit'} · ${F(v.total)}</h2><div class="mut">${new Date(v.date).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}${v.par?' · par '+esc(v.par):''}${v.num?' · '+esc(v.num):''}${v.modifie?'<br>Modifié le '+new Date(v.modifie).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):''}</div>
+     <div class="card list" style="margin-top:10px">${v.lignes.map(l=>`<div class="it" style="cursor:default"><span style="min-width:0;overflow-wrap:anywhere">${l.n} × ${esc(l.nom)} <span class="mut">${esc(l.label||'')}</span></span><b>${F(l.prix*l.n)}</b></div>`).join('')}${v.remise?`<div class="it" style="cursor:default"><span>Remise</span><b>- ${F(v.remise)}</b></div>`:''}</div>
+     ${patron()?`<div class="row"><button class="btn" onclick="mBon('${cid}','${id}')">${ic('pen')} Modifier</button><button class="btn red" onclick="supprimerBon('${id}','${cid}')">${ic('trash')} Supprimer</button></div>`:'<div class="mut">Seul le patron peut modifier ou supprimer un bon.</div>'}
+     <button class="btn sec full" style="margin-top:8px" onclick="facturePdf('${id}')">${ic('doc')} Facture PDF</button>
+     <button class="btn sec full" style="margin-top:8px" onclick="mClientDet('${cid}')">Retour</button>`);return}
+  const p=S.paiements.find(x=>x.id===id);if(!p)return mClientDet(cid);
+  modal(`<h2>${esc(libPaie(p))}</h2><div class="mut">${new Date(p.date).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}${p.num?' · '+esc(p.num):''}${p.modifie?'<br>Modifié le '+new Date(p.modifie).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):''}</div>
+   <div class="kcard" style="margin-top:10px"><span>Montant</span><b class="grn" style="font-size:24px">${F(p.montant)}</b>${p.depot?`<div class="mut" style="margin-top:4px">${p.march?'Marchandise laissée à la boutique (pas dans la caisse)':'Argent (dans la caisse)'}</div>`:''}</div>
+   ${patron()?`<div class="row" style="margin-top:10px"><button class="btn" onclick="${p.depot?`mDepot('${cid}','${id}')`:`mPaie('${cid}','${id}')`}">${ic('pen')} Modifier</button><button class="btn red" onclick="supprimerPaiement('${id}','${cid}')">${ic('trash')} Supprimer</button></div>`:'<div class="mut" style="margin-top:8px">Seul le patron peut modifier ou supprimer.</div>'}
+   <button class="btn sec full" style="margin-top:8px" onclick="recuPaiementPdf('${id}')">${ic('doc')} Reçu PDF</button>
+   <button class="btn sec full" style="margin-top:8px" onclick="mClientDet('${cid}')">Retour</button>`)}
+async function supprimerBon(vid,cid){const v=S.ventes.find(x=>x.id===vid);if(!v)return;
+  if(!await ask(`Supprimer ce bon de ${F(v.total)} du ${new Date(v.date).toLocaleDateString('fr-FR')} ? Le stock est remis et le compte du client est corrigé.`,{oui:'Supprimer'}))return;
+  v.annule=true;v.annuleLe=new Date().toISOString();if(moi())v.annulePar=moi();
+  v.lignes.forEach(l=>{const p=l.pid&&prod(l.pid);if(p&&!p.service)p.stock+=l.qte*l.n});
+  save();mClientDet(cid);render();toast('🗑 Bon supprimé')}
 
 function setRappel(id){
   const v=$('#r_d').value;if(!v)return toast('Choisir date et heure');
@@ -677,24 +792,35 @@ function setRappel(id){
   save();askNotif();toast('⏰ Rappel enregistré');mClientDet(id);
 }
 // ---- Bon : liste à cocher ----
-let bon={},bonX=[];
-function bonAddLibre(){
-  const nom=$('#bx_n').value.trim(),prix=+$('#bx_p').value,n=Math.max(1,+$('#bx_q').value||1);
-  if(!nom||!(prix>0))return toast('Nom et prix ?');
-  bonX.push({nom,prix,n});$('#bx_n').value='';$('#bx_p').value='';$('#bx_q').value=1;$('#bx_n').focus();bonTot();
-}
-function mBon(cid){
-  bon={};bonX=[];
-  modal(`<h2>📝 Bon de ${esc(cli(cid).nom)}</h2><div class="mut">📅 ${new Date().toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}</div>
-   <input placeholder="🔍 Chercher..." oninput="bonList(this.value)" style="margin-top:8px">
-   <div class="list" id="bonL" style="max-height:40vh;overflow:auto"></div>
-   <div class="card" style="background:#fef3c7;margin-top:8px"><b>✏️ Écrire un produit soi-même</b>
-    <div class="row" style="margin-top:6px"><input id="bx_n" placeholder="Nom de l’article" style="flex:2"><input id="bx_p" type="number" inputmode="numeric" placeholder="Prix F"><input id="bx_q" type="number" inputmode="numeric" value="1" style="flex:0 0 60px"><button class="btn" style="flex:0" onclick="bonAddLibre()">+</button></div>
-    <div id="bonX"></div></div>
-   <div class="card" style="background:#dcfce7;margin-top:8px"><b>💵 Argent liquide prêté</b>
-    <div class="row" style="margin-top:6px"><input id="bx_c" type="number" inputmode="numeric" placeholder="Somme donnée en F"><button class="btn" style="flex:0" onclick="const m=+$('#bx_c').value;if(m>0){bonX.push({nom:'Argent liquide',prix:m,n:1,cash:true});$('#bx_c').value='';bonTot()}">+</button></div></div>
-   <div class="card" style="background:#111827;color:#fff;margin-top:10px"><div id="bonR" class="mut" style="color:#9ca3af"></div><div class="row"><span>TOTAL</span><b id="bonT" style="font-size:24px;text-align:right">0 F</b></div></div>
-   <div class="row"><button class="btn sec" onclick="mClientDet('${cid}')">Annuler</button><button class="btn" onclick="saveBon('${cid}')">✓ Enregistrer le bon</button></div>`);
+let bon={},bonX=[],bonV=null,bonCash=[];
+// Ligne « écrire un produit » remplie mais pas encore ajoutée : elle compte quand même (à l'enregistrement du bon)
+function bonSaisie(){const n=$('#bx_n'),p=$('#bx_p');if(!n)return null;const nom=n.value.trim(),prix=+p.value,q=Math.max(1,+$('#bx_q').value||1);
+  if(!nom&&!p.value)return null;return {nom,prix,n:q,ok:!!nom&&prix>0}}
+function bonPrendreSaisie(){const s=bonSaisie();if(!s)return true;
+  if(!s.ok){toast(!s.nom?'Écrivez le nom de l’article':'Écrivez le prix de « '+s.nom+' »');(!s.nom?$('#bx_n'):$('#bx_p')).focus();return false}
+  bonX.push({nom:s.nom,prix:s.prix,n:s.n});$('#bx_n').value='';$('#bx_p').value='';$('#bx_q').value=1;return true}
+function bonAddLibre(){const s=bonSaisie();if(!s){$('#bx_n').focus();return toast('Écrivez le nom et le prix')}if(bonPrendreSaisie()){bonTot();$('#bx_n').focus()}}
+function bonPrendreCash(){const c=$('#bx_c');if(c&&+c.value>0){bonX.push({nom:'Argent liquide',prix:+c.value,n:1,cash:true});c.value=''}}
+function mBon(cid,vid){
+  bon={};bonX=[];bonV=null;bonCash=[];const c=cli(cid);if(!c)return;
+  const v=vid&&S.ventes.find(x=>x.id===vid&&!x.annule);
+  if(vid&&!v)return mClientDet(cid);
+  if(v){bonV=vid;v.lignes.forEach(l=>{const p=l.pid&&prod(l.pid),f=p&&p.formats.find(x=>x.id===l.fid);
+    if(l.cash)bonCash.push(l);
+    else if(f&&!bon[p.id])bon[p.id]={fid:f.id,fid0:f.id,n:l.n,px:l.prix};
+    else bonX.push({nom:l.nom,prix:l.prix,n:l.n,cash:!!l.cash,pid:l.pid||null,fid:l.fid||null,qte:l.qte||0,label:l.label})})}
+  modal(`<h2>${v?'Modifier le bon':'Bon'} de ${esc(c.nom)}</h2><div class="mut">${new Date(v?v.date:Date.now()).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}</div>
+   <div class="search" style="margin-top:10px">${ic('search')}<input id="bon_q" placeholder="Chercher un produit du stock" oninput="bonList(this.value)"></div>
+   <div class="list" id="bonL" style="max-height:36vh;overflow:auto"></div>
+   <div class="card bx" style="margin-top:10px"><b>${ic('pen')} Écrire un produit</b>
+    <label>Nom de l’article</label><input id="bx_n" enterkeyhint="next" oninput="bonTot()" onkeydown="if(event.key==='Enter'){event.preventDefault();$('#bx_p').focus()}">
+    <div class="row"><div style="flex:2"><label>Prix (F)</label><input id="bx_p" type="number" inputmode="numeric" oninput="bonTot()"></div><div><label>Quantité</label><input id="bx_q" type="number" inputmode="numeric" value="1" oninput="bonTot()"></div></div>
+    <div id="bonX"></div>
+    <button class="btn sec full" style="margin-top:10px" onclick="bonAddLibre()">${ic('plus')} Ajouter un autre article</button></div>
+   ${v?(bonCash.length?`<div class="mut" style="margin-top:8px">Argent prêté ce jour-là : ${F(bonCash.reduce((a,l)=>a+l.prix*l.n,0))} (ne change pas ; pour prêter encore, faites un nouveau bon)</div>`:''):`<div class="card bx" style="margin-top:8px"><b>${ic('cash')} Argent liquide prêté</b>
+    <div class="row" style="margin-top:6px"><input id="bx_c" type="number" inputmode="numeric" placeholder="Somme donnée en F" oninput="bonTot()"></div></div>`}
+   <div class="card bontot" style="margin-top:10px"><div id="bonR" class="mut"></div><div class="row" style="margin-top:4px"><span>TOTAL</span><b id="bonT" style="font-size:24px;text-align:right">0 F</b></div></div>
+   <div class="row"><button class="btn sec" onclick="${v?`mMouv('v','${vid}','${cid}')`:`mClientDet('${cid}')`}">Annuler</button><button class="btn" onclick="saveBon('${cid}')">${ic('ok')} Enregistrer le bon</button></div>`);
   bonList('');
 }
 function bonList(q){
@@ -705,18 +831,28 @@ function bonList(q){
     <input type="number" min="1" value="${b.n}" style="width:60px;padding:6px" oninput="bon['${p.id}'].n=Math.max(1,+this.value||1);bonTot()">`:''}</div>`}).join('');
   bonTot();
 }
-function bonTog(pid,on){if(on)bon[pid]={fid:prod(pid).formats[0].id,n:1};else delete bon[pid];bonList(document.querySelector('.sheet input:not([type])')?.value||'')}
-function bonLignes(){return Object.entries(bon).map(([pid,b])=>{const p=prod(pid),f=p.formats.find(x=>x.id===b.fid);return{pid,fid:f.id,nom:p.nom,label:f.label,prix:f.prix,qte:f.qte,n:b.n}}).concat(bonX.map(x=>({pid:null,fid:null,nom:x.nom,label:x.cash?'(prêt)':'(écrit)',prix:x.prix,qte:0,n:x.n,cash:!!x.cash})))}
+function bonTog(pid,on){if(on)bon[pid]={fid:prod(pid).formats[0].id,n:1};else delete bon[pid];bonList($('#bon_q')?.value||'')}
+function bonLignes(apercu){const L=Object.entries(bon).map(([pid,b])=>{const p=prod(pid),f=p&&(p.formats.find(x=>x.id===b.fid)||p.formats[0]);if(!f)return null;return{pid,fid:f.id,nom:p.nom,label:f.label,prix:b.px!=null&&b.fid===b.fid0?b.px:f.prix,qte:f.qte,n:b.n}}).filter(Boolean)
+  .concat(bonX.map(x=>({pid:x.pid||null,fid:x.fid||null,nom:x.nom,label:x.label||(x.cash?'(prêt)':'(écrit)'),prix:x.prix,qte:x.qte||0,n:x.n,cash:!!x.cash})),bonCash.map(l=>({...l})));
+  if(apercu){const s=bonSaisie();if(s&&s.ok)L.push({nom:s.nom,label:'(écrit)',prix:s.prix,n:s.n,qte:0});const c=+($('#bx_c')?.value||0);if(c>0)L.push({nom:'Argent liquide',label:'(prêt)',prix:c,n:1,cash:true,qte:0})}
+  return L}
 // argent liquide prêté (sort de la caisse, n'est pas une vente)
 const pretsDu=ds=>S.ventes.filter(v=>!v.annule&&new Date(v.date).toDateString()===ds).reduce((a,v)=>a+v.lignes.filter(l=>l.cash).reduce((b,l)=>b+l.prix*l.n,0),0);
-function bonTot(){const L=bonLignes();
-  $('#bonX').innerHTML=bonX.map((x,i)=>`<div class="it"><span>${x.n} × ${esc(x.nom)}</span><span class="row" style="flex:0;white-space:nowrap"><b>${F(x.prix*x.n)}</b><button class="x" onclick="bonX.splice(${i},1);bonTot()">×</button></span></div>`).join('');$('#bonR').innerHTML=L.map(l=>`${l.n} × ${esc(l.nom)} (${esc(l.label)}) = ${F(l.prix*l.n)}`).join('<br>');$('#bonT').textContent=F(L.reduce((a,l)=>a+l.prix*l.n,0))}
+function bonTot(){const L=bonLignes(1);
+  $('#bonX').innerHTML=bonX.length?'<div class="list" style="margin-top:8px">'+bonX.map((x,i)=>`<div class="it" style="cursor:default"><span style="min-width:0;overflow-wrap:anywhere">${x.n} × ${esc(x.nom)}${x.cash?' <span class="mut">(prêt)</span>':''}</span><span class="row" style="flex:0;white-space:nowrap"><b>${F(x.prix*x.n)}</b><button class="x" aria-label="Retirer" onclick="bonX.splice(${i},1);bonTot()">×</button></span></div>`).join('')+'</div>':'';const rem=bonV&&(S.ventes.find(x=>x.id===bonV)||{}).remise||0,tot=L.reduce((a,l)=>a+l.prix*l.n,0);
+  $('#bonR').innerHTML=L.map(l=>`${l.n} × ${esc(l.nom)} (${esc(l.label)}) = ${F(l.prix*l.n)}`).join('<br>')+(rem?'<br>Remise − '+F(rem):'');$('#bonT').textContent=F(Math.max(0,tot-rem))}
 async function saveBon(cid){
-  const L=bonLignes();if(!L.length)return toast('Cocher au moins un produit');
-  for(const l of L){const p=l.pid&&prod(l.pid);if(p&&!await perimeOk(p))return}
+  if(!bonPrendreSaisie())return;bonPrendreCash();
+  const L=bonLignes();if(!L.length){bonTot();return toast('Choisissez un produit ou écrivez-en un')}
+  const v0=bonV&&S.ventes.find(x=>x.id===bonV&&!x.annule);
+  if(bonV&&!v0){bonV=null;toast('Ce bon a été supprimé entre-temps');return mClientDet(cid)}
+  for(const l of L){const p=l.pid&&prod(l.pid);if(p&&!(v0&&v0.lignes.some(o=>o.pid===l.pid))&&!await perimeOk(p))return}
+  if(v0)v0.lignes.forEach(l=>{const p=l.pid&&prod(l.pid);if(p&&!p.service)p.stock+=l.qte*l.n});
   L.forEach(l=>{const p=l.pid&&prod(l.pid);if(p&&!p.service)p.stock-=l.qte*l.n});
-  S.ventes.push({id:uid(),date:new Date().toISOString(),lignes:L,total:L.reduce((a,l)=>a+l.prix*l.n,0),paiement:'credit',clientId:cid,bon:true,par:moi()});
-  save();const vb=S.ventes[S.ventes.length-1].id;toastAct('✅ Bon enregistré','Facture PDF',()=>facturePdf(vb));mClientDet(cid);render();
+  const brut=L.reduce((a,l)=>a+l.prix*l.n,0);let vb;
+  if(v0){v0.lignes=L;v0.total=Math.max(0,brut-(v0.remise||0));v0.modifie=new Date().toISOString();if(moi())v0.modifiePar=moi();vb=v0.id}
+  else{vb=uid();S.ventes.push({id:vb,date:new Date().toISOString(),lignes:L,total:brut,paiement:'credit',clientId:cid,bon:true,par:moi()})}
+  bonV=null;save();toastAct(v0?'✅ Bon modifié':'✅ Bon enregistré','Facture PDF',()=>facturePdf(vb));mClientDet(cid);render();
 }
 
 // ===================== NOTIFICATIONS =====================
@@ -769,7 +905,7 @@ function chiffres(a,b){ // a inclus, b exclu (Date)
     if(v.paiement==='cash')r.cash+=v.total;else if(v.paiement==='credit')r.credit+=v.total;else r.mm+=v.total;
     v.lignes.forEach(l=>{if(l.cash){r.pret+=l.prix*l.n;return}r.ca+=l.prix*l.n;const p=l.pid&&prod(l.pid);if(p)r.cout+=p.cout*l.qte*l.n});r.ca-=v.remise||0;
   });
-  r.rec=S.paiements.filter(p=>ok(p.date)).reduce((x,p)=>x+p.montant,0);
+  r.rec=S.paiements.filter(p=>ok(p.date)&&enCaisse(p)).reduce((x,p)=>x+p.montant,0);
   r.dep=(S.depenses||[]).filter(d=>ok(d.date)).reduce((x,d)=>x+d.montant,0);
   r.benef=r.ca-r.cout;r.net=r.benef-r.dep;r.caisse=r.cash+r.rec-r.pret;
   return r;
@@ -807,10 +943,10 @@ function vAccueil(){
     <button class="act" onclick="mChoixBon()"><span class="ai t-blue">${ic('bon')}</span>Bon / crédit</button>
     <button class="act" onclick="mChoixPaie()"><span class="ai t-grn">${ic('cash')}</span>Encaisser dette</button>
     <button class="act" onclick="mDepense()"><span class="ai t-org">${ic('out')}</span>Dépense</button>
-    <button class="act" onclick="mSoldes()"><span class="ai" style="display:flex;gap:2px;background:none">${lg('airtel',22)}${lg('moov',22)}</span>Soldes</button>
+    <button class="act" onclick="mSoldes()"><span class="ai t-teal">${ic('phone')}</span>Soldes</button>
     <button class="act" onclick="mArrivage()"><span class="ai t-vio">${ic('truck')}</span>Arrivage</button>
-    <button class="act" onclick="mCarnets()"><span class="ai t-red">${ic('note')}</span>Carnets</button>
-    <button class="act" onclick="go('rapport')"><span class="ai t-grn">${ic('chart')}</span>Caisse</button>
+    <button class="act" onclick="mCarnets()"><span class="ai t-yel">${ic('note')}</span>Carnets</button>
+    <button class="act" onclick="go('rapport')"><span class="ai t-ind">${ic('chart')}</span>Caisse</button>
    </div>
    ${(()=>{const e=etatSoldes(sJour(0)),hr=new Date().getHours();const a=hr>=6&&e.matin<6?["☀️ Noter les soldes du matin",e.matin+"/6 notés"]:hr>=18&&e.soir<6?["🌙 Noter les soldes du soir",e.soir+"/6 notés"]:null;return a?`<div class="sect">Soldes Airtel · Moov</div><div class="alert" onclick="mSoldes()"><span class="ai" style="display:flex;gap:2px;width:auto">${lg("airtel",22)}${lg("moov",22)}</span><div><b>${a[0]}</b><div class="mut">${a[1]}</div></div>${ic("chev").replace("<svg","<svg class=\"chev\"")}</div>`:""})()}
    ${majInfo?`<div class="alert" onclick="go('plus')"><span class="ai t-grn">🔄</span><div><b>Nouvelle version ${esc(majInfo.version)}</b><div class="mut">toucher pour mettre à jour</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>`:''}
@@ -842,7 +978,7 @@ const CATDEP=['Transport','Électricité','Loyer','Eau','Salaire','Pour la maiso
 function mDepense(id){
   const d=id?S.depenses.find(x=>x.id===id):{cat:'Transport',montant:'',note:'',date:new Date().toISOString()};
   modal(`<h2>💸 ${id?'Modifier la':'Nouvelle'} dépense</h2>
-   <label>Type</label><div class="quick">${CATDEP.map(c=>`<button class="dc ${c===d.cat?'on':''}" style="${c===d.cat?'background:#ecfdf5;border-color:var(--pri)':''}" onclick="document.querySelectorAll('.dc').forEach(b=>{b.style.background='';b.style.borderColor=''});this.style.background='#ecfdf5';this.style.borderColor='var(--pri)';$('#d_c').value='${c}'">${c}</button>`).join('')}</div>
+   <label>Type</label><div class="quick">${CATDEP.map(c=>`<button class="dc ${c===d.cat?'on':''}" onclick="document.querySelectorAll('.dc').forEach(b=>b.classList.toggle('on',b===this));$('#d_c').value='${c}'">${c}</button>`).join('')}</div>
    <input type="hidden" id="d_c" value="${esc(d.cat)}">
    <div class="row"><div><label>Montant (F)</label><input id="d_m" type="number" inputmode="numeric" value="${d.montant}"></div><div><label>Date</label><input id="d_d" type="date" value="${d.date.slice(0,10)}"></div></div>
    <label>Note</label><input id="d_n" value="${esc(d.note)}">${blocPhoto('dep',d.recu,'Photo du reçu')}
@@ -942,7 +1078,7 @@ function vJour(){
   const vs=S.ventes.filter(v=>new Date(v.date).toDateString()===ds&&!v.annule);
   const ps=S.paiements.filter(p=>new Date(p.date).toDateString()===ds);
   const by=k=>vs.filter(v=>v.paiement===k).reduce((a,v)=>a+v.total,0);
-  const rec=ps.reduce((a,p)=>a+p.montant,0);
+  const rec=ps.filter(enCaisse).reduce((a,p)=>a+p.montant,0);
   let ca=0,cout=0;const top={};
   vs.forEach(v=>{v.lignes.forEach(l=>{if(l.cash)return;ca+=l.prix*l.n;const p=l.pid&&prod(l.pid);if(p)cout+=p.cout*l.qte*l.n;top[l.nom]=(top[l.nom]||0)+l.prix*l.n});ca-=v.remise||0});
   const pret=pretsDu(ds);
@@ -1036,7 +1172,7 @@ function mCarnets(){
    <div class="row" style="margin-bottom:10px"><button class="btn" onclick="nouveauCarnet(1)">➕ Activité à compter</button><button class="btn sec" onclick="nouveauCarnet(0)">📝 Simple note</button></div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${cs.map(c=>{
      const ls=c.lignes||[],m=totC(ls.filter(l=>new Date(l.date)>=a&&new Date(l.date)<b));
-     return `<div onclick="mCarnet('${c.id}')" style="position:relative;background:${c.couleur||'#fff'};border:1px solid var(--bd);border-radius:12px;padding:10px 34px 10px 10px;cursor:pointer;min-height:70px">
+     return `<div class="papier" onclick="mCarnet('${c.id}')" style="position:relative;background:${c.couleur||'#fff'};border:1px solid var(--bd);border-radius:12px;padding:10px 34px 10px 10px;cursor:pointer;min-height:70px">
       <button aria-label="Supprimer" onclick="event.stopPropagation();supprimerCarnet('${c.id}')" style="position:absolute;top:6px;right:6px;border:none;background:rgba(255,255,255,.6);border-radius:8px;width:28px;height:28px;font-size:14px;cursor:pointer">🗑</button>
       <b>${c.epingle?'📌 ':''}${esc(c.titre||'Sans titre')}</b>
       ${ls.length?`<div class="mut" style="margin-top:4px">Ce mois</div><div class="${m.n>=0?'grn':'red'}" style="font-weight:800;font-size:17px">${F(m.n)}</div>`:''}
@@ -1059,9 +1195,9 @@ function mCarnet(id){
   const m=totC(ls),tout=totC(c.lignes);
   const jours={};ls.forEach(l=>{const k=l.date.slice(0,10);(jours[k]=jours[k]||[]).push(l)});
   const compte=c.compte||(c.lignes||[]).length;
-  modal(`<div style="background:${c.couleur||'#fff'};margin:-16px -16px 0;padding:16px;border-radius:16px 16px 0 0">
+  modal(`<div class="papier" style="background:${c.couleur||'#fff'};margin:-16px -16px 0;padding:16px;border-radius:16px 16px 0 0">
     <input value="${esc(c.titre)}" style="font-size:20px;font-weight:800;background:transparent;border:none;padding:0" onchange="majCarnet('${id}',{titre:this.value||'Sans titre'})">
-    <textarea rows="${c.texte?4:2}" placeholder="Écrire une note…" style="width:100%;background:transparent;border:1px dashed #cbd5e1;border-radius:10px;padding:8px;font-size:15px;margin-top:6px" oninput="clearTimeout(tTexte);const v=this.value;tTexte=setTimeout(()=>majCarnet('${id}',{texte:v},1),600)">${esc(c.texte||'')}</textarea>
+    <textarea rows="${c.texte?4:2}" placeholder="Écrire une note…" style="width:100%;background:transparent;border:1px dashed #cbd5e1;border-radius:10px;padding:8px;font-size:15px;margin-top:6px" oninput="clearTimeout(tTexte);const v=this.value;tTexte=setTimeout(()=>majCarnet('${id}',{texte:v},1),600)" onblur="clearTimeout(tTexte);if(this.value!==(carnets().find(x=>x.id==='${id}')?.texte||''))majCarnet('${id}',{texte:this.value},1)">${esc(c.texte||'')}</textarea>
     <div class="quick">${COULEURS.map(k=>`<span onclick="majCarnet('${id}',{couleur:'${k}'});mCarnet('${id}')" style="width:26px;height:26px;border-radius:50%;background:${k};border:2px solid ${k===c.couleur?'var(--pri)':'#cbd5e1'};display:inline-block;cursor:pointer"></span>`).join('')}
      <button class="btn sec" style="flex:0;padding:4px 10px;font-size:13px" onclick="majCarnet('${id}',{epingle:!${!!c.epingle}});mCarnet('${id}')">${c.epingle?'Désépingler':'📌 Épingler'}</button><button class="btn sec" style="flex:0;padding:4px 10px;font-size:13px" onclick="carnetPdf('${id}')">${ic('doc')} PDF</button></div></div>
    ${compte?`<div class="row" style="margin:10px 0"><button class="btn sec" style="flex:0" onclick="cDec--;mCarnet('${id}')">◀</button><b style="text-align:center">${fd(a)} → ${fd(plusJ(b,-1))}</b><button class="btn sec" style="flex:0" onclick="if(cDec<0){cDec++;mCarnet('${id}')}">▶</button></div>
@@ -1358,7 +1494,7 @@ function rapportPdf(ds){return avecPdf(async()=>{const I=identite(),day=new Date
   if(!vs.length){pdfTexte(d,'Aucune vente',PDF.M+2,y+4,{s:9,c:PDF.mut});y+=8}
   // paiements reçus / dépenses
   if(ps.length){y+=4;y=pdfSection(d,y,'Crédits remboursés et dépôts ('+ps.length+')');
-    y=pdfTableau(d,y,[{t:'Heure',w:20,min:11},{t:'Client',w:70},{t:'Type',w:50},{t:'Montant',w:30,al:'right',b:1,min:19}],ps.map(p=>[new Date(p.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),cli(p.clientId)?.nom||'',p.depot?'Dépôt (avance)':'Remboursement',Fn(p.montant)]))}
+    y=pdfTableau(d,y,[{t:'Heure',w:20,min:11},{t:'Client',w:70},{t:'Type',w:50},{t:'Montant',w:30,al:'right',b:1,min:19}],ps.map(p=>[new Date(p.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),cli(p.clientId)?.nom||'',p.depot?(p.march?'Dépôt marchandise':'Dépôt (avance)'):'Remboursement',Fn(p.montant)]))}
   if(dep.length){y+=4;y=pdfSection(d,y,'Dépenses ('+dep.length+')');
     y=pdfTableau(d,y,[{t:'Catégorie',w:50},{t:'Détail',w:90},{t:'Montant',w:30,al:'right',b:1,min:19}],dep.map(x=>[x.cat||'',x.note||x.lib||'',Fn(x.montant)]))}
   // soldes airtel/moov
@@ -1373,7 +1509,7 @@ function rapportPdf(ds){return avecPdf(async()=>{const I=identite(),day=new Date
 // ---- RELEVÉ DE COMPTE d'un client (crédits) ----
 function relevePdf(cid){return avecPdf(async()=>{const c=cli(cid);if(!c)return;const I=identite();
   const mv=[...S.ventes.filter(v=>v.clientId===cid&&v.paiement==='credit'&&!v.annule&&apresZero(cid,v.date)).map(v=>({date:v.date,lib:'Achat'+(v.num?' '+v.num:'')+' : '+v.lignes.map(l=>l.n+'× '+l.nom).join(', '),deb:v.total,cre:0})),
-    ...S.paiements.filter(p=>p.clientId===cid&&apresZero(cid,p.date)).map(p=>({date:p.date,lib:p.depot?'Dépôt (avance)':'Paiement reçu',deb:0,cre:p.montant}))].sort((x,z)=>x.date.localeCompare(z.date));
+    ...S.paiements.filter(p=>p.clientId===cid&&apresZero(cid,p.date)).map(p=>({date:p.date,lib:(p.depot?(p.march?'Dépôt de marchandise':'Dépôt (avance)'):'Paiement reçu')+(p.motif?' · '+p.motif:''),deb:0,cre:p.montant}))].sort((x,z)=>x.date.localeCompare(z.date));
   let solde=0;const rows=mv.map(m=>{solde+=m.deb-m.cre;return [new Date(m.date).toLocaleDateString('fr-FR'),m.lib,m.deb?Fn(m.deb):'',m.cre?Fn(m.cre):'',Fn(solde)]});
   const d=pdfNouveau();let y=pdfEntete(d,'RELEVÉ DE COMPTE',[['Client',c.nom],['Téléphone',c.tel||'—'],['Édité le',new Date().toLocaleDateString('fr-FR')],['Mouvements',String(mv.length)]]);
   if(c.zero)pdfTexte(d,'Compte remis à zéro le '+new Date(c.zero).toLocaleDateString('fr-FR')+' : seuls les mouvements suivants sont comptés.',PDF.M,y,{s:8.5,c:PDF.mut}),y+=6;
@@ -1403,7 +1539,7 @@ function recuPaiementPdf(pid){return avecPdf(async()=>{const p=S.paiements.find(
   pdfTexte(d,'Reçu de : '+(c?c.nom:'-')+(c&&c.tel?'  ·  Tél. '+c.tel:''),PDF.M+5,y+8,{s:11,b:1});
   pdfTexte(d,'La somme de : '+Fp(p.montant),PDF.M+5,y+17,{s:13,b:1,c:PDF.pri});
   pdfTexte(d,'Soit '+enLettres(p.montant)+' francs CFA.',PDF.M+5,y+24,{s:9.5,w:PDF.W-2*PDF.M-10});
-  pdfTexte(d,p.depot?'Objet : dépôt d’avance sur achats à venir.':'Objet : règlement (partiel ou total) du compte client.',PDF.M+5,y+34,{s:9.5,c:PDF.mut});y+=48;
+  pdfTexte(d,(p.depot?(p.march?'Objet : dépôt de marchandise, compté en avance sur achats à venir':'Objet : dépôt d’avance sur achats à venir'):'Objet : règlement (partiel ou total) du compte client')+(p.motif?' ('+p.motif+')':'')+'.',PDF.M+5,y+34,{s:9.5,c:PDF.mut});y+=48;
   const so=dette(p.clientId);pdfTexte(d,so>0?'Reste à payer après ce versement : '+Fp(so):so<0?'Avance restante du client : '+Fp(-so):'Compte soldé.',PDF.M,y,{s:10.5,b:1,c:so>0?[214,48,49]:PDF.pri});y+=10;
   {const sg=[...(D.sig.client?[D.sig.client]:[]),'Pour '+I.nom,...(D.sig.cachet?[D.sig.cachet]:[])];y=pdfSignatures(d,y+6,sg)}pdfFinir(d);await sortirPdf(d,'Recu-'+nomFichier(num)+'-'+nomFichier(c?c.nom:'client')+'.pdf','Reçu '+num)})}
 // ===================== PARAMÈTRES : MA BOUTIQUE, DOCUMENTS, TYPE D'ACTIVITÉ =====================
@@ -1483,9 +1619,11 @@ function vPlus(){const I=identite(),m=modules();
    ${(()=>{const D=docReg();return ligne('pal','Apparence des documents',MODELES.find(([k])=>k===D.modele)[1]+' · '+((PALETTE.find(([c])=>c===D.couleur)||[0,'couleur personnalisée'])[1]).toLowerCase()+' · '+POLICES.find(([k])=>k===D.police)[1].toLowerCase()+' · '+D.papier.toUpperCase(),'mStyleDocs()','t-blue')})()}
    ${ligne('store','Type d’activité',esc(ACTIVITES[I.activite]||'Boutique')+(Object.values(m).some(Boolean)?' · options : '+OPTIONS.filter(([k])=>m[k]).map(([,t])=>t.toLowerCase()).join(', '):''),'mActivite()','t-org')}
    <div class="sect">Outils</div>
-   ${ligne('note','Carnets','notes, salle de jeu, activités à côté','mCarnets()','t-red')}
-   ${ligne('moon','Zakat','calculer 2,5 % de vos biens','mZakat()','t-grn')}`:''}
+   ${ligne('note','Carnets','notes, salle de jeu, activités à côté','mCarnets()','t-yel')}
+   ${ligne('moon','Zakat','calculer 2,5 % de vos biens','mZakat()','t-teal')}`:''}
    <div class="sect">Application</div>
+   <div class="card"><div style="display:flex;align-items:center;gap:12px"><span class="ai t-ind" style="width:34px;height:34px;border-radius:8.5px;display:grid;place-items:center;flex:none">${ic('sun')}</span><div><b>Affichage</b><div class="mut">clair, sombre, ou comme le téléphone</div></div></div>
+    <div class="segc">${[['auto','Automatique'],['clair','Clair'],['sombre','Sombre']].map(([k,t])=>`<button class="${themeChoisi()===k?'on':''}" onclick="choisirTheme('${k}')">${t}</button>`).join('')}</div></div>
    ${carteMaj()}
    <div class="card"><b>Notifications</b>
     <div class="mut">État : <b>${natifNotif()?'📱 notifications Android (même appli fermée)':!('Notification' in window)?'non supportées':Notification.permission==='granted'?'✅ activées':Notification.permission==='denied'?'❌ bloquées (autoriser dans le navigateur)':'pas encore activées'}</b></div>
@@ -1553,11 +1691,75 @@ function nbAdmins(){return 1+Object.values(shopDoc?.membres||{}).filter(m=>m.rol
 const SID_KEY='maboutique_sid';
 let fbUser=null,sid=null,shopDoc=null,last={},ready={},unsubs=[],fbReady=false,fbErr='';
 const enLigne=()=>!!(sid&&shopDoc);
-const role=()=>!enLigne()?'patron':estAdmin()?'patron':'vendeur';
+const role=()=>!enLigne()?(localStorage.getItem(SID_KEY)&&localStorage.getItem('magaza_role')==='vendeur'?'vendeur':'patron'):estAdmin()?'patron':'vendeur';
 const patron=()=>role()==='patron';
 const moi=()=>fbUser?(fbUser.displayName||fbUser.email||'Vendeur'):'';
 const db=()=>firebase.firestore();
 const clean=o=>JSON.parse(JSON.stringify(o));
+// ---- Journal des envois en attente : une saisie n'est jamais perdue ----
+// Il garde sur le téléphone ce qui n'est pas encore confirmé par la boutique en ligne : saisie faite pendant le chargement,
+// envoi refusé, téléphone éteint ou appli mise à jour avant l'envoi. Au démarrage suivant, ces saisies sont renvoyées.
+// pend[col][id] = {h: empreinte envoyée, hs: empreinte sans le stock, o: {jeton: +/- stock envoyé}, n: 1 = à renvoyer, i: +/- stock à renvoyer, del: 1 = suppression}
+const SYNC_COLS=[...COLS,'carnets','soldes'];
+const hJ=s=>{let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return(x>>>0).toString(36)};
+const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':(JSON.stringify(v)??'null');
+const hC=x=>hJ(canon(x)),sansS=x=>{const{stock,...r}=x;return r};
+// Fusion d'une saisie pas encore confirmée avec la version en ligne : on ne reprend QUE les champs changés sur ce téléphone
+// (b = version de départ), le reste vient de la boutique en ligne. Le stock = stock en ligne + ce qui n'est pas encore parti.
+function melange(col,x,l,e){if(e.del)return null;if(!l&&e.d)l=JSON.parse(e.d);if(!l)return x;if(!x)return l;let m;
+  if(e.b){const b=JSON.parse(e.b);m={...x};new Set([...Object.keys(l),...Object.keys(b)]).forEach(k=>{if(k==='id'||(k==='stock'&&col==='produits'))return;if(JSON.stringify(l[k])!==JSON.stringify(b[k])){if(l[k]!==undefined)m[k]=l[k];else delete m[k]}})}
+  else m=col==='produits'?{...x}:{...l,id:x.id};
+  if(col==='produits')m.stock=(+x.stock||0)+(e.i||0);return m}
+let pend={},pendCode=null,base0={},refus={},nRefus=0;
+function pendLire(code){pendCode=code||null;try{pend=code&&JSON.parse(localStorage.getItem('magaza_pend_'+code))||{}}catch(e){pend={}}}
+function pendEcrire(){if(!pendCode)return;Object.keys(pend).forEach(c=>{if(!Object.keys(pend[c]).length)delete pend[c]});try{localStorage.setItem('magaza_pend_'+pendCode,JSON.stringify(pend))}catch(e){}}
+function nPend(){return Object.values(pend).reduce((a,P)=>a+Object.keys(P).length,0)}
+function photoBase(cols){cols.forEach(c=>{base0[c]=new Map((S[c]||[]).map(x=>{const j=JSON.stringify(x);return[x.id,{h:hJ(j),s:+x.stock||0,j}]}))})}
+photoBase(SYNC_COLS);pendLire(localStorage.getItem(SID_KEY));
+// Saisie faite alors que l'envoi n'est pas possible (chargement en cours, accès en attente…) : on la note dans le journal
+function noterLocal(){
+  const code=sid||localStorage.getItem(SID_KEY);if(!code)return;if(shopDoc&&shopStatut()!=='ok')return;if(pendCode!==code)pendLire(code);let ch=false;
+  SYNC_COLS.forEach(col=>{const P=pend[col]=pend[col]||{},cur=new Map((S[col]||[]).map(x=>[x.id,x]));
+    if(ready[col]){const L=last[col]||{}; // déjà chargée : on compare à ce que la boutique en ligne a
+      cur.forEach((x,id)=>{const j=JSON.stringify(x);if(L[id]===j)return;const e=P[id]=P[id]||{};if(!('b' in e))e.b=L[id]||null;e.n=1;e.h=hJ(j);delete e.del;
+        if(col==='produits'&&L[id])e.i=(+x.stock||0)-(+JSON.parse(L[id]).stock||0);ch=true});
+      Object.keys(L).forEach(id=>{if(!cur.has(id)){P[id]={n:1,del:1,h:'-'};ch=true}});return}
+    const b=base0[col]||(base0[col]=new Map());
+    cur.forEach((x,id)=>{const h=hJ(JSON.stringify(x)),o=b.get(id);if(o&&o.h===h)return;
+      const e=P[id]=P[id]||{};if(!('b' in e))e.b=o?o.j:null;e.n=1;e.h=h;delete e.del;if(col==='produits'&&o)e.i=(e.i||0)+(+x.stock||0)-o.s;
+      b.set(id,{h,s:+x.stock||0,j:JSON.stringify(x)});ch=true});
+    b.forEach((o,id)=>{if(!cur.has(id)){P[id]={n:1,del:1,h:'-'};b.delete(id);ch=true}});
+  });
+  if(ch)pendEcrire()}
+// Première lecture d'une liste : la boutique en ligne fait foi, SAUF pour ce que le journal dit pas encore envoyé
+function fusion(col,qs){
+  const P=pend[col]=pend[col]||{},loc=new Map((S[col]||[]).map(x=>[x.id,x])),L=last[col]={},out=new Map(),srv=new Map();
+  qs.docs.forEach(d=>{const x={...d.data(),id:d.id};srv.set(d.id,d);L[d.id]=JSON.stringify(x);out.set(d.id,x)});
+  let env=false;
+  Object.keys(P).forEach(id=>{const e=P[id],d=srv.get(id),l=loc.get(id);
+    if(!e.n){ // envoyé lors d'une session précédente : la file d'attente de Firestore l'a-t-elle gardé ?
+      if(d?d.metadata.hasPendingWrites:e.del){delete P[id];return}
+      if(d&&!e.del&&(col==='produits'?hC(sansS(JSON.parse(L[id])))===e.hs:hC(JSON.parse(L[id]))===e.h)){delete P[id];return}
+      e.n=1;e.i=(e.i||0)+Object.values(e.o||{}).reduce((a,v)=>a+(+v||0),0);e.o={}}
+    if(e.del){if(d){out.delete(id);env=true}else delete P[id];return}
+    if(!l&&!e.d){delete P[id];return}
+    out.set(id,melange(col,d?out.get(id):null,l,e));env=true});
+  // carnets / soldes écrits sur ce téléphone avant la mise en ligne : on les garde (ils partent ensuite)
+  if((col==='carnets'||col==='soldes')&&localStorage.getItem('magaza_premier')===sid)loc.forEach((x,id)=>{if(!out.has(id)&&!P[id]){out.set(id,x);env=true}});
+  S[col]=[...out.values()];return env}
+function acquitter(lot,t){let ch=false;lot.forEach(o=>{const P=pend[o.col],e=P&&P[o.id];if(!e||!e.o||!(t in e.o))return;delete e.o[t];ch=true;if(!e.n&&!Object.keys(e.o).length)delete P[o.id]});if(ch)pendEcrire()}
+// Lot refusé : on renvoie un par un pour que le reste passe ; ce qui est refusé reste sur le téléphone, noté « pas envoyé »
+async function refaireUnParUn(lot,t,err){let n=0;
+  for(const o of lot){const b=db().batch();o.f(b);
+    try{await b.commit();acquitter([o],t)}
+    catch(e){n++;err=e;const P=pend[o.col]=pend[o.col]||{},en=P[o.id]=P[o.id]||{};if(en.o)delete en.o[t];
+      if(o.h==='-'){delete P[o.id];continue}
+      en.n=1;en.h=o.h;en.i=(en.i||0)+o.inc;if(!('b' in en))en.b=o.old??null;if(o.col!=='produits')en.d=o.j;
+      if(last[o.col]&&last[o.col][o.id]===o.j){if(o.old==null)delete last[o.col][o.id];else last[o.col][o.id]=o.old}
+      refus[o.col+'/'+o.id]=o.j}}
+  pendEcrire();if(n){nRefus+=n;toast('⚠️ '+n+' élément(s) pas envoyé(s) à la boutique en ligne ('+(err.code||err.message)+')');planRender()}}
+function etatSyncTxt(){const n=nPend();return nRefus?`<span class="red">⚠️ ${nRefus} pas envoyé(s)</span> · <a href="#" onclick="event.preventDefault();reessayer()">réessayer</a>`:n?`⏳ ${n} en attente d’envoi`:"✅ synchronisé"}
+function reessayer(){refus={};nRefus=0;syncPush();toast('Nouvel essai d’envoi');render()}
 
 function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
 async function fbInit(){
@@ -1580,7 +1782,7 @@ async function fbInit(){
         let q=await db().collection('shops').where('owner','==',u.uid).limit(1).get();
         if(q.empty)q=await db().collection('shops').where(`membres.${u.uid}.role`,'==','admin').limit(1).get();
         if(q.empty)q=await db().collection('shops').where(`membres.${u.uid}.role`,'==','vendeur').limit(1).get();
-        if(!q.empty)return startSync(q.docs[0].id);
+        if(!q.empty){localStorage.setItem('magaza_premier',q.docs[0].id);return startSync(q.docs[0].id)}
       }catch(e){}
       const j=new URLSearchParams(location.search).get('join');
       if(j)return rejoindre(j);
@@ -1602,11 +1804,12 @@ async function connexionGoogle(){
   catch(e){if(/popup/.test(e.code||''))await firebase.auth().signInWithRedirect(p);else toast('Connexion impossible : '+(e.code||e.message))}
 }
 async function deconnexion(){
-  if(!await ask('Se déconnecter ? Les données restent en ligne.'))return;
-  stopSync();localStorage.removeItem(SID_KEY);await firebase.auth().signOut();
-  S=demo();S.produits=[];save();render();
+  if(sid)noterLocal();const np=nPend();
+  if(!await ask(np?np+' saisie(s) ne sont pas encore envoyées à la boutique en ligne : elles seront PERDUES. Se déconnecter quand même ?':'Se déconnecter ? Les données restent en ligne.'))return;
+  const code=sid;stopSync();localStorage.removeItem(SID_KEY);localStorage.removeItem('magaza_role');if(code)localStorage.removeItem('magaza_pend_'+code);pend={};pendCode=null;await firebase.auth().signOut();
+  S=demo();S.produits=[];save();photoBase(SYNC_COLS);render();
 }
-function stopSync(){unsubs.forEach(f=>f());unsubs=[];sid=null;shopDoc=null;last={};ready={}}
+function stopSync(){unsubs.forEach(f=>f());unsubs=[];if(sid)noterLocal();photoBase(SYNC_COLS.filter(c=>ready[c]));sid=null;shopDoc=null;last={};ready={}}
 
 async function creerBoutique(){
   if(!await ask(`Mettre « ${S.boutique} » en ligne avec les données de ce téléphone ?`))return;
@@ -1615,7 +1818,7 @@ async function creerBoutique(){
   await db().doc('shops/'+code).set({nom:S.boutique,owner:fbUser.uid,ownerNom:moi(),membres:{},reglages:clean(S.reglages||{}),cree:new Date().toISOString()});
   // envoi des données locales : on part de « rien n'est en ligne »
   [...COLS,'carnets','soldes'].forEach(c=>{last[c]={};ready[c]=true});
-  sid=code;localStorage.setItem(SID_KEY,code);
+  sid=code;localStorage.setItem(SID_KEY,code);pendLire(code);
   shopDoc={owner:fbUser.uid,membres:{}};
   await pushAll(true);
   startSync(code);toast('✅ Boutique en ligne : '+code);
@@ -1628,14 +1831,16 @@ async function rejoindre(code){
   if(!await ask(`Rejoindre « ${d.data().nom} » comme vendeur ? Les données de ce téléphone seront remplacées par celles de la boutique.`))return;
   await r.update({[`membres.${fbUser.uid}`]:{nom:moi(),email:fbUser.email||'',role:'vendeur',statut:'attente',depuis:new Date().toISOString()}});
   history.replaceState(null,'',location.pathname);
+  localStorage.removeItem('magaza_pend_'+code);pend={};pendCode=code;photoBase(SYNC_COLS);
   startSync(code);
 }
 function startSync(code){
-  stopSync();sid=code;localStorage.setItem(SID_KEY,code);
+  stopSync();sid=code;localStorage.setItem(SID_KEY,code);if(pendCode!==code)pendLire(code);refus={};nRefus=0;
   unsubs.push(db().doc('shops/'+code).onSnapshot(d=>{
-    if(!d.exists){toast('Boutique supprimée');stopSync();localStorage.removeItem(SID_KEY);render();return}
+    if(!d.exists){toast('Boutique supprimée');localStorage.removeItem('magaza_pend_'+code);pend={};stopSync();localStorage.removeItem(SID_KEY);render();return}
     const was=shopDoc&&shopStatut(),cols=shopDoc&&mesCols().join();shopDoc=d.data();
     if(unsubs.dataOn&&cols&&cols!==mesCols().join()){toast(estAdmin()?'⭐ Vous êtes maintenant administrateur':'Vous êtes maintenant vendeur');setTimeout(()=>location.reload(),1500);return}
+    try{localStorage.setItem('magaza_role',estAdmin()?'patron':'vendeur')}catch(e){}
     S.boutique=shopDoc.nom||S.boutique;S.reglages={...(S.reglages||{}),...(shopDoc.reglages||{})};last._shop=JSON.stringify({b:S.boutique,r:shopDoc.reglages||{}});
     if(shopStatut()==='ok'&&!unsubs.dataOn)ecouterDonnees(code);
     if(was==='ok'&&shopStatut()!=='ok'){toast('Accès retiré par le patron');}
@@ -1644,19 +1849,19 @@ function startSync(code){
 }
 function shopStatut(){return !shopDoc?null:shopDoc.owner===fbUser?.uid?'ok':shopDoc.membres?.[fbUser?.uid]?.statut||'aucun'}
 function ecouterDonnees(code){
-  unsubs.dataOn=true;
+  unsubs.dataOn=true;let envAny=false;
   mesCols().forEach(col=>{
     unsubs.push(db().collection(`shops/${code}/${col}`).onSnapshot(qs=>{
-      if(!ready[col]){ // première lecture : la boutique en ligne fait foi
-        const srv=qs.docs.map(d=>({...d.data(),id:d.id}));
-        // carnets écrits sur ce téléphone avant la mise en ligne : on les garde (ils partent ensuite)
-        const loc=(col==='carnets'||col==='soldes')?(S[col]||[]).filter(x=>!srv.some(y=>y.id===x.id)):[];
-        S[col]=srv;last[col]={};S[col].forEach(x=>last[col][x.id]=JSON.stringify(x));S[col].push(...loc);ready[col]=true;if(loc.length)setTimeout(syncPush,500);
-      }else qs.docChanges().forEach(ch=>{
-        const id=ch.doc.id,arr=S[col]=S[col]||[],i=arr.findIndex(x=>x.id===id);
-        if(ch.type==='removed'){if(i>=0)arr.splice(i,1);delete last[col][id]}
-        else{const x={...ch.doc.data(),id};if(i>=0)arr[i]=x;else arr.push(x);last[col][id]=JSON.stringify(x)}
-      });
+      if(!ready[col]){ // première lecture : la boutique en ligne fait foi, sauf les saisies pas encore envoyées
+        envAny=fusion(col,qs)||envAny;ready[col]=true;pendEcrire();
+        if(mesCols().every(c=>ready[c])){localStorage.removeItem('magaza_premier');majComptes();if(envAny||nPend())setTimeout(syncPush,300)}
+      }else{let renv=false;qs.docChanges().forEach(ch=>{
+        const id=ch.doc.id,arr=S[col]=S[col]||[],i=arr.findIndex(x=>x.id===id),e=pend[col]&&pend[col][id];
+        const x=ch.type==='removed'?null:{...ch.doc.data(),id};
+        if(x)last[col][id]=JSON.stringify(x);else delete last[col][id];
+        let v=x;if(e&&(e.n||e.d)&&!ch.doc.metadata.hasPendingWrites){v=melange(col,x,i>=0?arr[i]:null,e);if(e.n)renv=true}
+        if(v){if(i>=0)arr[i]=v;else arr.push(v)}else if(i>=0)arr.splice(i,1);
+      });if(renv)setTimeout(syncPush,300);if(['clients','ventes','paiements'].includes(col))majComptes()}
       try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
       planRender();
     },e=>{fbErr=e.code;planRender()}));
@@ -1665,29 +1870,43 @@ function ecouterDonnees(code){
 let rt;function planRender(){clearTimeout(rt);rt=setTimeout(()=>{if(!$('#modalRoot').innerHTML)render();else enAttente=true},120)}
 let enAttente=false;const _closeM=closeM;closeM=function(){_closeM();if(enAttente){enAttente=false;render()}};
 
-function syncPush(){if(enLigne()&&shopStatut()==='ok'&&mesCols().every(c=>ready[c]))pushAll(false)}
+function syncPush(){if(enLigne()&&shopStatut()==='ok'&&mesCols().every(c=>ready[c]))pushAll(false);else noterLocal()}
 async function pushAll(tout){
-  const ops=[];
+  const ops=[],t=uid();
   mesCols().forEach(col=>{
     const prev=last[col]=last[col]||{},cur=new Map((S[col]||[]).map(x=>[x.id,x]));
     cur.forEach((x,id)=>{
       const j=JSON.stringify(x);if(prev[id]===j)return;
-      const ref=db().doc(`shops/${sid}/${col}/${id}`);
+      if(refus[col+'/'+id]===j)return; // déjà refusé tel quel : pas de nouvel essai en boucle
+      const ref=db().doc(`shops/${sid}/${col}/${id}`),op={col,id,j,old:prev[id],inc:0,h:hC(x),hs:col==='produits'?hC(sansS(x)):0};
       if(col==='produits'&&prev[id]){
         const o=JSON.parse(prev[id]),{stock,...r}=x,{stock:os,...or}=o,u={};
-        if(stock!==os)u.stock=firebase.firestore.FieldValue.increment(stock-os);
+        if(stock!==os){u.stock=firebase.firestore.FieldValue.increment(stock-os);op.inc=stock-os}
         if(JSON.stringify(r)!==JSON.stringify(or))Object.assign(u,clean(r));
-        if(Object.keys(u).length)ops.push(b=>b.set(ref,u,{merge:true}));
+        if(Object.keys(u).length){op.f=b=>b.set(ref,u,{merge:true});ops.push(op)}
       }else if(prev[id]&&(col==='ventes'||col==='paiements')){
         const o=JSON.parse(prev[id]),u={};let autre=false;new Set([...Object.keys(x),...Object.keys(o)]).forEach(k=>{if(JSON.stringify(x[k])!==JSON.stringify(o[k])){if(k==='num'||k==='pdf')u[k]=x[k];else autre=true}});
-        ops.push(b=>autre?b.set(ref,clean(x)):b.set(ref,clean(u),{merge:true}));
-      }else ops.push(b=>b.set(ref,clean(x)));
+        op.f=b=>autre?b.set(ref,clean(x)):b.set(ref,clean(u),{merge:true});ops.push(op);
+      }else{op.f=b=>b.set(ref,clean(x));ops.push(op)}
       prev[id]=j;
     });
-    Object.keys(prev).forEach(id=>{if(!cur.has(id)){ops.push(b=>b.delete(db().doc(`shops/${sid}/${col}/${id}`)));delete prev[id]}});
+    Object.keys(prev).forEach(id=>{if(!cur.has(id)){const ref=db().doc(`shops/${sid}/${col}/${id}`);ops.push({col,id,j:null,old:prev[id],inc:0,h:'-',hs:0,f:b=>b.delete(ref)});delete prev[id]}});
   });
-  if(patron()){const sh=JSON.stringify({b:S.boutique,r:S.reglages||{}});if(sh!==last._shop){last._shop=sh;ops.push(b=>b.update(db().doc('shops/'+sid),{nom:S.boutique,reglages:clean(S.reglages||{})}))}}
-  for(let i=0;i<ops.length;i+=400){const b=db().batch();ops.slice(i,i+400).forEach(f=>f(b));const p=b.commit().catch(e=>toast('⚠️ Synchro refusée : '+(e.code||e.message)));if(tout)await p}
+  // journal : noté AVANT l'envoi, effacé quand la boutique en ligne confirme
+  ops.forEach(o=>{const P=pend[o.col]=pend[o.col]||{},e=P[o.id],d=o.h!=='-'&&o.col!=='produits'&&!tout?o.j:undefined;
+    if(!e||e.n)P[o.id]={h:o.h,hs:o.hs,o:{[t]:o.inc},b:o.old??null,...(d?{d}:{}),...(o.h==='-'?{del:1}:{})};
+    else{e.h=o.h;e.hs=o.hs;e.o=e.o||{};e.o[t]=(e.o[t]||0)+o.inc;if(d)e.d=d;else delete e.d;if(o.h==='-')e.del=1;else delete e.del}});
+  // ménage : saisies notées « à renvoyer » qui sont en fait déjà à jour en ligne
+  let men=false;mesCols().forEach(col=>{const P=pend[col];if(!P)return;const L=last[col]||{},cur=new Map((S[col]||[]).map(x=>[x.id,x]));
+    Object.keys(P).forEach(id=>{const e=P[id];if(!e.n)return;
+      if(e.del){if(!cur.has(id)&&!(id in L)){delete P[id];men=true}return}
+      if(!e.i&&cur.has(id)&&L[id]===JSON.stringify(cur.get(id))&&!refus[col+'/'+id]){delete P[id];men=true}})});
+  SYNC_COLS.forEach(c=>{if(!mesCols().includes(c)&&pend[c]){delete pend[c];men=true}});
+  if(ops.length||men)pendEcrire();
+  if(patron()){const sh=JSON.stringify({b:S.boutique,r:S.reglages||{}});if(sh!==last._shop){last._shop=sh;db().doc('shops/'+sid).update({nom:S.boutique,reglages:clean(S.reglages||{})}).catch(e=>toast('⚠️ Réglages pas envoyés : '+(e.code||e.message)))}}
+  for(let i=0;i<ops.length;i+=400){const lot=ops.slice(i,i+400),b=db().batch();lot.forEach(o=>o.f(b));
+    const p=b.commit().then(()=>acquitter(lot,t),e=>refaireUnParUn(lot,t,e));if(tout)await p}
+  if(typeof majComptes==='function')majComptes();
 }
 async function vendeurStatut(uid,statut){
   const r=db().doc('shops/'+sid);
@@ -1718,10 +1937,10 @@ function carteEnLigne(){
   const st=shopStatut();
   if(st==='attente')return box(`${qui}<div class="card" style="background:#fef3c7;margin-top:8px">⏳ Demande envoyée à <b>${esc(shopDoc?.nom||sid)}</b>. Attendez que le patron vous accepte.</div>`);
   if(st==='refuse'||st==='aucun')return box(`${qui}<div class="red" style="margin-top:8px">Accès refusé ou retiré pour ${esc(sid)}.</div><button class="btn sec full" style="margin-top:8px" onclick="stopSync();localStorage.removeItem('${SID_KEY}');render()">Quitter</button>`);
-  if(!patron())return box(`${qui}<div style="margin-top:6px">🏪 <b>${esc(S.boutique)}</b> · vous êtes <b>vendeur</b> · ✅ synchronisé</div>`);
+  if(!patron())return box(`${qui}<div style="margin-top:6px">🏪 <b>${esc(S.boutique)}</b> · vous êtes <b>vendeur</b> · ${etatSyncTxt()}</div>`);
   const proprio=estProprio();
   const M=Object.entries(shopDoc.membres||{});
-  return box(`${qui}<div style="margin-top:6px">Code : <b>${sid}</b> · ✅ synchronisé</div>
+  return box(`${qui}<div style="margin-top:6px">Code : <b>${sid}</b> · ${etatSyncTxt()}</div>
     <button class="btn full" style="margin-top:10px" onclick="montrerQR()">📲 Inviter un vendeur (QR)</button>
     <div class="mut" style="margin-top:8px">Vous êtes <b>${proprio?'propriétaire':'administrateur'}</b> · administrateurs : ${nbAdmins()}/${MAX_ADMINS}${proprio?'':' · propriétaire : '+esc(shopDoc.ownerNom||'')}</div>
     <h3 style="margin:12px 0 4px">Équipe</h3><div class="list">${M.sort((a,b)=>(b[1].role==='admin')-(a[1].role==='admin')).map(([u,m])=>`<div class="it"><div>${esc(m.nom)} ${m.role==='admin'?'<span class="badge b-grn">⭐ admin</span>':''}<div class="mut">${esc(m.email||'')} · ${m.statut==='attente'?'⏳ en attente':m.statut==='ok'?(m.role==='admin'?'administrateur':'vendeur actif'):'⛔ refusé'}</div>
@@ -1780,6 +1999,18 @@ document.addEventListener('touchstart',e=>{const s=e.target.closest('.sheet');if
     if(dy>110){s.style.transform='translateY(100%)';setTimeout(closeM,180)}else s.style.transform=''};
   s.addEventListener('touchmove',mv,{passive:true});s.addEventListener('touchend',up);
 },{passive:true});
+// ---- Affichage clair / sombre ----
+const themeChoisi=()=>localStorage.getItem('magaza_theme')||'auto';
+const sombreSys=matchMedia('(prefers-color-scheme: dark)');
+function appliquerTheme(){const t=themeChoisi(),d=t==='sombre'||(t==='auto'&&sombreSys.matches);document.documentElement.classList.toggle('dark',d);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',d?'#0e1319':'#ffffff');barreEtat()}
+function barreEtat(){if(!natif())return;const d=document.documentElement.classList.contains('dark');
+  try{const SB=Capacitor.Plugins.StatusBar;SB?.setStyle({style:d?'DARK':'LIGHT'});SB?.setBackgroundColor({color:d?'#0e1319':'#ffffff'})}catch(e){}}
+function choisirTheme(t){try{localStorage.setItem('magaza_theme',t)}catch(e){}appliquerTheme();render()}
+sombreSys.addEventListener?.('change',()=>{if(themeChoisi()==='auto')appliquerTheme()});
+appliquerTheme();
+// Appli mise en arrière-plan (ou fermée) : on valide le champ en cours pour que rien ne se perde
+document.addEventListener('visibilitychange',()=>{if(document.hidden){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))a.blur()}});
 // Fermeture des fenêtres en douceur
 const _closeM2=closeM;closeM=function(){const m=$('#modalRoot .modal');if(!m)return _closeM2();m.classList.add('out');setTimeout(_closeM2,170)};
 // Petite vibration de réussite sur les messages ✅
@@ -1787,7 +2018,7 @@ const _toast=toast;toast=function(m){if(/^✅/.test(m))vibOk();_toast(m)};
 // Android : barre d'état, bouton retour, écran de démarrage, clavier
 if(natif()){
   document.documentElement.classList.add('natif');
-  try{P().StatusBar?.setOverlaysWebView({overlay:false});P().StatusBar?.setStyle({style:'LIGHT'});P().StatusBar?.setBackgroundColor({color:'#ffffff'})}catch(e){}
+  try{P().StatusBar?.setOverlaysWebView({overlay:false})}catch(e){}barreEtat();
   P().App?.addListener('backButton',()=>{
     if($('#dlgRoot')?.innerHTML)return dlgClose(null);
     if($('#modalRoot').innerHTML)return closeM();
@@ -1916,10 +2147,67 @@ async function rappelWA(id){const c=cli(id);if(!c)return;let t=(c.tel||'').repla
   if(t.length===8)t='235'+t;
   const a=document.createElement('a');a.href=`https://wa.me/${t}?text=${encodeURIComponent(msgCredit(c))}`;a.target='_blank';a.rel='noopener';a.click()}
 
+// ===================== LIEN DE SUIVI DU CLIENT =====================
+// Le client ouvre un lien et voit son compte en direct (lecture seule). Chaque client a un jeton secret (c.lien) ;
+// l'appli tient à jour un résumé dans comptes/{jeton} (nom, solde, mouvements). La page compte.html le lit sans connexion.
+const LIEN_BASE='https://abdel4564.github.io/ma-boutique/compte.html#';
+function tok(){const A='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(24));return Array.from(r,x=>A[x%A.length]).join('')}
+let cptH=null,cptSid=null,lienErr='',lienErrT=0,tCpt;const cptEnCours=new Set();
+function cptLire(){if(cptSid!==sid){cptSid=sid;try{cptH=JSON.parse(localStorage.getItem('magaza_cpt_'+sid))||{}}catch(e){cptH={}}}}
+function cptEcrire(){try{localStorage.setItem('magaza_cpt_'+sid,JSON.stringify(cptH))}catch(e){}}
+function compteResume(c,V,P){const z=c.zero,ap=d=>!z||d>z;
+  const court=s=>s.length>120?s.slice(0,118)+'…':s;
+  const mv=[...(V[c.id]||[]).filter(v=>ap(v.date)).map(v=>({d:v.date,t:court((v.bon?'Bon':'Achat')+' : '+v.lignes.map(l=>l.n+' × '+l.nom).join(', ')),m:v.total})),
+    ...(P[c.id]||[]).filter(p=>ap(p.date)).map(p=>({d:p.date,t:court(libPaie(p)),m:-p.montant}))].sort((a,b)=>b.d.localeCompare(a.d));
+  const I=identite();return {b:I.nom,tel:I.tel||'',nom:c.nom,solde:mv.reduce((a,x)=>a+x.m,0),zero:z||null,mv:mv.slice(0,80)}}
+function majComptes(){clearTimeout(tCpt);tCpt=setTimeout(majComptesMaintenant,1200)}
+// liens coupés : à effacer en ligne (file gardée par boutique jusqu'à confirmation ; seul le patron peut effacer)
+const cptCle=()=>'magaza_cpt_del_'+(sid||localStorage.getItem(SID_KEY));
+function cptFile(){try{return JSON.parse(localStorage.getItem(cptCle()))||[]}catch(e){return[]}}
+function cptFileSet(a){try{a.length?localStorage.setItem(cptCle(),JSON.stringify(a)):localStorage.removeItem(cptCle())}catch(e){}}
+function cptSuppr(){if(!patron())return;cptFile().forEach(t=>{if(cptEnCours.has(t))return;cptEnCours.add(t);const b=db().batch();b.delete(db().doc('comptes/'+t));b.delete(db().doc('comptesAcces/'+t));
+  const fin=()=>{cptEnCours.delete(t);cptFileSet(cptFile().filter(x=>x!==t))};b.commit().then(fin,e=>{if(e.code==='permission-denied')fin();else cptEnCours.delete(t)})})}
+function majComptesMaintenant(){
+  if(!enLigne()||shopStatut()!=='ok'||!mesCols().every(c=>ready[c]))return;
+  if(lienErr==='permission-denied'&&Date.now()-lienErrT<6e5)return; // règles pas encore publiées : nouvel essai dans 10 min
+  cptLire();cptSuppr();
+  const cs=S.clients.filter(c=>c.lien);if(!cs.length)return;
+  const V={},P={};S.ventes.forEach(v=>{if(v.paiement==='credit'&&!v.annule&&v.clientId)(V[v.clientId]=V[v.clientId]||[]).push(v)});S.paiements.forEach(p=>{(P[p.clientId]=P[p.clientId]||[]).push(p)});
+  const a=[];cs.forEach(c=>{const x=compteResume(c,V,P),hh=hJ(JSON.stringify(x));if(cptH[c.lien]!==hh)a.push([c.lien,x,hh])});
+  if(!a.length)return;const maj=new Date().toISOString();
+  // un client = un petit envoi : un refus ne bloque pas les autres
+  Promise.all(a.map(([t,x,hh])=>{cptH[t]=hh;const b=db().batch();b.set(db().doc('comptesAcces/'+t),{s:sid});b.set(db().doc('comptes/'+t),{...x,maj});
+    return b.commit().then(()=>null,e=>{delete cptH[t];return e})})).then(R=>{cptEcrire();const ko=R.filter(Boolean);
+    if(!ko.length){lienErr='';return}
+    if(ko.length===R.length){lienErr=ko[0].code||ko[0].message;lienErrT=Date.now();return}
+    lienErr='';let ch=false; // quelques jetons seulement refusés : déjà pris ailleurs, on en donne un nouveau
+    R.forEach((e,i)=>{if(e&&e.code==='permission-denied'){const c=S.clients.find(c=>c.lien===a[i][0]);if(c){c.lien=tok();ch=true}}});if(ch)save()})}
+function couperDoc(t){if(!t||!(sid||localStorage.getItem(SID_KEY)))return;if(cptH){delete cptH[t];cptEcrire()}const f=cptFile();if(!f.includes(t)){f.push(t);cptFileSet(f)}if(enLigne()&&shopStatut()==='ok')cptSuppr()}
+const lienDe=c=>LIEN_BASE+c.lien;
+function mLien(cid){const c=cli(cid);if(!c)return;if(!c.lien){c.lien=tok();save()}
+  const ok=enLigne()&&shopStatut()==='ok',lienErr0=lienErr;lienErr='';lienErrT=0;
+  modal(`<h2>Lien de suivi</h2><div class="mut">${esc(c.nom)} ouvre ce lien sur son téléphone et voit son compte en direct : ses bons, ses dépôts, ses paiements et ce qu’il doit. Il ne peut rien modifier ni supprimer.</div>
+   ${!ok?`<div class="card" style="margin-top:10px"><b class="org">La boutique n’est pas en ligne</b><div class="mut">Le lien marche une fois la boutique en ligne (Paramètres › Boutique en ligne).</div></div>`:lienErr0?`<div class="card" style="margin-top:10px"><b class="red">Lien pas encore actif</b><div class="mut">La boutique en ligne refuse encore ces envois (${esc(lienErr0)}). Les règles de sécurité de Firebase doivent être mises à jour.</div></div>`:''}
+   <div class="card" style="margin-top:10px;word-break:break-all;font-size:13px;user-select:text;-webkit-user-select:text">${esc(lienDe(c))}</div>
+   <button class="btn full" onclick="envoyerLien('${cid}')">${ic('msg')} Envoyer par WhatsApp</button>
+   <div class="row" style="margin-top:8px"><button class="btn sec" onclick="copierLien('${cid}')">Copier le lien</button><button class="btn sec" onclick="partagerLien('${cid}')">${ic('share')} Partager</button></div>
+   ${patron()?`<button class="btn sec full" style="margin-top:8px;color:var(--red)" onclick="couperLien('${cid}')">Couper ce lien</button>`:''}
+   <button class="btn sec full" style="margin-top:8px" onclick="mClientDet('${cid}')">Retour</button>`);
+  majComptes()}
+const texteLien=c=>`Bonjour ${c.nom}, voici le lien pour suivre votre compte à la boutique ${S.boutique} : ${lienDe(c)}`;
+function envoyerLien(cid){const c=cli(cid);if(!c)return;let t=(c.tel||'').replace(/\D/g,'');if(t.length===8)t='235'+t;
+  const a=document.createElement('a');a.href=`https://wa.me/${t}?text=${encodeURIComponent(texteLien(c))}`;a.target='_blank';a.rel='noopener';a.click()}
+async function copierLien(cid){const c=cli(cid);if(!c)return;try{await navigator.clipboard.writeText(lienDe(c));toast('📋 Lien copié')}catch(e){toast('Copie impossible : touchez le lien et copiez-le')}}
+async function partagerLien(cid){const c=cli(cid);if(!c)return;const o={title:'Compte '+c.nom,text:texteLien(c)};
+  try{if(natif()&&Capacitor.Plugins.Share)await Capacitor.Plugins.Share.share(o);else if(navigator.share)await navigator.share(o);else copierLien(cid)}catch(e){}}
+async function couperLien(cid){const c=cli(cid);if(!c||!c.lien)return;
+  if(!await ask('Couper ce lien ? Celui que vous avez envoyé ne marchera plus. Un nouveau lien sera prêt à envoyer.',{oui:'Couper'}))return;
+  couperDoc(c.lien);c.lien=tok();save();toast('Lien coupé · nouveau lien prêt');mLien(cid)}
+
 // ===================== CLÔTURE DE CAISSE =====================
 const BILLETS=[10000,5000,2000,1000,500];
 function attenduJour(ds){const vs=S.ventes.filter(v=>new Date(v.date).toDateString()===ds&&!v.annule&&v.paiement==='cash');
-  return vs.reduce((a,v)=>a+v.total,0)+S.paiements.filter(p=>new Date(p.date).toDateString()===ds).reduce((a,p)=>a+p.montant,0)-pretsDu(ds)}
+  return vs.reduce((a,v)=>a+v.total,0)+S.paiements.filter(p=>new Date(p.date).toDateString()===ds&&enCaisse(p)).reduce((a,p)=>a+p.montant,0)-pretsDu(ds)}
 const depJour=ds=>(S.depenses||[]).filter(d=>new Date(d.date).toDateString()===ds).reduce((a,d)=>a+d.montant,0);
 const caisseDu=ds=>(S.caisses||[]).filter(c=>new Date(c.date).toDateString()===ds).sort((a,b)=>b.date.localeCompare(a.date))[0];
 function mCaisse(ds){const prev=(S.caisses||[]).filter(c=>new Date(c.date)<new Date(ds)).sort((a,b)=>b.date.localeCompare(a.date))[0];

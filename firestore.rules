@@ -69,5 +69,30 @@ service cloud.firestore {
         allow delete: if estPatron(s);
       }
     }
+
+    // Lien de suivi d'un client.
+    // - comptesAcces/{jeton} : à quelle boutique appartient le jeton. Illisible pour tous ; le premier qui l'écrit le garde.
+    // - comptes/{jeton} : le résumé du compte, lu par le client avec son lien secret (sans compte), jamais listé ;
+    //   écrit seulement par l'équipe de la boutique propriétaire du jeton. Le code de la boutique n'y figure pas.
+    function boutiqueDuJeton(t) { return getAfter(/databases/$(db)/documents/comptesAcces/$(t)).data.s; }
+    match /comptesAcces/{t} {
+      allow read: if false;
+      allow create: if t.size() >= 20 && request.resource.data.keys().hasOnly(['s'])
+                    && request.resource.data.s is string
+                    && (estPatron(request.resource.data.s) || estVendeur(request.resource.data.s));
+      allow update: if request.resource.data.keys().hasOnly(['s'])
+                    && request.resource.data.s == resource.data.s
+                    && (estPatron(resource.data.s) || estVendeur(resource.data.s));
+      allow delete: if estPatron(resource.data.s);
+    }
+    match /comptes/{t} {
+      allow get: if t.size() >= 20;
+      allow list: if false;
+      allow create, update: if t.size() >= 20
+                    && existsAfter(/databases/$(db)/documents/comptesAcces/$(t))
+                    && !('s' in request.resource.data)
+                    && (estPatron(boutiqueDuJeton(t)) || estVendeur(boutiqueDuJeton(t)));
+      allow delete: if estPatron(get(/databases/$(db)/documents/comptesAcces/$(t)).data.s);
+    }
   }
 }

@@ -1,7 +1,7 @@
 {
-  "code": 9,
-  "version": "1.8",
+  "code": 10,
+  "version": "1.9",
   "taille": 30,
-  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.8/magaza.apk",
-  "notes": "Emballages : vous les saisissez dans l'ordre que vous voulez (gros carton, puis petits cartons, puis douzaines) et vous choisissez ce que chacun contient\nLe coût d'achat revient à sa valeur si vous retirez le prix d'un emballage\nPluriels corrigés (plateaux, bocaux, petits cartons)\nAffichage du stock corrigé sur les petits écrans\nArrivage : le coût se remet à jour quand vous changez d'emballage"
+  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.9/magaza.apk",
+  "notes": "Synchronisation sûre : une saisie faite pendant le chargement ou refusée n’est plus perdue, elle repart toute seule\nBon : écrivez le nom et le prix puis « Enregistrer le bon », sans toucher « + »\nDépôts d’argent ou de marchandise, avec un motif si vous voulez\nModifier ou supprimer un bon précis, supprimer un client\nLien de suivi : le client voit son compte en direct, sans pouvoir rien changer\nMode sombre et nouvelles icônes"
 }
