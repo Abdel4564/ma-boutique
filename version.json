@@ -1,7 +1,7 @@
 {
-  "code": 10,
-  "version": "1.9",
+  "code": 11,
+  "version": "1.10",
   "taille": 30,
-  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.9/magaza.apk",
-  "notes": "Synchronisation sûre : une saisie faite pendant le chargement ou refusée n’est plus perdue, elle repart toute seule\nBon : écrivez le nom et le prix puis « Enregistrer le bon », sans toucher « + »\nDépôts d’argent ou de marchandise, avec un motif si vous voulez\nModifier ou supprimer un bon précis, supprimer un client\nLien de suivi : le client voit son compte en direct, sans pouvoir rien changer\nMode sombre et nouvelles icônes"
+  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.10/magaza.apk",
+  "notes": "Nouveau produit plus simple : commencez par ce que vous achetez (ex. grand carton 50 000 F), puis ajoutez ce qu’il y a dedans, et dedans, jusqu’à la pièce\nLe prix d’achat de chaque niveau se calcule tout seul ; mettez le prix de vente de ceux que vous vendez et voyez le bénéfice\nStock : comptez-le en cartons, en douzaines ou en pièces\nLes produits déjà enregistrés gardent leurs prix et leurs emballages"
 }

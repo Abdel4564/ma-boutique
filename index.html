@@ -256,6 +256,7 @@ main{animation-duration:.12s!important}main.sl,main.sr{animation-duration:.16s!i
 .act .ai{width:50px;height:50px;border-radius:12.5px}.act .ai svg{width:27px;height:27px;stroke-width:2}
 .alert .ai{width:34px;height:34px;border-radius:8.5px}.alert .ai svg{width:20px;height:20px;stroke-width:2}
 .ai>svg{width:20px;height:20px;stroke-width:2;flex:none}.act .ai>svg{width:27px;height:27px}
+.nv{position:relative;border:1px solid var(--bd);background:var(--card);border-radius:16px;padding:10px 12px 12px;margin:16px 0 0 calc(var(--d)*8px)}.nvc{position:absolute;top:-17px;left:16px;color:var(--mut);transform:rotate(90deg);line-height:0}.nvc svg{width:16px;height:16px}.nvt{display:flex;align-items:center;gap:8px;font-size:14px}.nvt>span:nth-child(2){flex:1;min-width:0}.nvb{width:24px;height:24px;border-radius:7px;background:linear-gradient(180deg,#22c7a0,#0b6e5f);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;flex:none}.nvt .x{padding:4px 10px}.nvi{margin-top:6px;font-size:13px}.nvi:empty{display:none}.nv label{margin-top:6px}.nvplus{display:flex;align-items:center;justify-content:center;gap:6px}.nvplus svg{width:18px;height:18px}#nvbas{margin-top:14px}
 [hidden]{display:none!important}.tint{background:#f0fdfa}html.dark .tint{background:rgba(16,163,127,.12)}
 .quick button.dc.on{background:#ecfdf5;border-color:var(--pri)}html.dark .quick button.dc.on{background:rgba(16,163,127,.2);color:#5fe0bd;border-color:#1cc096}
 html.dark .hdr-cash small,html.dark .shr{color:#3dd6ad}html.dark [style*="color:var(--pri)"]{color:#3dd6ad!important}
@@ -602,39 +603,161 @@ function vStockList(){
   $('#slist').innerHTML=ps.map(p=>`<div class="it" onclick="mEditProd('${p.id}')"><div class="lft"><span class="pico">${vign(p)}</span><div style="min-width:0;overflow-wrap:anywhere"><b>${esc(p.nom)}</b><div class="mut">${esc(p.cat)} · ${p.formats.length} format(s)${p.exp?' · exp. '+new Date(p.exp).toLocaleDateString('fr-FR'):''}</div></div></div>
    <div style="text-align:right;flex:none"><b class="${p.stock<=0?'red':p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b>${detailEmb(p,p.stock)?`<div class="mut" style="font-size:11px;max-width:min(170px,34vw)">${esc(detailEmb(p,p.stock))}</div>`:''}${p.stock<=0?'<div><span class="badge b-red">fini</span></div>':p.stock<=p.seuil?'<div><span class="badge b-org">à racheter</span></div>':''}</div></div>`).join('')||'<div class="mut">Aucun produit</div>';
 }
-let ef=[],ee=[];
+let ef=[],nv=[],nvAncre=null,nvAutres=[],nvFixe=false,nvTouche=false,nvStU='';
+// ---- Produit : achat et vente par niveaux (grand carton › mini-carton › douzaine › pièce…, sans limite) ----
+// nv = niveaux du plus grand au plus petit : {id,label,par,pv,fid}. par = combien du niveau suivant dans 1 de ce niveau ;
+// pour le dernier : combien d'unités de base (1 pour une pièce, 1000 g pour un kg). pv = prix de vente (0 = pas vendu ainsi).
+// Le prix d'achat est porté par UN niveau (nvAncre = {id, prix}) : celui où vous l'avez tapé ; tous les autres se calculent.
+// À l'enregistrement on écrit aussi p.emb (emballages, lus par l'arrivage, le stock, les courses) et p.formats (formats de vente).
+const nvQ=i=>{let q=1;for(let k=i;k<nv.length;k++)q*=(+nv[k].par||0);return Math.round(q*1000)/1000};
+function nvCout(){if(!nvAncre)return 0;const i=nv.findIndex(x=>x.id===nvAncre.id),q=i>=0?nvQ(i):0;return q>0&&nvAncre.prix>0?nvAncre.prix/q:0}
+const nvBaseNom=u=>u==='g'?'kg':u==='ml'?'litre':'Pièce';
+const nvUn=(n)=>{const k=$('#e_un')?.value||'piece';return k==='piece'?(n>1?'pièces':'pièce'):UNITES[k]};
+const nvNom=(i,n)=>{const l=(nv[i]&&nv[i].label.trim())||(i===nv.length-1?nvBaseNom($('#e_un')?.value):'emballage');return n>1?plEmb(l,n):l.toLowerCase()};
+const arr2=v=>Math.round(v*100)/100;
+// Niveaux d'un produit existant (ou ancien : reconstruits depuis ses emballages et ses formats)
+function nvDepuis(p){
+  const u=p.unite||'piece',fm=(p.formats||[]).map(f=>({...f})),pris=new Set();nvAutres=[];
+  const ancien=!(Array.isArray(p.niveaux)&&p.niveaux.length);
+  const prendre=(q,fid)=>{let f=fid&&fm.find(f=>f.id===fid&&!pris.has(f.id));if(!f&&ancien)f=fm.find(f=>!pris.has(f.id)&&Math.abs((+f.qte||0)-q)<1e-6);if(f)pris.add(f.id);return f};
+  let L=[];
+  const okNiv=Array.isArray(p.niveaux)&&p.niveaux.length&&p.niveaux.every(x=>+x.par>0)&&(()=>{let q=1;const Q=p.niveaux.map(x=>x).reverse().map(x=>q*=+x.par).reverse();
+    return p.niveaux.every((x,i)=>Q[i]<=1||(p.emb||[]).some(e=>e.id===x.id&&Math.abs(e.qte-Q[i])<1e-6))})();
+  const neuf=!p.niveaux&&!(p.emb||[]).length&&!(p.formats||[]).length;
+  if(okNiv){
+    L=p.niveaux.map(x=>({id:x.id||uid(),label:x.label||'',par:+x.par,pv:0,fid:x.fid||'',pa:+x.pa||0}));
+    const ids=new Set(L.map(x=>x.id));nvAutres=(p.emb||[]).filter(e=>!ids.has(e.id)&&e.qte>0).map(e=>({...e}));
+  }else if(neuf){L=[{id:uid(),label:u==='piece'?'':nvBaseNom(u),par:u==='piece'?1:1000,pv:0,fid:''}]}
+  else{
+    const E=normEmb(p.emb).filter(x=>x.qte>0).sort((a,b)=>b.qte-a.qte),ch=[];
+    E.forEach(x=>{const d=ch[ch.length-1],r=d&&d.qte/x.qte;if(!d||(x.qte<d.qte&&Math.abs(r-Math.round(r))<1e-6))ch.push(x);else nvAutres.push(x)});
+    const qs=ch.map(x=>x.qte);L=ch.map(x=>({id:x.id,label:x.label||'',par:0,pv:0,fid:''}));
+    if(u==='piece'){if(!ch.length||qs[qs.length-1]>1){const f1=fm.find(f=>Math.abs(f.qte-1)<1e-6);L.push({id:uid(),label:f1?(f1.label||'').replace(/^1\s+/,'').replace(/^./,c=>c.toUpperCase())||'Pièce':'Pièce',par:1,pv:0,fid:''});qs.push(1)}}
+    else if(!ch.length){L.push({id:uid(),label:nvBaseNom(u),par:1000,pv:0,fid:''});qs.push(1000)}
+    L.forEach((x,i)=>{x.par=i<L.length-1?arr2(qs[i]/qs[i+1])||1:qs[i]});
+  }
+  nv=L;
+  for(let i=nv.length-1;i>=0;i--){const f=prendre(nvQ(i),nv[i].fid);if(f){nv[i].pv=+f.prix||0;nv[i].fid=f.id}else nv[i].fid=''}
+  ef=fm.filter(f=>!pris.has(f.id));
+  // prix d'achat : celui tapé (pa), sinon le prix du plus grand emballage connu, sinon le coût moyen
+  const ka=nv.findIndex(x=>x.pa>0),eb=nv.map(x=>(p.emb||[]).find(e=>e.id===x.id&&e.prix>0)).find(Boolean);
+  nvAncre=ka>=0?{id:nv[ka].id,prix:nv[ka].pa}:eb?{id:eb.id,prix:+eb.prix}:p.cout>0&&nvQ(0)>0?{id:nv[0].id,prix:p.cout*nvQ(0)}:null;
+  nv.forEach(x=>delete x.pa);nvTouche=false;nvStU='';
+}
 function mEditProd(id,code){
   const p=id?prod(id):{nom:'',cat:cats()[0],ico:'',unite:'piece',stock:0,cout:0,seuil:5,formats:[],code:code||''};if(!id&&code)setTimeout(()=>nomDepuisCode(code),300);
-  ef=p.formats.length?p.formats.map(f=>({...f})):[{id:uid(),label:'1 pièce',prix:0,qte:1}];
-  ee=normEmb(p.emb);
+  nvDepuis(p);nvFixe=!!id;
   modal(`<h2>${id?'Modifier':'Nouveau'} produit</h2>
-   <input id="e_ico" type="hidden" value="${esc(p.ico||'')}"><label>Nom</label><input id="e_nom" value="${esc(p.nom)}">
+   <input id="e_ico" type="hidden" value="${esc(p.ico||'')}"><label>Nom du produit</label><input id="e_nom" value="${esc(p.nom)}" placeholder="ex. Lait en poudre">
    ${blocPhoto('prod',p.photo,'Photo du produit')}
    <label>Code-barres</label><div class="row" style="gap:8px"><input id="e_code" data-id="${id||''}" value="${esc(p.code||'')}" placeholder="Scanner ou taper le code">${peutScan()?`<button class="btn sec" style="flex:0 0 52px;padding:0" onclick="scanCode()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
    <div class="row"><div><label>Catégorie</label><select id="e_cat">${cats().map(c=>`<option ${c===p.cat?'selected':''}>${c}</option>`).join('')}</select></div>
-   <div><label>Compté en</label><select id="e_un" onchange="drawF();drawE()">${Object.entries(UNITES).map(([k,l])=>`<option value="${k}" ${k===p.unite?'selected':''}>${l}</option>`).join('')}</select></div></div>
-   <div class="row"><div><label>Stock actuel (<span class="un"></span>)</label><input id="e_st" type="number" value="${Math.round(p.stock*100)/100}"></div>
-   <div><label>Alerte si moins de</label><input id="e_se" type="number" value="${p.seuil}"></div></div>
-   <div class="row"><div><label>Prix d'achat par <span class="un"></span></label><input id="e_co" type="number" step="any" value="${p.cout}" data-base="${+p.cout||0}" oninput="this.dataset.base=this.value"></div>
+   <div><label>Compté en</label><select id="e_un" onchange="nvUnite()">${Object.entries(UNITES).map(([k,l])=>`<option value="${k}" ${k===p.unite?'selected':''}>${l}</option>`).join('')}</select></div></div>
+   <h3 style="margin:16px 0 2px">Achat et vente</h3>
+   <div class="mut">Commencez par ce que vous achetez (ex. le grand carton) et son prix. Ajoutez ensuite ce qu’il y a dedans, puis dedans, jusqu’à la plus petite unité. Le prix d’achat de chaque niveau se calcule tout seul ; mettez le prix de vente de ceux que vous vendez.</div>
+   <button class="btn sec full nvplus" style="margin-top:10px" onclick="nvAjout(-1)">${ic('plus')} Un emballage plus grand au-dessus</button>
+   <div id="nvlist"></div>
+   <button class="btn full nvplus" id="nvbas" onclick="nvAjout(nv.length-1)"></button>
+   <details class="panel" style="margin-top:10px" ${ef.length?'open':''}><summary>Autres prix de vente <span class="mut">(ex. 3 pour 1 000 F, demi-kg)</span></summary>
+    <div class="frow mut" style="margin-top:6px"><span>Nom</span><span>Prix F</span><span>Qté (<span class="un"></span>)</span><span></span></div>
+    <div id="flist"></div><button class="btn sec full" onclick="ef.push({id:uid(),label:'',prix:0,qte:1});drawF()">+ Ajouter un prix</button></details>
+   ${nvAutres.length?`<details class="panel" style="margin-top:8px"><summary>Autres emballages d’achat <span class="mut">(${nvAutres.length})</span></summary><div id="nvautres"></div></details>`:''}
+   <h3 style="margin:16px 0 2px">Stock</h3>
+   <div class="row"><div><label>Stock actuel</label><input id="e_st" type="number" inputmode="decimal" step="any" value="${Math.round(p.stock*1000)/1000}" oninput="nvStockInfo()"></div>
+   <div><label>Compté en</label><select id="e_stu" onchange="nvStockU()"></select></div></div><div class="mut" id="e_sti"></div>
+   <div class="row"><div><label>Alerte si moins de (<span class="un"></span>)</label><input id="e_se" type="number" inputmode="decimal" step="any" value="${p.seuil}"></div>
    <div><label>📅 Date d'expiration</label><input id="e_ex" type="date" value="${p.exp||''}"></div></div>
    ${modules().pharmacie?`<label>N° de lot</label><input id="e_lot" value="${esc(p.lot||'')}">`:''}
    ${modules().services?`<label class="opt" style="border:0"><input type="checkbox" id="e_svc" ${p.service?'checked':''}><div><b>Prestation / service</b><div class="mut">Pas de stock : la quantité n’est jamais comptée ni alertée.</div></div></label>`:''}
-   <h3 style="margin:14px 0 4px">Formats de vente</h3><div class="mut">Chaque format a son prix et la quantité qu’il retire du stock.</div>
-   <div class="frow mut" style="margin-top:6px"><span>Nom</span><span>Prix F</span><span>Qté (<span class="un"></span>)</span><span></span></div>
-   <div id="flist"></div><button class="btn sec full" onclick="ef.push({id:uid(),label:'',prix:0,qte:1});drawF()">+ Ajouter un format</button>
-   <button class="btn sec full" style="margin-top:6px" onclick="fmtsDepuisEmb()">Un format de vente par emballage</button>
-   <h3 style="margin:16px 0 4px">📦 Emballages d'achat</h3><div class="mut">Comment il arrive du grossiste. Pour chaque emballage, indiquez ce qu’il contient : un autre emballage ou des unités. Le total se calcule tout seul, dans l’ordre que vous voulez.</div>
-      <div id="elist"></div><div class="row" style="margin-top:2px"><button class="btn sec" onclick="addE()">+ Ajouter un emballage</button><button class="btn sec" id="e_dz" onclick="addE('Douzaine',12)">+ Douzaine</button></div>
-   <div id="emarge" class="card tint" style="margin-top:10px" hidden></div>
    <div class="row" style="margin-top:14px">${id?`<button class="btn red" style="flex:0" onclick="ask('Supprimer ce produit ?').then(o=>{if(o){phDel(prod('${id}').photo);S.produits=S.produits.filter(x=>x.id!=='${id}');save();closeM();render()}})">🗑</button>`:''}
    <button class="btn sec" onclick="closeM()">Annuler</button><button class="btn" onclick="saveProd('${id||''}')">Enregistrer</button></div>`);
-  drawF();drawE();
+  drawNv();drawF();drawAutres();
 }
 function drawF(){
-  const u=UNITES[$('#e_un').value];document.querySelectorAll('.un').forEach(e=>e.textContent=u);
-  $('#flist').innerHTML=ef.map((f,i)=>`<div class="frow"><input value="${esc(f.label)}" oninput="ef[${i}].label=this.value" placeholder="">
-   <input type="number" value="${f.prix}" oninput="ef[${i}].prix=+this.value;margeE()"><input type="number" step="any" value="${f.qte}" oninput="ef[${i}].qte=+this.value">
-   <button class="x" onclick="ef.splice(${i},1);drawF()">×</button></div>`).join('');
+  const u=UNITES[$('#e_un').value];document.querySelectorAll('.un').forEach(e=>e.textContent=u==='pièce'?'pièces':u);
+  $('#flist').innerHTML=ef.map((f,i)=>`<div class="frow"><input value="${esc(f.label)}" oninput="ef[${i}].label=this.value" placeholder="ex. 3 pour">
+   <input type="number" inputmode="numeric" value="${f.prix||''}" oninput="ef[${i}].prix=+this.value"><input type="number" inputmode="decimal" step="any" value="${f.qte}" oninput="ef[${i}].qte=+this.value">
+   <button class="x" onclick="ef.splice(${i},1);drawF()" aria-label="Retirer">×</button></div>`).join('');
+}
+function drawAutres(){const e=$('#nvautres');if(!e)return;
+  e.innerHTML=nvAutres.map((x,i)=>`<div class="it" style="cursor:default"><span>${esc(x.label||'Emballage')} <span class="mut">= ${x.qte} ${nvUn(x.qte)}${x.prix?' · acheté '+F(x.prix):''}</span></span><button class="x" onclick="nvAutres.splice(${i},1);drawAutres()" aria-label="Retirer">×</button></div>`).join('')||'<div class="mut">Aucun</div>'}
+function drawNv(){
+  const der=nv.length-1,piece=$('#e_un').value==='piece',baseFixe=piece&&nvFixe;
+  $('#nvlist').innerHTML=nv.map((x,i)=>`<div class="nv" style="--d:${Math.min(i,4)}">
+   ${i?`<div class="nvc">${ic('chev')}</div>`:''}
+   <div class="nvt"><span class="nvb">${i+1}</span><span id="nvH${i}">${nvTitre(i)}</span>${nv.length>1&&!(baseFixe&&i===der)?`<button class="x" onclick="nvRetirer(${i})" aria-label="Retirer ce niveau">×</button>`:''}</div>
+   <div class="row" style="margin-top:6px">${i?`<div style="flex:0 0 92px"><label>Combien ?</label><input type="number" inputmode="decimal" step="any" min="0" value="${nv[i-1].par||''}" oninput="nvPar(${i-1},this.value)"></div>`:''}
+    <div><label>${i?'De quoi ?':'Nom'}</label><input value="${esc(x.label)}" placeholder="${!i&&!der?'ex. Grand carton, ou Pièce':i===der?esc(nvBaseNom($('#e_un').value)):i?'ex. Mini-carton':'ex. Grand carton'}" oninput="nv[${i}].label=this.value;nvMaj()"></div></div>
+   ${i===der&&!piece?`<div class="row"><div><label>1 ${esc(x.label||nvBaseNom($('#e_un').value))} = combien de ${UNITES[$('#e_un').value]} ?</label><input type="number" inputmode="decimal" step="any" min="0" value="${x.par||''}" oninput="nvPar(${i},this.value)"></div></div>`:''}
+   <div class="row"><div><label>Prix d’achat (F)</label><input id="nvA${i}" type="number" inputmode="decimal" step="any" placeholder="${nvAncre?'—':'facultatif'}" oninput="nvAchat(${i},this.value)" onblur="nvMaj(-1)"></div>
+    <div><label>Prix de vente (F)</label><input type="number" inputmode="numeric" value="${x.pv||''}" placeholder="pas vendu ainsi" oninput="nv[${i}].pv=+this.value;nvMaj()"></div></div>
+   <div class="mut nvi" id="nvI${i}"></div></div>`).join('');
+  nvMaj(-1);
+}
+function nvTitre(i){return i?`Dans 1 <b>${esc(nvNom(i-1,1))}</b>, il y a…`:nv.length>1?'Vous l’achetez en…':'Vous l’achetez et le vendez en…'}
+// met à jour les montants calculés sans redessiner (le curseur reste où il est)
+function nvMaj(saisi){
+  const c=nvCout(),der=nv.length-1;
+  nv.forEach((x,i)=>{const q=nvQ(i),pa=c*q,a=$('#nvA'+i),h=$('#nvH'+i);if(h)h.innerHTML=nvTitre(i);
+    if(a&&i!==saisi&&document.activeElement!==a)a.value=nvAncre&&nvAncre.id===x.id?arr2(nvAncre.prix):pa?arr2(pa<100?pa:Math.round(pa)):'';
+    const t=[];if(q>0&&(i<der||q!==1))t.push(`1 ${esc(nvNom(i,1))} = <b>${q}</b> ${nvUn(q)}`);
+    if(x.pv>0&&pa>0){const b=x.pv-pa;t.push(`bénéfice <b class="${b>=0?'grn':'red'}">${F(Math.round(b))}</b> (${Math.round(b/pa*100)} %)`)}
+    else if(x.pv>0&&q>0&&!c)t.push('mettez un prix d’achat pour voir le bénéfice');
+    const e=$('#nvI'+i);if(e)e.innerHTML=t.join(' · ')});
+  const b=$('#nvbas');if(b)b.innerHTML=nvFixe&&$('#e_un').value==='piece'?`${ic('plus')} ${der?'Ajouter un emballage dans 1 '+esc(nvNom(der-1,1)):'Ajouter un emballage (paquet, carton…)'}`:`${ic('plus')} Ajouter ce qu’il y a ${nv[der].label.trim()?'dans 1 '+esc(nvNom(der,1)):'dedans'}`;
+  nvStock();
+}
+function nvAchat(i,v){nvTouche=true;if(+v>0)nvAncre={id:nv[i].id,prix:+v};else if(nvAncre&&nvAncre.id===nv[i].id)nvAncre=null;nvMaj(i)}
+function nvPar(i,v){nv[i].par=+v;nvTouche=true;nvMaj()}
+// ajouter un niveau sous le niveau i (i = -1 : un emballage plus grand au-dessus de tout)
+function nvAjout(i){nvTouche=true;
+  if(i===nv.length-1&&nvFixe&&$('#e_un').value==='piece'){const n={id:uid(),label:'',par:0,pv:0,fid:''};if(i>0)nv[i-1].par=0;nv.splice(i,0,n);drawNv();
+    const el=document.querySelectorAll('#nvlist .nv')[i];if(el){el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>el.querySelector(i?'input[type=number]':'input:not([type])')?.focus(),250)}return}
+  if(i<0){nv.unshift({id:uid(),label:'',par:0,pv:0,fid:''});}
+  else{const der=i===nv.length-1,piece=$('#e_un').value==='piece',n={id:uid(),label:'',par:0,pv:0,fid:''};
+    if(der){n.par=piece?1:0;nv[i].par=0}nv.splice(i+1,0,n)}
+  // le prix tapé reste sur son niveau ; s'il n'y en a pas, rien à garder
+  if(nvAncre&&!nv.some(x=>x.id===nvAncre.id))nvAncre=null;
+  drawNv();const k=i<0?0:i+1,el=document.querySelectorAll('#nvlist .nv')[k];if(el){el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>el.querySelector(k?'input[type=number]':'input:not([type])')?.focus(),250)}
+}
+// retirer un niveau : son contenu remonte dans le niveau du dessus (les quantités ne changent pas)
+function nvRetirer(i){nvTouche=true;const c=nvCout(),der=nv.length-1,piece=$('#e_un').value==='piece',vz=i>0?i-1:1,pv0=c*nvQ(vz),vzId=nv[vz]&&nv[vz].id;
+  if(i>0&&i<der)nv[i-1].par=arr2((+nv[i-1].par||0)*(+nv[i].par||0));
+  else if(i>0&&i===der)nv[i-1].par=piece?1:arr2((+nv[i-1].par||0)*(+nv[i].par||0));
+  const x=nv[i];nv.splice(i,1);
+  if(nvAncre&&nvAncre.id===x.id)nvAncre=pv0>0&&vzId?{id:vzId,prix:pv0}:null;
+  drawNv()}
+function nvUnite(){nvTouche=true;const u=$('#e_un').value,d=nv[nv.length-1];
+  if(u==='piece')d.par=1;else if(!(d.par>1)){d.par=1000;if(!d.label.trim()||/^pi[eè]ce$/i.test(d.label.trim()))d.label=nvBaseNom(u)}
+  drawNv();drawF()}
+// stock : on peut le compter en cartons, en douzaines… ; il est gardé en unités de base
+function nvStock(){const s=$('#e_stu');if(!s)return;const L=nv.map((x,i)=>[x.id,nvQ(i),nvNom(i,2)]).filter(([,q])=>q>0);
+  if(!L.some(([,q])=>q===1))L.push(['base',1,nvUn(2)]);const ok=L.some(([id])=>id===nvStU);
+  s.innerHTML=L.map(([id,q,l])=>`<option value="${q}" data-id="${id}" ${(ok?id===nvStU:q===1)?'selected':''}>${esc(l)}</option>`).join('');s.dataset.q=s.value;nvStockInfo()}
+function nvStockU(){const s=$('#e_stu'),o=+s.dataset.q||1,n=+s.value||1,st=$('#e_st');nvStU=s.selectedOptions[0]?.dataset.id||'';
+  if(st.value!==''&&o!==n)st.value=arr2((+st.value||0)*o/n);s.dataset.q=n;nvStockInfo()}
+function nvStockInfo(){const e=$('#e_sti');if(!e)return;const q=(+$('#e_st').value||0)*(+$('#e_stu').value||1);
+  const t=$('#e_un').value==='piece'?detailEmb({unite:'piece',emb:nv.map((x,i)=>({label:nvNom(i,1),qte:nvQ(i)}))},q):'';
+  e.innerHTML=(+$('#e_stu').value||1)!==1&&q?`= <b>${arr2(q)}</b> ${nvUn(q)}${t?' ('+esc(t)+')':''}`:t?esc(t):''}
+function saveProd(id){
+  const nom=$('#e_nom').value.trim();if(!nom){$('#e_nom').focus();return toast('Écrivez le nom du produit')}
+  const der=nv.length-1,piece=$('#e_un').value==='piece';
+  for(let i=0;i<nv.length;i++)if(!(+nv[i].par>0)){const x=document.querySelectorAll('#nvlist .nv')[i<der?i+1:i];x?.scrollIntoView({block:'center'});
+    return toast(i<der?'Combien de « '+nvNom(i+1,2)+' » dans 1 '+nvNom(i,1)+' ?':'1 '+nvNom(i,1)+' = combien de '+UNITES[$('#e_un').value]+' ?')}
+  if(piece)nv[der].par=1;
+  const q=nv.map((_,i)=>nvQ(i)),cout=nvCout();
+  const lv=nv.map((x,i)=>({id:x.id,label:x.label.trim()||(i===der?nvBaseNom($('#e_un').value):'Emballage '+(i+1)),par:+x.par,pv:+x.pv||0,fid:+x.pv>0?(x.fid||uid()):'',...(nvAncre&&nvAncre.id===x.id?{pa:nvAncre.prix}:{})}));
+  const fs=lv.map((x,i)=>[x,i]).filter(([x])=>x.pv>0).reverse().map(([x,i])=>({id:x.fid,label:x.label,prix:x.pv,qte:q[i]}))
+    .concat(ef.filter(f=>f.prix>0&&f.qte>0).map(f=>({...f,label:f.label||F(f.prix)})));
+  if(!fs.length)return toast('Mettez au moins un prix de vente');
+  const pr0=id?prod(id):null,garde=pr0&&!nvTouche,ePx=(x,i)=>{const o=garde&&(pr0.emb||[]).find(e=>e.id===x.id&&e.prix>0&&Math.abs(e.qte-q[i])<1e-6);return o?o.prix:nvAncre&&nvAncre.id===x.id?nvAncre.prix:cout?Math.round(cout*q[i]):0};
+  const emb=lv.map((x,i)=>({id:x.id,label:x.label,par:x.par,sous:i<der&&q[i+1]>1?lv[i+1].id:'',qte:q[i],prix:ePx(x,i)})).filter(e=>e.qte>1)
+    .concat(nvAutres.filter(e=>!lv.some(x=>x.id===e.id)).map(e=>({...e,sous:'',par:e.qte}))).sort((a,b)=>a.qte-b.qte);
+  const pr=pr0,un=+$('#e_stu').value||1,svc=$('#e_svc')?.checked;
+  const d={niveaux:lv.map(({pv,...x})=>x),emb,code:$('#e_code').value.trim(),photo:finPhoto('prod',pr?.photo||''),nom,ico:$('#e_ico').value||'',cat:$('#e_cat').value,unite:$('#e_un').value,
+    stock:svc?0:Math.round((+$('#e_st').value||0)*un*1000)/1000,seuil:svc?0:+$('#e_se').value||0,cout:garde&&pr.cout>0?pr.cout:cout||0,exp:$('#e_ex').value||'',lot:$('#e_lot')?$('#e_lot').value.trim():(pr?.lot||''),service:$('#e_svc')?svc:!!pr?.service,formats:fs};
+  if(id)Object.assign(prod(id),d);else S.produits.push({id:uid(),...d});
+  save();closeM();render();toast('✅ Enregistré');
 }
 // Emballages en chaîne : chaque emballage contient « par » fois un autre emballage (sous = son id) ou des unités de base (sous = '').
 // L'ordre de saisie est libre. qte (en unités de base) est recalculée et reste le champ lu partout ailleurs.
@@ -649,49 +772,11 @@ function normEmb(emb){
     if(t){x.sous=t.id;x.par=x.qte/t.qte}else{x.sous='';x.par=x.qte||0}
   });
   recalcE(L);return L}
-// y dépend-il de x (y lui-même, ou construit dessus) ?
-function dependE(y,x){const m=new Map(ee.map(z=>[z.id,z]));let k=0;for(let c=y;c&&k++<60;c=c.sous?m.get(c.sous):null)if(c===x)return true;return false}
-function recalcE(L){L=L||ee;const m=new Map(L.map(x=>[x.id,x])),fait=new Map(),pile=new Set();
+function recalcE(L){const m=new Map(L.map(x=>[x.id,x])),fait=new Map(),pile=new Set();
   const q=x=>{if(fait.has(x.id))return fait.get(x.id);pile.add(x.id);let base=1;const s=x.sous?m.get(x.sous):null;
     if(s&&!pile.has(s.id))base=q(s);else if(x.sous)x.sous='';// lien perdu ou en boucle : on revient aux unités
     pile.delete(x.id);const v=Math.round((+x.par||0)*base*1000)/1000;fait.set(x.id,v);x.qte=v;return v};
   L.forEach(x=>q(x))}
-function addE(label,par){if(label&&ee.some(x=>x.label===label&&!x.sous))return toast('Déjà dans la liste');
-  ee.push({id:uid(),label:label||(ee.length?'Carton':'Paquet'),par:par||0,sous:'',qte:par||0,prix:0});drawE()}
-function delE(i){const x=ee[i];recalcE();ee.forEach(y=>{if(y.sous===x.id){y.par=y.qte;y.sous=''}});ee.splice(i,1);drawE()}
-function eMaj(maj){recalcE();ee.forEach((x,i)=>{const e=document.getElementById('eq'+i);if(e)e.textContent=x.qte>0?'= '+x.qte+' '+uniteQte(x.qte):''});
-  document.querySelectorAll('#elist select option[value]').forEach(o=>{const y=o.value&&ee.find(z=>z.id===o.value);if(y)o.textContent=y.label||'Emballage'});margeE(maj)}
-function uniteQte(n){const k=$('#e_un').value;return k==='piece'?(n>1?'pièces':'pièce'):UNITES[k]}
-function uniteEmb(){const k=$('#e_un').value;return k==='piece'?'pièces':UNITES[k]}
-function drawE(){
-  recalcE();const u=uniteEmb();const dz=$('#e_dz');if(dz)dz.style.display=$('#e_un').value==='piece'?'':'none';
-  $('#elist').innerHTML=ee.map((x,i)=>`<div style="border:1px solid #e5e9ef;border-radius:12px;padding:10px;margin:8px 0">
-   <div style="display:flex;gap:8px"><input value="${esc(x.label)}" oninput="ee[${i}].label=this.value;eMaj()" placeholder="Nom de l'emballage"><button class="x" onclick="delE(${i})" aria-label="Retirer">×</button></div>
-   <div class="row" style="margin-top:8px"><div><label>Combien dedans ?</label><input type="number" inputmode="decimal" step="any" min="0" value="${x.par||''}" oninput="ee[${i}].par=+this.value;eMaj(1)"></div>
-   <div><label>De quoi ?</label><select onchange="ee[${i}].sous=this.value;drawE();margeE(1)"><option value="">${u}</option>${ee.filter(y=>!dependE(y,x)).map(y=>`<option value="${y.id}" ${y.id===x.sous?'selected':''}>${esc(y.label||'Emballage')}</option>`).join('')}</select></div></div>
-   <div class="row" style="margin-top:8px"><div><label>Acheté (F)</label><input type="number" inputmode="numeric" value="${x.prix||''}" oninput="ee[${i}].prix=+this.value;eMaj(1)"></div>
-   <div class="mut" id="eq${i}" style="align-self:end;padding-bottom:12px"></div></div></div>`).join('');
-  ee.forEach((x,i)=>{const e=document.getElementById('eq'+i);if(e)e.textContent=x.qte>0?'= '+x.qte+' '+uniteQte(x.qte):''});margeE();
-}
-function fmtsDepuisEmb(){recalcE();if(!ee.some(x=>x.qte>0))return toast('Ajoutez d’abord un emballage');const b=ef.filter(f=>f.prix>0&&f.qte>0).sort((a,c)=>a.qte-c.qte)[0],pu=b?b.prix/b.qte:0;let n=0;
-  ee.filter(x=>x.qte>0).forEach(x=>{if(ef.some(f=>f.qte===x.qte))return;ef.push({id:uid(),label:x.label||'Emballage',prix:Math.round(pu*x.qte),qte:x.qte});n++});
-  drawF();toast(n?n+' format(s) ajouté(s), '+(pu?'vérifiez les prix':'mettez leur prix'):'Chaque emballage a déjà son format')}
-// calcule le prix d'achat unitaire et le bénéfice par emballage
-function margeE(maj){const u=UNITES[$('#e_un').value],ok=ee.filter(x=>x.qte>0).sort((a,b)=>a.qte-b.qte),best=ef.filter(f=>f.prix>0&&f.qte>0).sort((a,b)=>a.qte-b.qte)[0];
-  const ref=ok.find(x=>x.prix>0);if(maj){const c=$('#e_co');c.value=ref?Math.round(ref.prix/ref.qte*100)/100:c.dataset.base}
-  if(!ok.length){$('#emarge').hidden=true;return}
-  $('#emarge').hidden=false;
-  $('#emarge').innerHTML=ok.map(x=>{const co=x.prix||(+$('#e_co').value||0)*x.qte,ca=best?x.qte*best.prix/best.qte:0,
-     sous=x.sous&&ee.find(y=>y.id===x.sous);
-    return `<div style="margin:3px 0"><b>${esc(x.label||'Emballage')}</b> = ${x.qte} ${u}${x.qte>1&&u==="pièce"?"s":""}${sous&&x.par?' ('+x.par+' '+esc(plEmb(sous.label,x.par))+')':''}${co?' · acheté '+F(co):''}${ca?' · revendu '+F(ca):''}${co&&ca?` · bénéfice <b class="${ca-co>=0?'grn':'red'}">${F(ca-co)}</b>`:''}</div>`}).join('');
-}
-function saveProd(id){
-  const nom=$('#e_nom').value.trim();if(!nom)return toast('Nom ?');
-  const fs=ef.filter(f=>f.prix>0&&f.qte>0).map(f=>({...f,label:f.label||F(f.prix)}));if(!fs.length)return toast('Au moins un format avec prix et quantité');
-  recalcE();const pr=id?prod(id):null,d={emb:ee.filter(x=>x.qte>0).sort((a,b)=>a.qte-b.qte).map(x=>({...x,label:x.label||'Emballage'})),code:$('#e_code').value.trim(),photo:finPhoto('prod',pr?.photo||''),nom,ico:$('#e_ico').value||'',cat:$('#e_cat').value,unite:$('#e_un').value,stock:$('#e_svc')?.checked?0:+$('#e_st').value||0,seuil:$('#e_svc')?.checked?0:+$('#e_se').value||0,cout:+$('#e_co').value||0,exp:$('#e_ex').value||'',lot:$('#e_lot')?$('#e_lot').value.trim():(pr?.lot||''),service:$('#e_svc')?$('#e_svc').checked:!!pr?.service,formats:fs};
-  if(id)Object.assign(prod(id),d);else S.produits.push({id:uid(),...d});
-  save();closeM();render();toast('✅ Enregistré');
-}
 function mArrivage(){
   modal(`<h2>🚚 Arrivage (achat en gros)</h2><div class="mut">Ajoutez au stock ce que vous venez d’acheter chez le grossiste.</div>
    <label>Produit</label><div class="row" style="gap:8px"><select id="a_p" onchange="arrInfo()">${S.produits.map(p=>`<option value="${p.id}">${esc(p.nom)}</option>`).join('')}</select>${peutScan()?`<button class="btn sec" style="flex:0 0 52px;padding:0" onclick="scanArr()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
