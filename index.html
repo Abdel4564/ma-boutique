@@ -257,6 +257,7 @@ main{animation-duration:.12s!important}main.sl,main.sr{animation-duration:.16s!i
 .alert .ai{width:34px;height:34px;border-radius:8.5px}.alert .ai svg{width:20px;height:20px;stroke-width:2}
 .ai>svg{width:20px;height:20px;stroke-width:2;flex:none}.act .ai>svg{width:27px;height:27px}
 .nv{position:relative;border:1px solid var(--bd);background:var(--card);border-radius:16px;padding:10px 12px 12px;margin:16px 0 0 calc(var(--d)*8px)}.nvc{position:absolute;top:-17px;left:16px;color:var(--mut);transform:rotate(90deg);line-height:0}.nvc svg{width:16px;height:16px}.nvt{display:flex;align-items:center;gap:8px;font-size:14px}.nvt>span:nth-child(2){flex:1;min-width:0}.nvb{width:24px;height:24px;border-radius:7px;background:linear-gradient(180deg,#22c7a0,#0b6e5f);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;flex:none}.nvt .x{padding:4px 10px}.nvi{margin-top:6px;font-size:13px}.nvi:empty{display:none}.nv label{margin-top:6px}.nvplus{display:flex;align-items:center;justify-content:center;gap:6px}.nvplus svg{width:18px;height:18px}#nvbas{margin-top:14px}
+.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}.stc{margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}.stc span{display:block;overflow-wrap:anywhere}.stc span::first-letter{text-transform:uppercase}.sttot{margin:8px 0 2px;font-size:15px}
 [hidden]{display:none!important}.tint{background:#f0fdfa}html.dark .tint{background:rgba(16,163,127,.12)}
 .quick button.dc.on{background:#ecfdf5;border-color:var(--pri)}html.dark .quick button.dc.on{background:rgba(16,163,127,.2);color:#5fe0bd;border-color:#1cc096}
 html.dark .hdr-cash small,html.dark .shr{color:#3dd6ad}html.dark [style*="color:var(--pri)"]{color:#3dd6ad!important}
@@ -603,7 +604,7 @@ function vStockList(){
   $('#slist').innerHTML=ps.map(p=>`<div class="it" onclick="mEditProd('${p.id}')"><div class="lft"><span class="pico">${vign(p)}</span><div style="min-width:0;overflow-wrap:anywhere"><b>${esc(p.nom)}</b><div class="mut">${esc(p.cat)} · ${p.formats.length} format(s)${p.exp?' · exp. '+new Date(p.exp).toLocaleDateString('fr-FR'):''}</div></div></div>
    <div style="text-align:right;flex:none"><b class="${p.stock<=0?'red':p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b>${detailEmb(p,p.stock)?`<div class="mut" style="font-size:11px;max-width:min(170px,34vw)">${esc(detailEmb(p,p.stock))}</div>`:''}${p.stock<=0?'<div><span class="badge b-red">fini</span></div>':p.stock<=p.seuil?'<div><span class="badge b-org">à racheter</span></div>':''}</div></div>`).join('')||'<div class="mut">Aucun produit</div>';
 }
-let ef=[],nv=[],nvAncre=null,nvAutres=[],nvFixe=false,nvTouche=false,nvStU='';
+let ef=[],nv=[],nvAncre=null,nvAutres=[],nvFixe=false,nvTouche=false,nvStN={},nvSt0=0;
 // ---- Produit : achat et vente par niveaux (grand carton › mini-carton › douzaine › pièce…, sans limite) ----
 // nv = niveaux du plus grand au plus petit : {id,label,par,pv,fid}. par = combien du niveau suivant dans 1 de ce niveau ;
 // pour le dernier : combien d'unités de base (1 pour une pièce, 1000 g pour un kg). pv = prix de vente (0 = pas vendu ainsi).
@@ -642,7 +643,11 @@ function nvDepuis(p){
   // prix d'achat : celui tapé (pa), sinon le prix du plus grand emballage connu, sinon le coût moyen
   const ka=nv.findIndex(x=>x.pa>0),eb=nv.map(x=>(p.emb||[]).find(e=>e.id===x.id&&e.prix>0)).find(Boolean);
   nvAncre=ka>=0?{id:nv[ka].id,prix:nv[ka].pa}:eb?{id:eb.id,prix:+eb.prix}:p.cout>0&&nvQ(0)>0?{id:nv[0].id,prix:p.cout*nvQ(0)}:null;
-  nv.forEach(x=>delete x.pa);nvTouche=false;nvStU='';
+  nv.forEach(x=>delete x.pa);nvTouche=false;
+  // stock actuel réparti en emballages : 2 678 pièces → 3 grands cartons, 1 mini-carton, 1 douzaine, 2 pièces
+  nvStN={};nvSt0=+p.stock||0;let rs=Math.round(nvSt0*1000)/1000;
+  if(rs>0)nv.forEach((x,i)=>{const q=nvQ(i);if(q>1){const n=Math.floor(rs/q+1e-9);if(n>0){nvStN[x.id]=n;rs=Math.round((rs-n*q)*1000)/1000}}});
+  if(rs){const b=nv.findIndex((x,i)=>nvQ(i)===1);nvStN[b>=0?nv[b].id:'base']=rs}
 }
 function mEditProd(id,code){
   const p=id?prod(id):{nom:'',cat:cats()[0],ico:'',unite:'piece',stock:0,cout:0,seuil:5,formats:[],code:code||''};if(!id&&code)setTimeout(()=>nomDepuisCode(code),300);
@@ -663,8 +668,8 @@ function mEditProd(id,code){
     <div id="flist"></div><button class="btn sec full" onclick="ef.push({id:uid(),label:'',prix:0,qte:1});drawF()">+ Ajouter un prix</button></details>
    ${nvAutres.length?`<details class="panel" style="margin-top:8px"><summary>Autres emballages d’achat <span class="mut">(${nvAutres.length})</span></summary><div id="nvautres"></div></details>`:''}
    <h3 style="margin:16px 0 2px">Stock</h3>
-   <div class="row"><div><label>Stock actuel</label><input id="e_st" type="number" inputmode="decimal" step="any" value="${Math.round(p.stock*1000)/1000}" oninput="nvStockInfo()"></div>
-   <div><label>Compté en</label><select id="e_stu" onchange="nvStockU()"></select></div></div><div class="mut" id="e_sti"></div>
+   <div class="mut">Écrivez ce qui reste dans chaque case, par exemple 3 grands cartons, 1 mini-carton, 1 douzaine et 2 pièces. L’appli fait le total.</div>
+   <div id="e_stl" class="stg"></div><div class="sttot" id="e_sti"></div>
    <div class="row"><div><label>Alerte si moins de (<span class="un"></span>)</label><input id="e_se" type="number" inputmode="decimal" step="any" value="${p.seuil}"></div>
    <div><label>📅 Date d'expiration</label><input id="e_ex" type="date" value="${p.exp||''}"></div></div>
    ${modules().pharmacie?`<label>N° de lot</label><input id="e_lot" value="${esc(p.lot||'')}">`:''}
@@ -731,14 +736,12 @@ function nvUnite(){nvTouche=true;const u=$('#e_un').value,d=nv[nv.length-1];
   if(u==='piece')d.par=1;else if(!(d.par>1)){d.par=1000;if(!d.label.trim()||/^pi[eè]ce$/i.test(d.label.trim()))d.label=nvBaseNom(u)}
   drawNv();drawF()}
 // stock : on peut le compter en cartons, en douzaines… ; il est gardé en unités de base
-function nvStock(){const s=$('#e_stu');if(!s)return;const L=nv.map((x,i)=>[x.id,nvQ(i),nvNom(i,2)]).filter(([,q])=>q>0);
-  if(!L.some(([,q])=>q===1))L.push(['base',1,nvUn(2)]);const ok=L.some(([id])=>id===nvStU);
-  s.innerHTML=L.map(([id,q,l])=>`<option value="${q}" data-id="${id}" ${(ok?id===nvStU:q===1)?'selected':''}>${esc(l)}</option>`).join('');s.dataset.q=s.value;nvStockInfo()}
-function nvStockU(){const s=$('#e_stu'),o=+s.dataset.q||1,n=+s.value||1,st=$('#e_st');nvStU=s.selectedOptions[0]?.dataset.id||'';
-  if(st.value!==''&&o!==n)st.value=arr2((+st.value||0)*o/n);s.dataset.q=n;nvStockInfo()}
-function nvStockInfo(){const e=$('#e_sti');if(!e)return;const q=(+$('#e_st').value||0)*(+$('#e_stu').value||1);
-  const t=$('#e_un').value==='piece'?detailEmb({unite:'piece',emb:nv.map((x,i)=>({label:nvNom(i,1),qte:nvQ(i)}))},q):'';
-  e.innerHTML=(+$('#e_stu').value||1)!==1&&q?`= <b>${arr2(q)}</b> ${nvUn(q)}${t?' ('+esc(t)+')':''}`:t?esc(t):''}
+function nvStockL(){const L=nv.map((x,i)=>({id:x.id,q:nvQ(i),l:x.label.trim()?plEmb(x.label,2):nvNom(i,2)})).filter(o=>o.q>0);if(!L.some(o=>o.q===1))L.push({id:'base',q:1,l:nvUn(2)});return L}
+function nvStock(){const e=$('#e_stl');if(!e)return;const L=nvStockL(),sig=L.map(o=>o.id+':'+o.l).join('|');
+  if(e.dataset.sig!==sig){e.dataset.sig=sig;e.innerHTML=L.map(o=>`<label class="stc"><span>${esc(o.l)}</span><input type="number" inputmode="decimal" step="any" min="0" data-id="${o.id}" value="${nvStN[o.id]||''}" placeholder="0" oninput="nvStN['${o.id}']=+this.value||0;nvStockInfo()"></label>`).join('')}
+  nvStockInfo()}
+const nvStockTot=()=>Math.round(nvStockL().reduce((a,o)=>a+(+nvStN[o.id]||0)*o.q,0)*1000)/1000;
+function nvStockInfo(){const e=$('#e_sti');if(!e)return;const q=nvStockTot();e.innerHTML=`Total en stock : <b>${arr2(q)}</b> ${nvUn(q)}`}
 function saveProd(id){
   const nom=$('#e_nom').value.trim();if(!nom){$('#e_nom').focus();return toast('Écrivez le nom du produit')}
   const der=nv.length-1,piece=$('#e_un').value==='piece';
@@ -753,9 +756,9 @@ function saveProd(id){
   const pr0=id?prod(id):null,garde=pr0&&!nvTouche,ePx=(x,i)=>{const o=garde&&(pr0.emb||[]).find(e=>e.id===x.id&&e.prix>0&&Math.abs(e.qte-q[i])<1e-6);return o?o.prix:nvAncre&&nvAncre.id===x.id?nvAncre.prix:cout?Math.round(cout*q[i]):0};
   const emb=lv.map((x,i)=>({id:x.id,label:x.label,par:x.par,sous:i<der&&q[i+1]>1?lv[i+1].id:'',qte:q[i],prix:ePx(x,i)})).filter(e=>e.qte>1)
     .concat(nvAutres.filter(e=>!lv.some(x=>x.id===e.id)).map(e=>({...e,sous:'',par:e.qte}))).sort((a,b)=>a.qte-b.qte);
-  const pr=pr0,un=+$('#e_stu').value||1,svc=$('#e_svc')?.checked;
+  const pr=pr0,svc=$('#e_svc')?.checked;
   const d={niveaux:lv.map(({pv,...x})=>x),emb,code:$('#e_code').value.trim(),photo:finPhoto('prod',pr?.photo||''),nom,ico:$('#e_ico').value||'',cat:$('#e_cat').value,unite:$('#e_un').value,
-    stock:svc?0:Math.round((+$('#e_st').value||0)*un*1000)/1000,seuil:svc?0:+$('#e_se').value||0,cout:garde&&pr.cout>0?pr.cout:cout||0,exp:$('#e_ex').value||'',lot:$('#e_lot')?$('#e_lot').value.trim():(pr?.lot||''),service:$('#e_svc')?svc:!!pr?.service,formats:fs};
+    stock:svc?0:nvStockTot(),seuil:svc?0:+$('#e_se').value||0,cout:garde&&pr.cout>0?pr.cout:cout||0,exp:$('#e_ex').value||'',lot:$('#e_lot')?$('#e_lot').value.trim():(pr?.lot||''),service:$('#e_svc')?svc:!!pr?.service,formats:fs};
   if(id)Object.assign(prod(id),d);else S.produits.push({id:uid(),...d});
   save();closeM();render();toast('✅ Enregistré');
 }
