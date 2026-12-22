@@ -258,6 +258,7 @@ main{animation-duration:.12s!important}main.sl,main.sr{animation-duration:.16s!i
 .ai>svg{width:20px;height:20px;stroke-width:2;flex:none}.act .ai>svg{width:27px;height:27px}
 .nv{position:relative;border:1px solid var(--bd);background:var(--card);border-radius:16px;padding:10px 12px 12px;margin:16px 0 0 calc(var(--d)*8px)}.nvc{position:absolute;top:-17px;left:16px;color:var(--mut);transform:rotate(90deg);line-height:0}.nvc svg{width:16px;height:16px}.nvt{display:flex;align-items:center;gap:8px;font-size:14px}.nvt>span:nth-child(2){flex:1;min-width:0}.nvb{width:24px;height:24px;border-radius:7px;background:linear-gradient(180deg,#22c7a0,#0b6e5f);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;flex:none}.nvt .x{padding:4px 10px}.nvi{margin-top:6px;font-size:13px}.nvi:empty{display:none}.nv label{margin-top:6px}.nvplus{display:flex;align-items:center;justify-content:center;gap:6px}.nvplus svg{width:18px;height:18px}#nvbas{margin-top:14px}
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}.stc{margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}.stc span{display:block;overflow-wrap:anywhere}.stc span::first-letter{text-transform:uppercase}.sttot{margin:8px 0 2px;font-size:15px}
+.tri{display:flex;align-items:center;gap:6px;margin:8px 0 10px;overflow-x:auto;scrollbar-width:none}.tri::-webkit-scrollbar{display:none}.tri .mut{font-size:12px;flex:none}.tri button{flex:none;border:1px solid var(--bd2);background:var(--card);color:var(--txt);border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.tri button.on{background:var(--pri);border-color:var(--pri);color:#fff}.trv{font-size:12px;color:var(--pri)}html.dark .trv{color:#3dd6ad}
 [hidden]{display:none!important}.tint{background:#f0fdfa}html.dark .tint{background:rgba(16,163,127,.12)}
 .quick button.dc.on{background:#ecfdf5;border-color:var(--pri)}html.dark .quick button.dc.on{background:rgba(16,163,127,.2);color:#5fe0bd;border-color:#1cc096}
 html.dark .hdr-cash small,html.dark .shr{color:#3dd6ad}html.dark [style*="color:var(--pri)"]{color:#3dd6ad!important}
@@ -816,18 +817,47 @@ function saveArr(){
 }
 
 // ===================== CRÉDITS =====================
+// Recherche (nom, téléphone, montant, article, motif) et tri (plus dû, dernier mouvement, nom)
+let credQ='',credTri=localStorage.getItem('magaza_tri_cred')||'du';
+const sansAcc=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function credIndex(){const V={},P={};
+  S.ventes.forEach(v=>{if(v.clientId&&v.paiement==='credit'&&!v.annule)(V[v.clientId]=V[v.clientId]||[]).push(v)});
+  S.paiements.forEach(p=>{if(p.clientId)(P[p.clientId]=P[p.clientId]||[]).push(p)});
+  return S.clients.map(c=>{const vs=V[c.id]||[],ps=P[c.id]||[];
+    const mv=[...vs.map(v=>({d:v.date,t:(v.bon?'Bon':'Achat')+' : '+v.lignes.map(l=>l.n+' × '+l.nom).join(', '),m:v.total,x:v.lignes.map(l=>l.nom+' '+(l.label||'')).join(' ')})),
+      ...ps.map(p=>({d:p.date,t:libPaie(p),m:p.montant,x:(p.motif||'')+' '+libPaie(p)}))];
+    const der=[...vs.map(v=>v.modifie||v.date),...ps.map(p=>p.modifie||p.date),c.zero||'',c.maj||''].reduce((a,x)=>x>a?x:a,'');
+    return {...c,d:dette(c.id),der,mv}})}
+function credTrouve(c,q){if(!q)return {ok:true};const t=sansAcc(q).trim(),chif=q.replace(/[\s.]/g,''),num=/^\d+$/.test(chif)&&chif.length>=2;
+  if(sansAcc(c.nom).includes(t)||sansAcc(c.nif).includes(t))return {ok:true};
+  if(num&&String(c.tel||'').replace(/\D/g,'').includes(chif))return {ok:true};
+  if(num&&String(Math.abs(Math.round(c.d))).includes(chif))return {ok:true,why:'solde '+F(Math.abs(c.d))};
+  const m=[...c.mv].sort((x,y)=>y.d.localeCompare(x.d)).find(x=>sansAcc(x.t+' '+x.x).includes(t)||(num&&String(Math.round(x.m)).includes(chif)));
+  if(m)return {ok:true,why:m.t+' · '+F(m.m)+' · '+new Date(m.d).toLocaleDateString('fr-FR')};
+  if(sansAcc(c.rappelNote).includes(t))return {ok:true,why:'rappel : '+c.rappelNote};
+  return {ok:false}}
+const quand=d=>{if(!d)return '';const j=Math.floor((Date.now()-new Date(d))/864e5);return j<=0?"aujourd'hui":j===1?'hier':j<7?'il y a '+j+' j':new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
 function vClients(){
-  const cs=S.clients.map(c=>({...c,d:dette(c.id)})).sort((a,b)=>b.d-a.d);
+  const cs=credIndex();
   const tot=cs.reduce((a,c)=>a+Math.max(0,c.d),0),avs=cs.filter(c=>c.d<0),tav=avs.reduce((a,c)=>a-c.d,0);
+  const foc=document.activeElement&&document.activeElement.id==='cq',pos=foc?document.activeElement.selectionStart:0;
   $('#app').innerHTML=`<div class="pghead"><h2>Crédits</h2><span class="mut">${cs.filter(c=>c.d>0).length} client(s) doivent</span></div>
    <div class="card"><div class="mut">Total des crédits dehors</div><div class="big red">${F(tot)}</div>${tav?`<div class="mut" style="margin-top:4px">Avances (dépôts restants) : <b class="grn">${F(tav)}</b> · ${avs.length} client(s)</div>`:''}
    <div class="row" style="margin-top:12px"><button class="btn grn" style="white-space:nowrap" onclick="mChoixDepot()">💰 Dépôt</button><button class="btn" onclick="mChoixBon()">${ic('bon').replace('<svg','<svg width=18 height=18')} Bon</button><button class="btn sec" onclick="mClient()">${ic('plus').replace('<svg','<svg width=18 height=18')} Client</button></div></div>
-   <div class="card list">${cs.map(c=>`<div class="it" onclick="mClientDet('${c.id}')"><div class="lft"><span class="av ${c.d>0?'red':'grn'}">${esc(ini(c.nom))}</span><div><b>${esc(c.nom)}</b><div class="mut">${esc(c.tel)||'pas de numéro'}</div></div></div>${c.d>0?`<span style="display:flex;align-items:center;gap:8px"><b class="red">${F(c.d)}</b><button class="wab" onclick="event.stopPropagation();rappelWA('${c.id}')" aria-label="Rappel WhatsApp">💬</button></span>`:c.d<0?`<b class="grn">Avance ${F(-c.d)}</b>`:'<span class="badge b-grn">à jour</span>'}</div>`).join('')||'<div class="mut">Aucun client</div>'}</div>`;
+   <div class="search">${ic('search')}<input id="cq" type="search" placeholder="Nom, téléphone, montant, article, motif…" value="${esc(credQ)}" oninput="credQ=this.value;vClientsList()" enterkeyhint="search">${credQ?`<button class="scanb" onclick="credQ='';$('#cq').value='';vClientsList();$('#cq').focus()" aria-label="Effacer">×</button>`:''}</div>
+   <div class="tri"><span class="mut">Trier :</span>${[['du','Plus dû'],['recent','Derniers mouvements'],['nom','Nom']].map(([k,t])=>`<button class="${credTri===k?'on':''}" onclick="credTri='${k}';localStorage.setItem('magaza_tri_cred','${k}');document.querySelectorAll('.tri button').forEach(b=>b.classList.toggle('on',b===this));vClientsList()">${t}</button>`).join('')}</div>
+   <div class="card list" id="clist"></div>`;
+  vClientsList(cs);
+  if(foc){const i=$('#cq');i.focus();try{i.setSelectionRange(pos,pos)}catch(e){}}
 }
+function vClientsList(cs){cs=cs||credIndex();const q=credQ.trim();
+  const L=cs.map(c=>({c,r:credTrouve(c,q)})).filter(o=>o.r.ok);
+  L.sort((x,y)=>credTri==='recent'?(y.c.der||'').localeCompare(x.c.der||''):credTri==='nom'?x.c.nom.localeCompare(y.c.nom,'fr'):(y.c.d-x.c.d)||(y.c.der||'').localeCompare(x.c.der||''));
+  $('#clist').innerHTML=!L.length?`<div class="mut">${q?'Aucun client ne correspond à « '+esc(q)+' »':'Aucun client'}</div>`:(q?`<div class="mut" style="padding:2px 0 6px">${L.length} résultat${L.length>1?'s':''} pour « ${esc(q)} »</div>`:'')+L.map(({c,r})=>`<div class="it" onclick="mClientDet('${c.id}')"><div class="lft"><span class="av ${c.d>0?'red':'grn'}">${esc(ini(c.nom))}</span><div style="min-width:0;overflow-wrap:anywhere"><b>${esc(c.nom)}</b><div class="mut">${esc(c.tel)||'pas de numéro'}${c.der?' · '+quand(c.der):''}</div>${r.why?`<div class="mut trv">${esc(r.why)}</div>`:''}</div></div>${c.d>0?`<span style="display:flex;align-items:center;gap:8px;flex:none"><b class="red">${F(c.d)}</b><button class="wab" onclick="event.stopPropagation();rappelWA('${c.id}')" aria-label="Rappel WhatsApp">💬</button></span>`:c.d<0?`<b class="grn" style="flex:none">Avance ${F(-c.d)}</b>`:'<span class="badge b-grn">à jour</span>'}</div>`).join('')||`<div class="mut">${q?'Aucun client ne correspond':'Aucun client'}</div>`}
 function mClient(id){
   const c=id?cli(id):{nom:'',tel:'',nif:''};
   modal(`<h2>${id?'Modifier':'Nouveau'} client</h2><label>Nom</label><input id="c_n" value="${esc(c.nom)}"><label>Téléphone</label><input id="c_t" type="tel" value="${esc(c.tel)}"><label>NIF du client (facultatif, pour les entreprises)</label><input id="c_f" value="${esc(c.nif||'')}">
-   <button class="btn full" style="margin-top:12px" onclick="const n=$('#c_n').value.trim();if(!n)return;${id?`Object.assign(cli('${id}'),{nom:n,tel:$('#c_t').value,nif:$('#c_f').value.trim()})`:`const nc={id:uid(),nom:n,tel:$('#c_t').value,nif:$('#c_f').value.trim(),lien:tok()};S.clients.push(nc);setTimeout(()=>toastAct('✅ Client ajouté','Envoyer son lien',()=>mLien(nc.id)),300)`};save();closeM();render()">Enregistrer</button>`);
+   <button class="btn full" style="margin-top:12px" onclick="const n=$('#c_n').value.trim();if(!n)return;${id?`Object.assign(cli('${id}'),{nom:n,tel:$('#c_t').value,nif:$('#c_f').value.trim(),maj:new Date().toISOString()})`:`const nc={id:uid(),nom:n,tel:$('#c_t').value,nif:$('#c_f').value.trim(),lien:tok(),maj:new Date().toISOString()};S.clients.push(nc);setTimeout(()=>toastAct('✅ Client ajouté','Envoyer son lien',()=>mLien(nc.id)),300)`};save();closeM();render()">Enregistrer</button>`);
 }
 function ini(n){return (n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
 function mClientDet(id){

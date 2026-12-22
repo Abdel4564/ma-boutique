@@ -1,7 +1,7 @@
 {
-  "code": 12,
-  "version": "1.11",
+  "code": 13,
+  "version": "1.12",
   "taille": 30,
-  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.11/magaza.apk",
-  "notes": "Stock : une case par emballage. Écrivez par exemple 3 grands cartons, 1 mini-carton, 1 douzaine et 2 pièces : l’appli fait le total\nEn ouvrant un produit, le stock est déjà réparti dans les cases"
+  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.12/magaza.apk",
+  "notes": "Crédits : barre de recherche par nom, téléphone, montant, article ou motif\nTrier par plus dû, derniers mouvements ou nom\nSous chaque client : la date de son dernier mouvement, et ce qui a été trouvé"
 }
