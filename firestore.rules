@@ -21,11 +21,30 @@ service cloud.firestore {
     function estVendeur(s) {
       return connecte() && boutique(s).membres.get(request.auth.uid, {}).get('statut', '') == 'ok';
     }
+    // Administrateur MAGAZA (page admin.html) : gère les abonnements de toutes les boutiques
+    function superAdmin() {
+      return connecte() && request.auth.token.email == 'abdoulaye.mht6390@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function cfgMagaza() { return /databases/$(db)/documents/config/magaza; }
+    function essaiJours() { return exists(cfgMagaza()) ? int(get(cfgMagaza()).data.get('essaiJours', 7)) : 7; }
+    // Abonnement : pas de fiche = pas encore réglé (autorisé) ; coupé = plus rien ne s'écrit ;
+    // fini = encore 3 jours pour laisser partir ce qui a été saisi hors ligne avant la fin.
+    function aboOk(s) {
+      let p = /databases/$(db)/documents/abonnements/$(s);
+      return !exists(p) || (get(p).data.get('statut', '') != 'coupe'
+        && (get(p).data.get('fin', null) == null || get(p).data.fin + duration.value(3, 'd') > request.time));
+    }
 
     match /shops/{s} {
-      allow read: if connecte();
+      // lire une boutique par son code (pour la rejoindre) ; la liste : seulement ses propres boutiques, ou l'administrateur MAGAZA
+      allow get: if connecte();
+      allow list: if superAdmin() || (connecte() && (resource.data.owner == request.auth.uid
+                    || resource.data.membres[request.auth.uid].role == 'admin'
+                    || resource.data.membres[request.auth.uid].role == 'vendeur'));
       allow create: if connecte() && request.resource.data.owner == request.auth.uid
-                    && request.resource.data.membres.size() == 0;
+                    && request.resource.data.membres.size() == 0
+                    && s.matches('^[A-Za-z0-9_-]{3,40}$');
       allow update: if (connecte() && resource.data.owner == request.auth.uid
                         && request.resource.data.owner == resource.data.owner)
                     || (adminAccepte() && request.resource.data.owner == resource.data.owner)
@@ -58,16 +77,46 @@ service cloud.firestore {
       match /{col}/{id} {
         // les carnets et les soldes Airtel / Moov sont privés au patron
         allow read: if estPatron(s) || (estVendeur(s) && !(col in ['carnets', 'soldes']));
-        allow create: if estPatron(s)
-                      || (estVendeur(s) && col in ['ventes', 'paiements', 'clients']);
-        allow update: if estPatron(s)
+        allow create: if aboOk(s) && (estPatron(s)
+                      || (estVendeur(s) && col in ['ventes', 'paiements', 'clients']));
+        allow update: if aboOk(s) && (estPatron(s)
                       || (estVendeur(s) && col == 'produits'
                           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock']))
                       || (estVendeur(s) && col == 'clients')
                     || (estVendeur(s) && col in ['ventes', 'paiements']
-                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['num', 'pdf']));
-        allow delete: if estPatron(s);
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['num', 'pdf'])));
+        allow delete: if aboOk(s) && estPatron(s);
       }
+    }
+
+    // Abonnement d'une boutique : lu par son équipe, écrit par l'administrateur MAGAZA.
+    // Le propriétaire crée seulement l'essai gratuit, une fois, et pas plus long que prévu (config/magaza.essaiJours, 7 par défaut).
+    match /abonnements/{s} {
+      allow get: if superAdmin() || estPatron(s) || estVendeur(s);
+      allow list: if superAdmin();
+      allow create: if superAdmin() || (connecte() && boutique(s).owner == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['statut', 'plan', 'debut', 'fin'])
+                    && request.resource.data.statut == 'essai' && request.resource.data.plan == 'essai'
+                    && request.resource.data.debut is timestamp && request.resource.data.fin is timestamp
+                    && request.resource.data.debut <= request.time + duration.value(1, 'd')
+                    && request.resource.data.fin <= request.time + duration.value(essaiJours() + 1, 'd'));
+      allow update, delete: if superAdmin();
+    }
+    // Dernière activité d'une boutique (version de l'appli, quelques chiffres) : écrite par le propriétaire, lue par l'administrateur seul
+    match /activite/{s} {
+      allow get, list: if superAdmin();
+      allow create, update: if connecte() && boutique(s).owner == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['vu', 'ownerEmail', 'appli', 'stats'])
+                    && request.resource.data.vu == request.time
+                    && request.resource.data.ownerEmail == request.auth.token.email
+                    && request.resource.data.appli is string && request.resource.data.appli.size() < 40
+                    && request.resource.data.stats is map && request.resource.data.stats.keys().hasOnly(['produits', 'clients', 'ventes30']);
+      allow delete: if superAdmin();
+    }
+    // Réglages MAGAZA (durée d'essai, tarifs, numéro WhatsApp) : lus par l'appli, écrits par l'administrateur.
+    match /config/{d} {
+      allow read: if true;
+      allow write: if superAdmin();
     }
 
     // Lien de suivi d'un client.

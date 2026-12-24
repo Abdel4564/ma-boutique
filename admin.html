@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f2f2f7">
+<title>MAGAZA · Administration</title>
+<link rel="icon" href="icon.svg">
+<script>(function(){try{var t=localStorage.getItem('magaza_theme')||'auto';if(t==='sombre'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}})()</script>
+<script src="config.js"></script>
+<style>
+/* ===== MAGAZA Administration — style iPhone (Réglages) ===== */
+:root{--bg:#f2f2f7;--cell:#fff;--txt:#000;--mut:#8a8a8e;--sep:rgba(60,60,67,.18);--pri:#0b7d6a;--blue:#007aff;--red:#ff3b30;--grn:#34c759;--org:#ff9500;--fill:rgba(118,118,128,.12);--sh:0 1px 0 rgba(0,0,0,.02)}
+html.dark{color-scheme:dark;--bg:#000;--cell:#1c1c1e;--txt:#fff;--mut:#8d8d93;--sep:rgba(84,84,88,.6);--blue:#0a84ff;--red:#ff453a;--grn:#30d158;--org:#ff9f0a;--fill:rgba(118,118,128,.24)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.35;-webkit-font-smoothing:antialiased;padding-bottom:40px}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+header .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+header img{width:34px;height:34px;border-radius:9px;flex:none}
+header b{font-size:16px;letter-spacing:.2px}header small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn{border:0;background:var(--fill);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--blue);flex:none}
+.hbtn svg{width:19px;height:19px}
+main{max-width:780px;margin:auto;padding:6px 16px}
+h1{font-size:32px;font-weight:700;letter-spacing:.3px;margin:14px 4px 10px}
+.gt{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.2px;margin:22px 16px 7px}
+.gf{font-size:13px;color:var(--mut);margin:7px 16px 0}
+.grp{background:var(--cell);border-radius:12px;overflow:hidden;box-shadow:var(--sh)}
+.cell{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:46px;position:relative;cursor:default}
+.cell[onclick]{cursor:pointer}.cell[onclick]:active{background:var(--fill)}
+.cell+.cell::before{content:"";position:absolute;top:0;right:0;left:56px;border-top:.5px solid var(--sep)}
+.grp.noico .cell+.cell::before{left:16px}
+.cm{flex:1;min-width:0}.cm b{font-weight:600;display:block;overflow-wrap:anywhere}.cm .mut{font-size:13.5px}
+.cr{text-align:right;flex:none;max-width:52%;color:var(--mut);font-size:15px;overflow-wrap:anywhere}
+.chev{width:9px;height:15px;color:#c4c4c7;flex:none}html.dark .chev{color:#5a5a5e}
+.mut{color:var(--mut)}.sm{font-size:12.5px}.st{margin:3px 0 1px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+/* Icônes façon iPhone : carré arrondi coloré, dessin blanc */
+.ti{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;color:#fff;flex:none;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+.ti svg{width:19px;height:19px;stroke-width:2.1}
+.ti.big{width:44px;height:44px;border-radius:10.5px;font-weight:700;font-size:16px}.ti.big svg{width:26px;height:26px}
+.ti.hero{width:74px;height:74px;border-radius:17px;font-size:27px;font-weight:700;margin:0 auto}
+.t-blue{background:linear-gradient(180deg,#45a3ff,#0a6cf0)}.t-grn{background:linear-gradient(180deg,#4fd86b,#26a541)}.t-org{background:linear-gradient(180deg,#ffb340,#ff8a00)}
+.t-red{background:linear-gradient(180deg,#ff6259,#ee3127)}.t-vio{background:linear-gradient(180deg,#c875f2,#9a44d4)}.t-ind{background:linear-gradient(180deg,#7b79f0,#4f4cd8)}
+.t-teal{background:linear-gradient(180deg,#45c4dc,#1d9ab5)}.t-yel{background:linear-gradient(180deg,#ffcf33,#f5a700)}.t-gray{background:linear-gradient(180deg,#a2a2a8,#7c7c84)}
+.t-pri{background:linear-gradient(180deg,#1cc096,#0b7d6a)}.t-pink{background:linear-gradient(180deg,#ff6b8b,#f2305a)}
+/* Chiffres */
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--cell);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;cursor:pointer;border:2px solid transparent;transition:border-color .15s;min-width:0}
+.kpi.on{border-color:var(--blue)}
+.kpi .n{font-size:24px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi .l{font-size:13px;color:var(--mut);font-weight:600}
+.kpi .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+@media(max-width:520px){.kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi .n{font-size:21px}}
+/* Recherche et tri */
+.srch{display:flex;align-items:center;gap:6px;background:var(--fill);border-radius:10px;padding:0 10px;margin:14px 0 10px}
+.srch svg{width:17px;height:17px;color:var(--mut);flex:none}
+.srch input{border:0;background:none;outline:none;padding:9px 0;width:100%;font-size:16px}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px;overflow-x:auto;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1;border:0;background:none;border-radius:7px;padding:6px 10px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.seg button.on{background:var(--cell);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+html.dark .seg button.on{background:#636366}
+.bar{display:flex;gap:8px;align-items:center;margin-top:8px}.bar .mut{font-size:13px;white-space:nowrap}
+.bar select{border:0;background:var(--fill);border-radius:9px;padding:6px 10px;font-size:13.5px;font-weight:600;color:var(--blue);outline:none}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.p-grn{background:rgba(52,199,89,.16);color:#248a3d}.p-org{background:rgba(255,149,0,.16);color:#c93400}.p-red{background:rgba(255,59,48,.14);color:#d70015}.p-gray{background:var(--fill);color:var(--mut)}
+html.dark .p-grn{color:#30d158}html.dark .p-org{color:#ff9f0a}html.dark .p-red{color:#ff6961}
+/* Feuille (détail, formulaires) */
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:fd .2s}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:14px 14px 0 0;padding:0 16px calc(24px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:700px){.sheetbg{align-items:center}.sheet{border-radius:14px;max-height:88vh}}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}@keyframes fd{from{opacity:0}to{opacity:1}}
+.shead{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:space-between;padding:12px 0 10px;margin:0 -2px}
+.shead b{font-size:16.5px}.lnk{border:0;background:none;color:var(--blue);font-size:16.5px;cursor:pointer;padding:4px 2px}.lnk.bold{font-weight:600}
+.hero{text-align:center;padding:6px 0 4px}.hero h2{margin:10px 0 2px;font-size:22px}.hero .mut{font-size:14px}
+.cell input,.cell select,.cell textarea{border:0;background:none;outline:none;text-align:right;font-size:16px;min-width:0;width:100%}
+.cell textarea{text-align:left;resize:vertical;min-height:70px}
+.cell.col{flex-direction:column;align-items:stretch;gap:6px}.cell.col input,.cell.col textarea{text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px}
+.chip{border:0;background:var(--fill);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14.5px;cursor:pointer}
+.chip.on{background:var(--blue);color:#fff}
+.bigbtn{display:block;width:100%;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;font-size:17px;padding:14px;margin-top:18px;cursor:pointer}
+.bigbtn.red{background:var(--red)}.bigbtn:disabled{opacity:.5}
+.red{color:var(--red)}.grn{color:var(--grn)}.blue{color:var(--blue)}
+.mini{display:flex;gap:8px;flex:none}.mini a,.mini button{border:0;background:var(--fill);color:var(--blue);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(30,30,32,.94);color:#fff;padding:11px 18px;border-radius:14px;font-size:15px;z-index:40;max-width:90vw;text-align:center;animation:fd .2s}
+.login{max-width:380px;margin:12vh auto 0;text-align:center;padding:0 20px}
+.login img{width:84px;height:84px;border-radius:19px}
+.login h2{margin:16px 0 6px;font-size:24px}
+.warn{background:rgba(255,149,0,.14);color:#a04100;border-radius:12px;padding:12px 14px;font-size:14.5px;margin-top:14px}
+html.dark .warn{color:#ffb340}
+.empty{text-align:center;color:var(--mut);padding:26px 10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header id="hdr" hidden><div class="brand"><img src="icon.svg" alt=""><div style="min-width:0"><b>MAGAZA Admin</b><small id="who"></small></div></div>
+ <button class="hbtn" onclick="mReglages()" aria-label="Réglages" id="bReg"></button>
+ <button class="hbtn" onclick="theme()" aria-label="Clair ou sombre" id="bTheme"></button>
+ <button class="hbtn" onclick="sortir()" aria-label="Se déconnecter" id="bOut"></button></header>
+<main id="app"><div class="empty">Chargement…</div></main>
+<div id="sheetRoot"></div>
+<script>
+const ADMIN='abdoulaye.mht6390@gmail.com';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICO={"store":"<path d=\"M3.5 9 5 4h14l1.5 5M3.5 9v1a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0V9zM5 12.5V20h14v-7.5M10 20v-4.5h4V20\"/>","star":"<path d=\"m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z\"/>","hour":"<path d=\"M6.5 3h11M6.5 21h11M8 3v2.6a4.5 4.5 0 0 0 1.8 3.6L12 11l2.2-1.8A4.5 4.5 0 0 0 16 5.6V3M8 21v-2.6a4.5 4.5 0 0 1 1.8-3.6L12 13l2.2 1.8a4.5 4.5 0 0 1 1.8 3.6V21\"/>","bell":"<path d=\"M6 9.5a6 6 0 0 1 12 0c0 5.5 2.5 7.5 2.5 7.5h-17S6 15 6 9.5z\"/><path d=\"M10 20.5a2 2 0 0 0 4 0\"/>","lock":"<rect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10.5\" rx=\"2\"/><path d=\"M8 10.5V7a4 4 0 0 1 8 0v3.5\"/>","wallet":"<path d=\"M18 7V5a1 1 0 0 0-1-1H5.5A2.5 2.5 0 0 0 3 6.5v11A2.5 2.5 0 0 0 5.5 20H20a1 1 0 0 0 1-1v-3M3 6.5A2.5 2.5 0 0 0 5.5 9H20a1 1 0 0 1 1 1v3\"/><path d=\"M17 12.5h4v3.5h-4a1.75 1.75 0 0 1 0-3.5z\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","out":"<rect x=\"3\" y=\"6\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M3 10h18M7 15h3\"/>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4\"/>","moon":"<path d=\"M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z\"/>","cal":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>","msg":"<path d=\"M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.4a8.5 8.5 0 1 1 15.6-4.6z\"/>","user":"<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4.5 21a7.5 7.5 0 0 1 15 0\"/>","phone":"<rect x=\"6.5\" y=\"2.5\" width=\"11\" height=\"19\" rx=\"2.5\"/><path d=\"M11 18h2\"/>","pin":"<path d=\"M12 16.5V21M9 3.5h6l-.8 5.5 3.3 3.2v2.3h-11v-2.3L9.8 9z\"/>","zap":"<path d=\"M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z\"/>","box":"<path d=\"M21 8 12 3 3 8v8l9 5 9-5z\"/><path d=\"m3 8 9 5 9-5M12 13v8\"/>","chart":"<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 6-7\"/>","gear":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/>","unlock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2.5\"/><path d=\"M8 11V7.5a4 4 0 0 1 7.8-1.2\"/>"};
+const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]||''}</svg>`;
+const CHEV='<svg class="chev" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 1.5 6 6-6 6"/></svg>';
+const J=864e5;
+const F=n=>Math.round(+n||0).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' ')+' F';
+const dLong=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+const dCourt=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'2-digit'});
+const ms=v=>v==null?null:typeof v==='number'?v:v.toMillis?v.toMillis():typeof v==='string'?Date.parse(v):null;
+const str=v=>v==null?'':typeof v==='object'?'':String(v);
+const num=v=>v!==''&&v!=null&&Number.isFinite(+v)?String(+v):'—';
+const ini=n=>(str(n)||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+function quand(t){if(!t)return 'jamais';const j=Math.floor((Date.now()-t)/J);return j<=0?"aujourd'hui":j===1?'hier':j<30?'il y a '+j+' j':dCourt(t)}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+function telWa(t){let d=String(t||'').replace(/\D/g,'');if(d.length===8)d='235'+d;return d}
+const PLANS=[['mois','1 mois',1],['trimestre','3 mois',3],['semestre','6 mois',6],['an','1 an',12],['illimite','Illimité',0],['jours','Nombre de jours',0]];
+const planNom=k=>(PLANS.find(p=>p[0]===k)||[0,k==='essai'?'Essai':k||'—'])[1];
+const plusMois=(t,n)=>{const d=new Date(t),j=d.getDate();d.setMonth(d.getMonth()+n);if(d.getDate()<j)d.setDate(0);return d.getTime()};
+const finJour=t=>{const d=new Date(t);d.setHours(23,59,0,0);return d.getTime()};
+
+let user=null,shops=new Map(),abos=new Map(),acts=new Map(),busy=0,cfg={},aboErr='',shopErr='',filtre='toutes',tri=localStorage.getItem('magaza_admin_tri')||'activite',q='',ouvert=null,unsubs=[];
+
+// ---------- Firebase ----------
+function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
+const db=()=>firebase.firestore(),FV=()=>firebase.firestore.FieldValue,TS=m=>firebase.firestore.Timestamp.fromMillis(m);
+(async()=>{
+  $('#bReg').innerHTML=ic('gear');$('#bOut').innerHTML=ic('out');majThemeBtn();
+  try{const b='https://www.gstatic.com/firebasejs/10.12.2/';await loadScript(b+'firebase-app-compat.js');await Promise.all([loadScript(b+'firebase-auth-compat.js'),loadScript(b+'firebase-firestore-compat.js')]);
+    firebase.initializeApp(window.FB_CONFIG);
+    if(['localhost','127.0.0.1'].includes(location.hostname)&&/[?&]emu=1/.test(location.search)){firebase.auth().useEmulator('http://127.0.0.1:9099');db().useEmulator('127.0.0.1',8089)}}
+  catch(e){$('#app').innerHTML='<div class="empty">Pas de connexion internet. Réessayez.</div>';return}
+  firebase.auth().getRedirectResult().catch(e=>toast('Connexion impossible : '+(e.code||e.message)));
+  firebase.auth().onAuthStateChanged(u=>{user=u;unsubs.forEach(f=>f());unsubs=[];shops.clear();abos.clear();acts.clear();
+    if(!u)return vLogin();
+    if(!estAdmin())return vRefus();
+    $('#hdr').hidden=false;$('#who').textContent=u.email;ecouter();vListe()});
+})();
+const estAdmin=()=>!!(user&&user.email===ADMIN&&user.emailVerified);
+async function entrer(){const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  try{await firebase.auth().signInWithPopup(p)}catch(e){const c=e.code||'';if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')await firebase.auth().signInWithRedirect(p);else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')toast('Connexion impossible : '+(c||e.message))}}
+async function sortir(){if(!confirm('Se déconnecter de l’administration ?'))return;await firebase.auth().signOut()}
+function vLogin(){$('#hdr').hidden=true;$('#app').innerHTML=`<div class="login"><img src="icon.svg" alt=""><h2>Administration MAGAZA</h2><div class="mut">Abonnements des boutiques : essais, renouvellements, coupures.</div>
+  <button class="bigbtn" onclick="entrer()">Se connecter avec Google</button><div class="gf" style="margin-top:12px">Réservé au compte administrateur.</div></div>`}
+function vRefus(){$('#hdr').hidden=true;$('#app').innerHTML=`<div class="login"><div class="ti hero t-red">${ic('lock')}</div><h2>Accès refusé</h2><div class="mut">Le compte <b>${esc(user.email)}</b> n’est pas administrateur de MAGAZA.</div>
+  <button class="bigbtn" onclick="firebase.auth().signOut()">Changer de compte</button></div>`}
+function ecouter(){
+  unsubs.push(db().collection('shops').onSnapshot(qs=>{shopErr='';qs.docChanges().forEach(ch=>{if(ch.type==='removed')shops.delete(ch.doc.id);else shops.set(ch.doc.id,{...ch.doc.data(),id:ch.doc.id})});plan()},e=>{shopErr=e.code||e.message;plan()}));
+  unsubs.push(db().collection('abonnements').onSnapshot(qs=>{aboErr='';qs.docChanges().forEach(ch=>{if(ch.type==='removed')abos.delete(ch.doc.id);else abos.set(ch.doc.id,ch.doc.data())});plan()},e=>{aboErr=e.code||e.message;plan()}));
+  unsubs.push(db().collection('activite').onSnapshot(qs=>{qs.docChanges().forEach(ch=>{if(ch.type==='removed')acts.delete(ch.doc.id);else acts.set(ch.doc.id,ch.doc.data())});plan()},()=>{}));
+  unsubs.push(db().doc('config/magaza').onSnapshot(d=>{cfg=d.data()||{};plan()},()=>{}));
+}
+let rt;function plan(){clearTimeout(rt);rt=setTimeout(()=>{vListe();if(ouvert&&!$('#sheetRoot .form'))mBoutique(ouvert,true)},80)}
+
+// ---------- État d'une boutique ----------
+const B=id=>{const s=shops.get(id);if(!s)return null;const x=acts.get(id)||{};return {...s,nom:str(s.nom)||id,ownerNom:str(s.ownerNom),vu:x.vu||null,ownerEmail:str(x.ownerEmail),appli:str(x.appli),stats:(x.stats&&typeof x.stats==='object')?x.stats:{},reglages:(s.reglages&&typeof s.reglages==='object')?s.reglages:{},membres:(s.membres&&typeof s.membres==='object')?s.membres:{}}};
+function etat(id){const a=abos.get(id),now=Date.now();
+  if(!a)return {k:'sans',t:'Sans fiche',tone:'gray'};
+  const fin=ms(a.fin),j=fin?Math.ceil((fin-now)/J):null;
+  if(a.statut==='coupe')return {k:'coupe',t:'Coupée',tone:'red',fin,j};
+  if(fin&&fin<=now)return {k:'fini',t:a.statut==='essai'?'Essai fini':'Abonnement fini',tone:'red',fin,j};
+  if((a.statut||'essai')==='essai')return {k:'essai',t:'Essai',tone:'org',fin,j,bientot:j!=null&&j<=3};
+  return {k:'actif',t:fin?'Abonnée':'Illimitée',tone:'grn',fin,j,bientot:j!=null&&j<=3}}
+const TONE={grn:'t-grn',org:'t-org',red:'t-red',gray:'t-gray'};
+function finTxt(e){return e.k==='sans'?'pas encore ouverte depuis la mise à jour':e.fin?(e.j>0?'jusqu’au '+dCourt(e.fin)+' · '+(e.j===1?'dernier jour':e.j+' j'):'fini le '+dCourt(e.fin)):e.k==='coupe'?'accès coupé':'sans fin'}
+function payes(a){return (a&&a.paiements)||[]}
+function moisCourant(t){const d=new Date(),x=new Date(t);return d.getFullYear()===x.getFullYear()&&d.getMonth()===x.getMonth()}
+
+// ---------- Liste ----------
+const FILTRES=[['toutes','Toutes'],['essai','Essai'],['actif','Abonnées'],['bientot','Bientôt finies'],['fini','Finies'],['coupe','Coupées'],['ferme','Finies ou coupées'],['sans','Sans fiche']];
+function garde(s,e){return filtre==='toutes'||(filtre==='bientot'?!!e.bientot:filtre==='ferme'?(e.k==='fini'||e.k==='coupe'):e.k===filtre)}
+function cherche(s){if(!q)return true;const t=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),n=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const r=s.reglages,tel=str(r.tel).replace(/\D/g,''),qd=q.replace(/\D/g,'');
+  return [s.nom,s.id,s.ownerNom,s.ownerEmail,r.adresse,...Object.values(s.membres).filter(m=>m&&typeof m==='object').map(m=>str(m.nom)+' '+str(m.email))].some(x=>n(str(x)).includes(t))||(qd.length>=3&&tel.includes(qd))}
+function vListe(){if(!estAdmin())return;
+  const L=[...shops.keys()].map(id=>({s:B(id),e:etat(id)})),now=Date.now();
+  const K={toutes:L.length,actif:L.filter(x=>x.e.k==='actif').length,essai:L.filter(x=>x.e.k==='essai').length,bientot:L.filter(x=>x.e.bientot).length,fini:L.filter(x=>x.e.k==='fini'||x.e.k==='coupe').length,sans:L.filter(x=>x.e.k==='sans').length};
+  const enc=[...abos.values()].reduce((a,x)=>a+payes(x).filter(p=>moisCourant(ms(p.date))).reduce((b,p)=>b+(+p.montant||0),0),0);
+  const kp=(f,ico,tone,n,l)=>`<div class="kpi ${f&&filtre===f?'on':''}" ${f?`onclick="filtre=filtre==='${f}'?'toutes':'${f}';vListe()"`:''}><div class="top"><span class="ti ${tone}">${ic(ico)}</span><div class="n">${n}</div></div><div class="l">${l}</div></div>`;
+  const V=L.filter(x=>garde(x.s,x.e)&&cherche(x.s)).sort((a,b)=>tri==='nom'?a.s.nom.localeCompare(b.s.nom,'fr'):tri==='fin'?((a.e.fin??9e15)-(b.e.fin??9e15)):tri==='cree'?str(b.s.cree).localeCompare(str(a.s.cree)):(ms(b.s.vu)||0)-(ms(a.s.vu)||0));
+  const foc=document.activeElement&&document.activeElement.id==='q',pos=foc?document.activeElement.selectionStart:0;
+  $('#app').innerHTML=`<h1>Boutiques</h1>
+   ${shopErr?`<div class="warn">Liste des boutiques illisible (${esc(shopErr)}). Les nouvelles règles Firebase sont-elles publiées ?</div>`:''}
+   ${aboErr?`<div class="warn">Abonnements illisibles (${esc(aboErr)}). Publiez les nouvelles règles Firebase (fichier firestore.rules) pour gérer les abonnements.</div>`:''}
+   <div class="kpis">${kp('toutes','store','t-blue',K.toutes,'Boutiques')}${kp('actif','star','t-grn',K.actif,'Abonnées')}${kp('essai','hour','t-org',K.essai,'En essai')}${kp('bientot','bell','t-yel',K.bientot,'Finissent sous 3 j')}${kp('ferme','lock','t-red',K.fini,'Finies ou coupées')}${kp('','wallet','t-teal',F(enc),'Encaissé ce mois')}</div>
+   <div class="srch">${ic('search')}<input id="q" type="search" placeholder="Nom, code, propriétaire, e-mail, téléphone…" value="${esc(q)}" oninput="q=this.value;vListe()"></div>
+   <div class="seg">${FILTRES.filter(f=>f[0]!=='ferme').map(([k,t])=>`<button class="${filtre===k?'on':''}" onclick="filtre='${k}';vListe()">${t}</button>`).join('')}</div>
+   <div class="bar"><span class="mut">Trier par</span><select onchange="tri=this.value;localStorage.setItem('magaza_admin_tri',tri);vListe()">${[['activite','Dernière activité'],['fin','Fin d’abonnement'],['nom','Nom'],['cree','Création']].map(([k,t])=>`<option value="${k}" ${tri===k?'selected':''}>${t}</option>`).join('')}</select><span class="mut" style="margin-left:auto">${V.length} sur ${L.length}</span></div>
+   <div class="gt">${(FILTRES.find(f=>f[0]===filtre)||FILTRES[0])[1]}</div>
+   <div class="grp">${V.map(({s,e})=>`<div class="cell" data-id="${esc(s.id)}" onclick="mBoutique(this.dataset.id)"><span class="ti big ${TONE[e.tone]}">${esc(ini(s.nom))}</span>
+     <div class="cm"><b>${esc(s.nom||s.id)}</b><div class="mut">${esc(s.id)} · ${esc(s.ownerNom||'—')}</div><div class="st"><span class="pill p-${e.tone}">${e.t}</span> <span class="mut sm">${esc(finTxt(e))}</span></div><div class="mut sm">vu ${quand(ms(s.vu))}${s.appli?' · '+esc(s.appli):''}</div></div>${CHEV}</div>`).join('')||`<div class="empty">${L.length?'Aucune boutique ne correspond':'Aucune boutique en ligne pour l’instant'}</div>`}</div>
+   ${K.sans&&filtre==='sans'?`<button class="bigbtn" onclick="essaiPourTous()">Donner l’essai normal aux ${K.sans} boutique${K.sans>1?'s':''} sans fiche</button>`:''}
+   <div class="gf">Une boutique apparaît ici dès qu’elle est mise en ligne. « Sans fiche » : elle n’a pas encore ouvert la nouvelle version de l’appli.</div>`;
+  if(foc){const i=$('#q');i.focus();try{i.setSelectionRange(pos,pos)}catch(e){}}
+}
+
+// ---------- Fiche d'une boutique ----------
+function feuille(html,cls=''){$('#sheetRoot').innerHTML=`<div class="sheetbg" onclick="if(event.target===this)fermer()"><div class="sheet ${cls}">${html}</div></div>`}
+function fermer(){$('#sheetRoot').innerHTML='';ouvert=null}
+function ligne(ico,tone,t,droite,fn,sous){return `<div class="cell" ${fn?`onclick="${fn}"`:''}><span class="ti ${tone}">${ic(ico)}</span><div class="cm"><span${fn&&tone==='t-red'?' class="red"':''}>${t}</span>${sous?`<div class="mut">${sous}</div>`:''}</div>${droite!=null?`<div class="cr">${droite}</div>`:''}${fn?CHEV:''}</div>`}
+function mBoutique(id,maj){const s=B(id);if(!s)return fermer();ouvert=id;const a=abos.get(id)||{},e=etat(id),r=s.reglages||{},st=s.stats||{};
+  const sc=$('#sheetRoot .sheet')?.scrollTop||0;
+  const M=Object.values(s.membres).filter(m=>m&&typeof m==='object'&&m.statut==='ok'),tel=telWa(str(r.tel));
+  const P=payes(a).slice().sort((x,y)=>(ms(y.date)||0)-(ms(x.date)||0)),tot=P.reduce((b,p)=>b+(+p.montant||0),0);
+  const H=(a.journal||[]).slice().sort((x,y)=>(ms(y.date)||0)-(ms(x.date)||0)).slice(0,30);
+  feuille(`<div class="shead"><span></span><b>Boutique</b><button class="lnk bold" onclick="fermer()">OK</button></div>
+   <div class="hero"><div class="ti hero ${TONE[e.tone]}">${esc(ini(s.nom))}</div><h2>${esc(s.nom||id)}</h2><div class="mut">${esc(id)}</div><div style="margin-top:8px"><span class="pill p-${e.tone}">${e.t}</span></div></div>
+   <div class="gt">Abonnement</div><div class="grp">
+    ${ligne('cal','t-blue','Fin',e.fin?dLong(e.fin):e.k==='sans'?'—':'sans fin')}
+    ${e.fin?ligne('hour',e.j>3?'t-grn':e.j>0?'t-org':'t-red','Jours restants',e.j>0?String(e.j):'<span class="red">terminé</span>'):''}
+    ${ligne('star','t-yel','Formule',esc(planNom(a.plan)))}
+    ${ligne('wallet','t-teal','Total payé',F(tot)+(P.length?' · '+P.length+' paiement'+(P.length>1?'s':''):''))}
+    ${a.messageClient?ligne('msg','t-ind','Message au client',null,null,esc(a.messageClient)):''}</div>
+   <div class="gt">Actions</div><div class="grp">
+    ${ligne('star','t-grn','Donner un abonnement',null,'mDonner(ouvert)')}
+    ${ligne('hour','t-org','Prolonger l’essai',null,'mEssai(ouvert)')}
+    ${ligne('cal','t-blue','Changer la date de fin',null,'mDate(ouvert)')}
+    ${ligne('msg','t-ind','Message affiché au client',null,'mMessage(ouvert)')}
+    ${a.statut==='coupe'?ligne('unlock','t-grn','Rétablir l’accès',null,'retablir(ouvert)'):ligne('lock','t-red','Couper l’accès',null,'couper(ouvert)')}</div>
+   <div class="gf">Coupée ou finie : le client voit ses données mais ne peut plus rien enregistrer.</div>
+   <div class="gt">Boutique</div><div class="grp">
+    ${ligne('user','t-gray','Propriétaire',esc(s.ownerNom||'—'),null,s.ownerEmail?esc(s.ownerEmail):'')}
+    ${str(r.tel)?`<div class="cell"><span class="ti t-grn">${ic('phone')}</span><div class="cm">${esc(r.tel)}</div><div class="mini"><a href="tel:${esc(str(r.tel).replace(/[^\d+]/g,''))}">Appeler</a>${tel?`<a href="https://wa.me/${tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div></div>`:ligne('phone','t-grn','Téléphone','<span class="mut">non renseigné</span>')}
+    ${str(r.adresse)?ligne('pin','t-red','Adresse',esc(r.adresse)):''}
+    ${ligne('cal','t-pink','Mise en ligne',str(s.cree)&&!isNaN(Date.parse(s.cree))?dLong(s.cree):'—')}
+    ${ligne('clock','t-blue','Dernière activité',quand(ms(s.vu)))}
+    ${ligne('zap','t-vio','Appli',esc(s.appli||'—'))}
+    ${ligne('user','t-ind','Équipe',M.length?M.length+' personne'+(M.length>1?'s':''):'seul',null,M.map(m=>esc(str(m.nom))+(m.role==='admin'?' (admin)':'')).join(', '))}
+    ${ligne('box','t-org','Produits',num(st.produits))}
+    ${ligne('user','t-teal','Clients',num(st.clients))}
+    ${ligne('chart','t-pri','Ventes (30 jours)',num(st.ventes30))}</div>
+   <div class="gt">Paiements</div><div class="grp noico">${P.map(p=>`<div class="cell"><div class="cm"><b>${F(p.montant)}</b><div class="mut">${esc(planNom(p.plan))}${p.jours?' · '+p.jours+' j':''}${p.note?' · '+esc(p.note):''}</div></div><div class="cr sm">${ms(p.date)?dCourt(ms(p.date)):''}${p.fin?'<div>→ '+dCourt(ms(p.fin))+'</div>':''}</div></div>`).join('')||'<div class="cell mut">Aucun paiement</div>'}</div>
+   <div class="gt">Historique</div><div class="grp noico">${H.map(h=>`<div class="cell"><div class="cm">${esc(h.txt)}</div><div class="cr sm">${ms(h.date)?dCourt(ms(h.date)):''}</div></div>`).join('')||'<div class="cell mut">Rien pour l’instant</div>'}</div>`);
+  if(maj)$('#sheetRoot .sheet').scrollTop=sc}
+
+// ---------- Écritures ----------
+async function ecrire(id,o,txt){const a=abos.get(id);
+  const d={...o,maj:FV().serverTimestamp(),journal:FV().arrayUnion({date:new Date().toISOString(),txt})};
+  if(!a){if(!('debut' in d))d.debut=TS(Date.now());if(!('statut' in d))d.statut='essai';if(!('plan' in d))d.plan='essai';
+    if(!('fin' in d))d.fin=TS(finJour(Date.now()+essaiJ()*J))}
+  try{await db().doc('abonnements/'+id).set(d,{merge:true});toast('✅ '+txt);return true}
+  catch(e){toast('⚠️ Pas enregistré : '+(e.code||e.message));return false}}
+// point de départ d'une prolongation : la fin actuelle si elle n'est pas passée, sinon aujourd'hui
+const essaiJ=()=>Math.min(365,Math.max(1,parseInt(cfg.essaiJours)||7));
+function depart(id){const a=abos.get(id),f=a&&ms(a.fin);return f&&f>Date.now()?f:Date.now()}
+let fd={};
+function mDonner(id){fd={id,base:depart(id),pid:Date.now().toString(36),plan:'mois',jours:30,montant:+(cfg.prix||{}).mois||'',note:''};dessinDonner()}
+function prixDe(p){const P=cfg.prix||{};return +P[p]||''}
+function finDonner(){const b=fd.base,p=PLANS.find(x=>x[0]===fd.plan);return fd.plan==='illimite'?null:fd.plan==='jours'?finJour(b+(+fd.jours||0)*J):finJour(plusMois(b,p[2]))}
+function dessinDonner(){const s=B(fd.id),f=finDonner(),b=fd.base;
+  feuille(`<div class="form"><div class="shead"><button class="lnk" onclick="mBoutique(ouvert)">Annuler</button><b>Abonnement</b><button class="lnk bold" onclick="donner()">OK</button></div>
+   <div class="hero"><div class="ti hero t-grn">${ic('star')}</div><h2>${esc(s.nom)}</h2><div class="mut">${b>Date.now()+6e4?'Ajouté après la fin actuelle ('+dCourt(b)+')':'À partir d’aujourd’hui'}</div></div>
+   <div class="gt">Formule</div><div class="grp"><div class="chips">${PLANS.map(([k,t])=>`<button class="chip ${fd.plan===k?'on':''}" onclick="fd.plan='${k}';if(prixDe('${k}'))fd.montant=prixDe('${k}');dessinDonner()">${t}</button>`).join('')}</div>
+    ${fd.plan==='jours'?`<div class="cell"><div class="cm">Nombre de jours</div><input type="number" inputmode="numeric" min="1" value="${esc(fd.jours)}" oninput="fd.jours=this.value;$('#nf').textContent=finDonner()?'${'nouvelle fin : '}'+new Date(finDonner()).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):''" style="max-width:120px"></div>`:''}</div>
+   <div class="gf" id="nf">${f?'nouvelle fin : '+dLong(f):'sans date de fin'}</div>
+   <div class="gt">Paiement reçu</div><div class="grp noico">
+    <div class="cell"><div class="cm">Montant (F)</div><input type="number" inputmode="numeric" min="0" placeholder="0" value="${esc(fd.montant)}" oninput="fd.montant=this.value" style="max-width:160px"></div>
+    <div class="cell col"><div class="mut sm">Note (facultatif)</div><input placeholder="ex. payé par Airtel Money" value="${esc(fd.note)}" oninput="fd.note=this.value"></div></div>
+   <button class="bigbtn" onclick="donner()">Enregistrer</button></div>`)}
+async function donner(){if(busy)return;const id=fd.id,f=finDonner(),p=PLANS.find(x=>x[0]===fd.plan);
+  if(fd.plan==='jours'&&!(+fd.jours>0))return toast('Écrivez le nombre de jours');busy=1;try{
+  const m=Math.max(0,Math.round(+fd.montant||0)),jours=fd.plan==='jours'?+fd.jours:null;
+  const pay={id:fd.pid,date:new Date().toISOString(),montant:m,plan:fd.plan,...(jours?{jours}:{}),fin:f?new Date(f).toISOString():null,...(fd.note.trim()?{note:fd.note.trim()}:{})};
+  const ok=await ecrire(id,{statut:'actif',plan:fd.plan,fin:f?TS(f):null,avantCoupe:FV().delete(),paiements:FV().arrayUnion(pay)},
+    'Abonnement '+p[1].toLowerCase()+(jours?' ('+jours+' j)':'')+(m?' · '+F(m):'')+(f?' jusqu’au '+dCourt(f):' sans fin'));
+  if(ok)mBoutique(id)}finally{busy=0}}
+async function mEssai(id){if(busy)return;const n=prompt('Prolonger l’essai de combien de jours ?','7');if(n==null)return;const j=parseInt(n);if(!(j>0))return toast('Nombre de jours ?');
+  const f=finJour(depart(id)+j*J),a=abos.get(id);
+  if(a&&a.statut==='actif'&&!confirm('Cette boutique est abonnée. La remettre en essai jusqu’au '+dLong(f)+' ?'))return;
+  busy=1;try{if(await ecrire(id,{statut:'essai',plan:'essai',fin:TS(f),avantCoupe:FV().delete()},'Essai prolongé de '+j+' j jusqu’au '+dCourt(f)))mBoutique(id)}finally{busy=0}}
+// boutiques mises en ligne avec une ancienne version de l'appli : elles n'ont pas de fiche, donc pas de limite
+async function essaiPourTous(){const L=[...shops.keys()].filter(id=>!abos.has(id));if(!L.length)return;const f=finJour(Date.now()+essaiJ()*J);
+  if(!confirm('Donner l’essai normal ('+essaiJ()+' jours, jusqu’au '+dLong(f)+') à '+L.length+' boutique(s) sans fiche ?'))return;
+  let n=0;for(const id of L){try{await db().doc('abonnements/'+id).set({statut:'essai',plan:'essai',debut:TS(Date.now()),fin:TS(f),maj:FV().serverTimestamp(),journal:FV().arrayUnion({date:new Date().toISOString(),txt:'Essai normal donné jusqu’au '+dCourt(f)})},{merge:true});n++}catch(e){}}
+  toast('✅ Essai donné à '+n+' boutique(s)')}
+function mDate(id){const a=abos.get(id)||{},f=ms(a.fin),v=f?new Date(f-new Date(f).getTimezoneOffset()*6e4).toISOString().slice(0,10):'';
+  feuille(`<div class="form"><div class="shead"><button class="lnk" onclick="mBoutique(ouvert)">Annuler</button><b>Date de fin</b><button class="lnk bold" onclick="majDate(ouvert)">OK</button></div>
+   <div class="gt">Nouvelle date</div><div class="grp noico"><div class="cell"><div class="cm">Fin le</div><input id="dfin" type="date" value="${v}" style="max-width:190px"></div>
+    <div class="cell"><div class="cm">Sans date de fin (illimité)</div><input id="dsans" type="checkbox" ${a.statut&&!f?'checked':''} style="width:auto"></div></div>
+   <div class="gf">Corrige la fin sans enregistrer de paiement. Le statut ne change pas, sauf un essai mis « sans date de fin », qui devient illimité.</div>
+   <button class="bigbtn" onclick="majDate(ouvert)">Enregistrer</button></div>`)}
+async function majDate(id){const sans=$('#dsans').checked,v=$('#dfin').value;if(!sans&&!v)return toast('Choisissez une date');
+  const f=sans?null:finJour(new Date(v+'T12:00:00').getTime()),a=abos.get(id);
+  const o={fin:f?TS(f):null};if(!a)Object.assign(o,{statut:f?'essai':'actif',plan:f?'essai':'illimite'});else if(!f&&a.statut==='essai')Object.assign(o,{statut:'actif',plan:'illimite'});
+  if(await ecrire(id,o,f?'Fin changée au '+dCourt(f):'Fin retirée (illimité)'))mBoutique(id)}
+function mMessage(id){const a=abos.get(id)||{};
+  feuille(`<div class="form"><div class="shead"><button class="lnk" onclick="mBoutique(ouvert)">Annuler</button><b>Message</b><button class="lnk bold" onclick="majMessage(ouvert)">OK</button></div>
+   <div class="gt">Message affiché dans l’appli de cette boutique</div><div class="grp noico"><div class="cell col"><textarea id="msgc" maxlength="300" placeholder="ex. Votre abonnement finit bientôt. Payez par Airtel Money au 66 00 00 00.">${esc(a.messageClient||'')}</textarea></div></div>
+   <div class="gf">Il s’affiche dans Paramètres › Abonnement, et sur l’écran de lecture seule. Laissez vide pour le message général.</div>
+   <button class="bigbtn" onclick="majMessage(ouvert)">Enregistrer</button></div>`)}
+async function majMessage(id){const t=$('#msgc').value.trim();if(await ecrire(id,{messageClient:t},t?'Message au client changé':'Message au client retiré'))mBoutique(id)}
+async function couper(id){const s=B(id),a=abos.get(id)||{};
+  if(!confirm('Couper l’accès de « '+(s.nom||id)+' » ? Elle passera en lecture seule tout de suite (ses données restent).'))return;
+  if(await ecrire(id,{statut:'coupe',avantCoupe:a.statut&&a.statut!=='coupe'?a.statut:'essai'},'Accès coupé'))mBoutique(id)}
+async function retablir(id){const a=abos.get(id)||{},st=a.avantCoupe||'essai',f=ms(a.fin);
+  const fini=f&&f<=Date.now();
+  if(await ecrire(id,{statut:st,avantCoupe:FV().delete()},'Accès rétabli'+(fini?' (mais la date de fin est passée : donnez un abonnement)':'')))mBoutique(id)}
+
+// ---------- Réglages MAGAZA ----------
+function mReglages(){const P=cfg.prix||{};
+  feuille(`<div class="form"><div class="shead"><button class="lnk" onclick="fermer()">Annuler</button><b>Réglages</b><button class="lnk bold" onclick="majReglages()">OK</button></div>
+   <div class="gt">Essai gratuit</div><div class="grp noico"><div class="cell"><div class="cm">Durée (jours)</div><input id="r_ess" type="number" inputmode="numeric" min="1" max="365" value="${esc(cfg.essaiJours||7)}" style="max-width:100px"></div></div>
+   <div class="gf">Compté depuis le premier jour d’utilisation sur le téléphone, en ligne ou non.</div>
+   <div class="gt">Tarifs (F CFA)</div><div class="grp noico">${[['mois','1 mois'],['trimestre','3 mois'],['semestre','6 mois'],['an','1 an']].map(([k,t])=>`<div class="cell"><div class="cm">${t}</div><input id="r_${k}" type="number" inputmode="numeric" min="0" placeholder="—" value="${esc(P[k]||'')}" style="max-width:140px"></div>`).join('')}</div>
+   <div class="gf">Affichés aux clients dans Paramètres › Abonnement, et proposés quand vous donnez un abonnement.</div>
+   <div class="gt">Contact des clients</div><div class="grp noico">
+    <div class="cell"><div class="cm">Numéro WhatsApp</div><input id="r_wa" type="tel" placeholder="235 66 00 00 00" value="${esc(cfg.whatsapp||'')}" style="max-width:190px"></div>
+    <div class="cell col"><div class="mut sm">Message de lecture seule</div><textarea id="r_msg" maxlength="300" placeholder="ex. Pour renouveler, payez par Airtel Money au 66 00 00 00 puis envoyez la capture sur WhatsApp.">${esc(cfg.message||'')}</textarea></div></div>
+   <div class="gf">Le bouton WhatsApp de l’appli ouvre une conversation avec ce numéro, avec le nom et le code de la boutique.</div>
+   <button class="bigbtn" onclick="majReglages()">Enregistrer</button></div>`)}
+async function majReglages(){const e=parseInt($('#r_ess').value);if(!(e>=1&&e<=365))return toast('Durée d’essai : entre 1 et 365 jours');
+  let wa=$('#r_wa').value.replace(/\D/g,'');if(wa.length===8)wa='235'+wa;
+  const prix={};['mois','trimestre','semestre','an'].forEach(k=>{const v=Math.round(+$('#r_'+k).value||0);if(v>0)prix[k]=v});
+  try{await db().doc('config/magaza').set({essaiJours:e,prix,whatsapp:wa,message:$('#r_msg').value.trim(),maj:FV().serverTimestamp()});toast('✅ Réglages enregistrés');fermer()}
+  catch(err){toast('⚠️ Pas enregistré : '+(err.code||err.message))}}
+
+// ---------- Thème ----------
+function theme(){const d=!document.documentElement.classList.contains('dark');document.documentElement.classList.toggle('dark',d);try{localStorage.setItem('magaza_theme',d?'sombre':'clair')}catch(e){}majThemeBtn()}
+function majThemeBtn(){$('#bTheme').innerHTML=ic(document.documentElement.classList.contains('dark')?'sun':'moon');$('meta[name=theme-color]').content=document.documentElement.classList.contains('dark')?'#000000':'#f2f2f7'}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheetRoot').innerHTML)fermer()});
+</script>
+</body>
+</html>

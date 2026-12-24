@@ -246,7 +246,7 @@ main{animation-duration:.12s!important}main.sl,main.sr{animation-duration:.16s!i
 .ai.t-pri,.dlg-ic.t-pri{background:linear-gradient(180deg,#1cc096,#0b7d6a)}
 .ai.t-blue{background:linear-gradient(180deg,#45a3ff,#0a6cf0)}
 .ai.t-grn,.dlg-ic.t-grn{background:linear-gradient(180deg,#4fd86b,#26a541)}
-.ai.t-org{background:linear-gradient(180deg,#ffb340,#ff8a00)}
+.ai.t-org,.dlg-ic.t-org{background:linear-gradient(180deg,#ffb340,#ff8a00)}
 .ai.t-red,.dlg-ic.t-red{background:linear-gradient(180deg,#ff6259,#ee3127)}
 .ai.t-vio{background:linear-gradient(180deg,#c875f2,#9a44d4)}
 .ai.t-ind{background:linear-gradient(180deg,#7b79f0,#4f4cd8)}
@@ -259,6 +259,11 @@ main{animation-duration:.12s!important}main.sl,main.sr{animation-duration:.16s!i
 .nv{position:relative;border:1px solid var(--bd);background:var(--card);border-radius:16px;padding:10px 12px 12px;margin:16px 0 0 calc(var(--d)*8px)}.nvc{position:absolute;top:-17px;left:16px;color:var(--mut);transform:rotate(90deg);line-height:0}.nvc svg{width:16px;height:16px}.nvt{display:flex;align-items:center;gap:8px;font-size:14px}.nvt>span:nth-child(2){flex:1;min-width:0}.nvb{width:24px;height:24px;border-radius:7px;background:linear-gradient(180deg,#22c7a0,#0b6e5f);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;flex:none}.nvt .x{padding:4px 10px}.nvi{margin-top:6px;font-size:13px}.nvi:empty{display:none}.nv label{margin-top:6px}.nvplus{display:flex;align-items:center;justify-content:center;gap:6px}.nvplus svg{width:18px;height:18px}#nvbas{margin-top:14px}
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}.stc{margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}.stc span{display:block;overflow-wrap:anywhere}.stc span::first-letter{text-transform:uppercase}.sttot{margin:8px 0 2px;font-size:15px}
 .tri{display:flex;align-items:center;gap:6px;margin:8px 0 10px;overflow-x:auto;scrollbar-width:none}.tri::-webkit-scrollbar{display:none}.tri .mut{font-size:12px;flex:none}.tri button{flex:none;border:1px solid var(--bd2);background:var(--card);color:var(--txt);border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.tri button.on{background:var(--pri);border-color:var(--pri);color:#fff}.trv{font-size:12px;color:var(--pri)}html.dark .trv{color:#3dd6ad}
+#aboBar{max-width:920px;margin:0 auto;padding:0 14px}#aboBar:empty{display:none}
+.abob{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;background:#fff7e6;border:1px solid #fcd9a0;color:#93370d;cursor:pointer}
+.abob svg{width:22px;height:22px;flex:none}.abob b{display:block;font-size:14px}.abob span{font-size:12.5px;opacity:.9}
+.abob.ro{background:var(--red-50);border-color:#fecdca;color:var(--red)}
+html.dark .abob{background:#33270f;border-color:#6b4a14;color:#fcd9a0}html.dark .abob.ro{background:#361515;border-color:#7a2626;color:#ffb4ab}
 [hidden]{display:none!important}.tint{background:#f0fdfa}html.dark .tint{background:rgba(16,163,127,.12)}
 .quick button.dc.on{background:#ecfdf5;border-color:var(--pri)}html.dark .quick button.dc.on{background:rgba(16,163,127,.2);color:#5fe0bd;border-color:#1cc096}
 html.dark .hdr-cash small,html.dark .shr{color:#3dd6ad}html.dark [style*="color:var(--pri)"]{color:#3dd6ad!important}
@@ -315,7 +320,7 @@ html.dark .tile{color:var(--txt)}
 </head>
 <body>
 <header><div class="brand"><div class="logo" style="padding:0;overflow:hidden;background:none"><img id="hdrLogo" src="icon.svg" alt="" style="width:100%;height:100%;display:block;object-fit:contain"></div><div style="min-width:0"><h1>MAGAZA</h1><span class="sub"><span id="shopName"></span> · <span id="today"></span></span></div></div><div class="hdr-cash"><small>Caisse du jour</small><div id="hdrTotal">0 F</div></div></header>
-<main id="app"></main>
+<div id="aboBar"></div><main id="app"></main>
 <div id="cartBar"></div>
 <nav id="nav"></nav>
 <div id="modalRoot"></div>
@@ -333,7 +338,7 @@ const UNITES={piece:'pièce',g:'g',ml:'ml'};
 function demo(){return {boutique:'Ma Boutique',reglages:{joursExp:30},produits:[],clients:[],ventes:[],paiements:[],achats:[],depenses:[]}}
 let S;
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!S)S=demo();}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ Sauvegarde impossible')}if(typeof syncPush==='function')syncPush();if(typeof planifierNatif==='function')planifierNatif()}
+function save(libre){if(!libre&&self.ABO_OK&&roBloque())return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ Sauvegarde impossible')}if(typeof syncPush==='function')syncPush();if(typeof planifierNatif==='function')planifierNatif()}
 load();
 
 // ===================== OUTILS =====================
@@ -365,7 +370,7 @@ const soldeCls=d=>d>0?'red':'grn';
 function deposer(id){mDepot(id)}
 // Un dépôt peut être de l'argent (il entre dans la caisse) ou de la marchandise laissée chez nous (café, arachide… : pas dans la caisse).
 // Dans les deux cas, ses bons suivants se déduisent du dépôt.
-function mDepot(cid,pid){const c=cli(cid);if(!c)return;const p=pid?S.paiements.find(x=>x.id===pid):null;if(pid&&!p)return mClientDet(cid);
+function mDepot(cid,pid){if(roStop())return;const c=cli(cid);if(!c)return;const p=pid?S.paiements.find(x=>x.id===pid):null;if(pid&&!p)return mClientDet(cid);
   modal(`<h2>${p?'Modifier le dépôt':'Dépôt de '+esc(c.nom)}</h2><div class="mut">Ses prochains bons se déduisent de ce dépôt.</div>
    <label>Ce qu’il dépose</label><div class="pay" id="dp_k" style="margin-top:0"><button class="${p&&p.march?'':'on'}" data-k="argent" onclick="dpK(this)">${ic('cash')} De l’argent</button><button class="${p&&p.march?'on':''}" data-k="march" onclick="dpK(this)">${ic('box')} De la marchandise</button></div>
    <label>Montant (F)</label><input id="dp_m" type="number" inputmode="numeric" value="${p?p.montant:''}">
@@ -382,7 +387,7 @@ function saveDepot(cid,pid){const m=+$('#dp_m').value;if(!(m>0)){$('#dp_m').focu
   else{p={id:uid(),date:new Date().toISOString(),clientId:cid,montant:m,depot:true};if(motif)p.motif=motif;if(march)p.march=true;S.paiements.push(p)}
   save();const d=dette(cid),pp=p.id;mClientDet(cid);render();toastAct(pid?'✅ Dépôt modifié':d<0?'✅ Dépôt noté · avance '+F(-d):'✅ Dépôt noté · '+soldeTxt(d),'Reçu PDF',()=>recuPaiementPdf(pp))}
 // Modifier un paiement reçu (montant, motif)
-function mPaie(cid,pid){const p=S.paiements.find(x=>x.id===pid);if(!p)return mClientDet(cid);
+function mPaie(cid,pid){if(roStop())return;const p=S.paiements.find(x=>x.id===pid);if(!p)return mClientDet(cid);
   modal(`<h2>Modifier le paiement</h2><div class="mut">${new Date(p.date).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}</div>
    <label>Montant (F)</label><input id="pm_m" type="number" inputmode="numeric" value="${p.montant}">
    <label>Motif (facultatif)</label><input id="pm_o" value="${esc(p.motif||'')}" maxlength="80">
@@ -400,7 +405,7 @@ async function zeroClient(id){const c=cli(id);if(!c)return;const d=dette(id);
 async function supprimerPaiement(pid,cid){const p=S.paiements.find(x=>x.id===pid);if(!p)return;
   if(!await ask(`Supprimer ce ${p.depot?'dépôt':'paiement'} de ${F(p.montant)} ?${p.march?'':' (la caisse de ce jour-là baisse aussi)'}`,{oui:'Supprimer'}))return;
   S.paiements=S.paiements.filter(x=>x.id!==pid);save();mClientDet(cid);render();toast('🗑 Supprimé')}
-function mChoixDepot(){mChoixClient('💰 Dépôt · pour qui ?','deposer')}
+function mChoixDepot(){if(roStop())return;mChoixClient('💰 Dépôt · pour qui ?','deposer')}
 // Remise à zéro d'un client : on garde l'historique, mais le solde repart de 0 à partir de cette date (la caisse n'est pas touchée)
 const apresZero=(cid,d)=>{const z=cli(cid)?.zero;return !z||d>z};
 function dette(cid){
@@ -419,6 +424,7 @@ const PAY={cash:'💵 Espèces',momo:`<span style="display:inline-flex;align-ite
 let tab='accueil',cat='Tout',search='',cart=[];
 // Icônes (traits fins, style application pro)
 const ICO={
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
  cam:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
@@ -479,7 +485,7 @@ const ICO={
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[n]}</svg>`;
 const TABS=[['accueil','home','Accueil'],['stock','box','Stock'],['vendre','cart','Vendre'],['clients','book','Crédits'],['rapport','chart','Caisse'],['plus','gear','Paramètres']];
 function render(){
-  $('#shopName').textContent=S.boutique;
+  aboBarre();$('#shopName').textContent=S.boutique;
   {const lg=$('#hdrLogo'),u=(S.reglages||{}).logo||'';if(lg&&lg.dataset.u!==u){lg.dataset.u=u;lg.src=u||'icon.svg';lg.style.background=u?'#fff':'none'}}
   $('#today').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   $('#hdrTotal').textContent=F(S.ventes.filter(v=>isToday(v.date)&&!v.annule&&v.paiement!=='credit').reduce((a,v)=>a+v.total,0)+S.paiements.filter(p=>isToday(p.date)&&enCaisse(p)).reduce((a,p)=>a+p.montant,0)-pretsDu(new Date().toDateString()));
@@ -512,7 +518,7 @@ function modal(html){$('#modalRoot').innerHTML=`<div class="modal" onclick="if(e
 function closeM(){$('#modalRoot').innerHTML=''}
 
 let mq=1;
-function mProduit(id){
+function mProduit(id){if(roStop())return;
   const p=prod(id);mq=1;
   modal(`${phUrl(p.photo)?`<img src="${phUrl(p.photo)}" alt="" onclick="voirPhoto('${p.photo}')" style="width:100%;max-height:190px;object-fit:cover;border-radius:16px;margin-bottom:10px">`:''}<h2>${phUrl(p.photo)?'':(p.ico||'')} ${esc(p.nom)}</h2>
    ${p.service?'<div class="mut">Prestation (sans stock)</div>':`<div class="mut">Stock : <b class="${p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b></div>`}
@@ -539,7 +545,7 @@ async function addMontant(pid){
   cart.push({pid,fid:null,nom:p.nom,label:`pour ${F(m)}`,prix:m,qte,n:1});
   closeM();toast(`+ ${p.nom} pour ${F(m)}`);renderCart();
 }
-function mDivers(){
+function mDivers(){if(roStop())return;
   modal(`<h2>✏️ Vente divers</h2><div class="mut">Quand on n'a pas le temps : seul le montant compte.</div>
    <label>Montant</label><input id="dm" type="number" inputmode="numeric" autofocus>
    <label>Note (facultatif)</label><input id="dn">
@@ -557,7 +563,7 @@ function mPanier(){
    <div class="row" style="margin-top:12px"><button class="btn red" onclick="cart=[];closeM();renderCart()">Vider</button><button class="btn" onclick="mEncaisser()">Encaisser</button></div>`);
 }
 let payMode='cash',payCli='',remise=0;const totalNet=()=>Math.max(0,cartTotal()-remise);
-function mEncaisser(){
+function mEncaisser(){if(roStop())return;
   const t=cartTotal();payMode='cash';payCli='';remise=0;
   const q=[...new Set([t,Math.ceil(t/500)*500,Math.ceil(t/1000)*1000,Math.ceil(t/5000)*5000,10000])].filter(x=>x>=t).slice(0,4);
   modal(`<h2>Encaisser</h2><div class="big" id="encTot">${F(t)}</div>
@@ -650,7 +656,7 @@ function nvDepuis(p){
   if(rs>0)nv.forEach((x,i)=>{const q=nvQ(i);if(q>1){const n=Math.floor(rs/q+1e-9);if(n>0){nvStN[x.id]=n;rs=Math.round((rs-n*q)*1000)/1000}}});
   if(rs){const b=nv.findIndex((x,i)=>nvQ(i)===1);nvStN[b>=0?nv[b].id:'base']=rs}
 }
-function mEditProd(id,code){
+function mEditProd(id,code){if(roStop())return;
   const p=id?prod(id):{nom:'',cat:cats()[0],ico:'',unite:'piece',stock:0,cout:0,seuil:5,formats:[],code:code||''};if(!id&&code)setTimeout(()=>nomDepuisCode(code),300);
   nvDepuis(p);nvFixe=!!id;
   modal(`<h2>${id?'Modifier':'Nouveau'} produit</h2>
@@ -781,7 +787,7 @@ function recalcE(L){const m=new Map(L.map(x=>[x.id,x])),fait=new Map(),pile=new 
     if(s&&!pile.has(s.id))base=q(s);else if(x.sous)x.sous='';// lien perdu ou en boucle : on revient aux unités
     pile.delete(x.id);const v=Math.round((+x.par||0)*base*1000)/1000;fait.set(x.id,v);x.qte=v;return v};
   L.forEach(x=>q(x))}
-function mArrivage(){
+function mArrivage(){if(roStop())return;
   modal(`<h2>🚚 Arrivage (achat en gros)</h2><div class="mut">Ajoutez au stock ce que vous venez d’acheter chez le grossiste.</div>
    <label>Produit</label><div class="row" style="gap:8px"><select id="a_p" onchange="arrInfo()">${S.produits.map(p=>`<option value="${p.id}">${esc(p.nom)}</option>`).join('')}</select>${peutScan()?`<button class="btn sec" style="flex:0 0 52px;padding:0" onclick="scanArr()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
    <div class="row"><div><label>Quantité reçue</label><input id="a_q" type="number" step="any" oninput="arrInfo()"></div>
@@ -854,7 +860,7 @@ function vClientsList(cs){cs=cs||credIndex();const q=credQ.trim();
   const L=cs.map(c=>({c,r:credTrouve(c,q)})).filter(o=>o.r.ok);
   L.sort((x,y)=>credTri==='recent'?(y.c.der||'').localeCompare(x.c.der||''):credTri==='nom'?x.c.nom.localeCompare(y.c.nom,'fr'):(y.c.d-x.c.d)||(y.c.der||'').localeCompare(x.c.der||''));
   $('#clist').innerHTML=!L.length?`<div class="mut">${q?'Aucun client ne correspond à « '+esc(q)+' »':'Aucun client'}</div>`:(q?`<div class="mut" style="padding:2px 0 6px">${L.length} résultat${L.length>1?'s':''} pour « ${esc(q)} »</div>`:'')+L.map(({c,r})=>`<div class="it" onclick="mClientDet('${c.id}')"><div class="lft"><span class="av ${c.d>0?'red':'grn'}">${esc(ini(c.nom))}</span><div style="min-width:0;overflow-wrap:anywhere"><b>${esc(c.nom)}</b><div class="mut">${esc(c.tel)||'pas de numéro'}${c.der?' · '+quand(c.der):''}</div>${r.why?`<div class="mut trv">${esc(r.why)}</div>`:''}</div></div>${c.d>0?`<span style="display:flex;align-items:center;gap:8px;flex:none"><b class="red">${F(c.d)}</b><button class="wab" onclick="event.stopPropagation();rappelWA('${c.id}')" aria-label="Rappel WhatsApp">💬</button></span>`:c.d<0?`<b class="grn" style="flex:none">Avance ${F(-c.d)}</b>`:'<span class="badge b-grn">à jour</span>'}</div>`).join('')||`<div class="mut">${q?'Aucun client ne correspond':'Aucun client'}</div>`}
-function mClient(id){
+function mClient(id){if(roStop())return;
   const c=id?cli(id):{nom:'',tel:'',nif:''};
   modal(`<h2>${id?'Modifier':'Nouveau'} client</h2><label>Nom</label><input id="c_n" value="${esc(c.nom)}"><label>Téléphone</label><input id="c_t" type="tel" value="${esc(c.tel)}"><label>NIF du client (facultatif, pour les entreprises)</label><input id="c_f" value="${esc(c.nif||'')}">
    <button class="btn full" style="margin-top:12px" onclick="const n=$('#c_n').value.trim();if(!n)return;${id?`Object.assign(cli('${id}'),{nom:n,tel:$('#c_t').value,nif:$('#c_f').value.trim(),maj:new Date().toISOString()})`:`const nc={id:uid(),nom:n,tel:$('#c_t').value,nif:$('#c_f').value.trim(),lien:tok(),maj:new Date().toISOString()};S.clients.push(nc);setTimeout(()=>toastAct('✅ Client ajouté','Envoyer son lien',()=>mLien(nc.id)),300)`};save();closeM();render()">Enregistrer</button>`);
@@ -919,7 +925,7 @@ function bonPrendreSaisie(){const s=bonSaisie();if(!s)return true;
   bonX.push({nom:s.nom,prix:s.prix,n:s.n});$('#bx_n').value='';$('#bx_p').value='';$('#bx_q').value=1;return true}
 function bonAddLibre(){const s=bonSaisie();if(!s){$('#bx_n').focus();return toast('Écrivez le nom et le prix')}if(bonPrendreSaisie()){bonTot();$('#bx_n').focus()}}
 function bonPrendreCash(){const c=$('#bx_c');if(c&&+c.value>0){bonX.push({nom:'Argent liquide',prix:+c.value,n:1,cash:true});c.value=''}}
-function mBon(cid,vid){
+function mBon(cid,vid){if(roStop())return;
   bon={};bonX=[];bonV=null;bonCash=[];const c=cli(cid);if(!c)return;
   const v=vid&&S.ventes.find(x=>x.id===vid&&!x.annule);
   if(vid&&!v)return mClientDet(cid);
@@ -990,7 +996,7 @@ let tPlan;function planifierNatif(){if(!natifNotif())return;clearTimeout(tPlan);
 }catch(e){}},1500)}
 function notify(key,titre,corps){titre=noEmo(titre);corps=noEmo(corps);
   S.notifLog=S.notifLog||{};const today=new Date().toDateString();
-  if(S.notifLog[key]===today)return;S.notifLog[key]=today;save();
+  if(S.notifLog[key]===today)return;S.notifLog[key]=today;save(1);
   if(natifNotif()){Capacitor.Plugins.LocalNotifications.schedule({notifications:[{id:Math.floor(Math.random()*1e6)+1000,title:titre,body:corps}]}).catch(()=>toast('🔔 '+titre+' — '+corps));return}
   if('Notification' in window&&Notification.permission==='granted'){
     if(navigator.serviceWorker?.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(titre,{body:corps,icon:'icon.svg'}));
@@ -1088,12 +1094,12 @@ function mChoixClient(titre,fn,filtre){
    <div class="list" id="chx" style="margin-top:6px">${cs.map(c=>`<div class="it" data-n="${esc(c.nom.toLowerCase())}" onclick="${fn}('${c.id}')"><b>${esc(c.nom)}</b><b class="${soldeCls(c.d)}">${c.d>0?F(c.d):soldeTxt(c.d)}</b></div>`).join('')||'<div class="mut">Aucun client</div>'}</div>
    <div class="row" style="margin-top:12px"><button class="btn sec" onclick="closeM()">Fermer</button><button class="btn" onclick="mClient()">+ Nouveau client</button></div>`);
 }
-function mChoixBon(){mChoixClient('Bon / crédit · pour qui ?','mBon')}
+function mChoixBon(){if(roStop())return;mChoixClient('Bon / crédit · pour qui ?','mBon')}
 function mChoixPaie(){mChoixClient('Encaisser une dette · qui paie ?','mClientDet',c=>c.d>0)}
 
 // ===================== DÉPENSES =====================
 const CATDEP=['Transport','Électricité','Loyer','Eau','Salaire','Pour la maison','Taxe / mairie','Autre'];
-function mDepense(id){
+function mDepense(id){if(roStop())return;
   const d=id?S.depenses.find(x=>x.id===id):{cat:'Transport',montant:'',note:'',date:new Date().toISOString()};
   modal(`<h2>💸 ${id?'Modifier la':'Nouvelle'} dépense</h2>
    <label>Type</label><div class="quick">${CATDEP.map(c=>`<button class="dc ${c===d.cat?'on':''}" onclick="document.querySelectorAll('.dc').forEach(b=>b.classList.toggle('on',b===this));$('#d_c').value='${c}'">${c}</button>`).join('')}</div>
@@ -1330,7 +1336,7 @@ function mCarnet(id){
    <div class="row" style="margin-top:12px"><button class="btn red" style="flex:0;white-space:nowrap" onclick="supprimerCarnet('${id}')">🗑 Supprimer</button><button class="btn sec" onclick="mCarnets()">◀ Carnets</button></div>`);
 }
 function majCarnet(id,o,silencieux){const c=carnets().find(x=>x.id===id);if(!c)return;Object.assign(c,o,{maj:new Date().toISOString()});save();if(!silencieux)render()}
-function mLigneC(cid,sens,lid){
+function mLigneC(cid,sens,lid){if(roStop())return;
   const c=carnets().find(x=>x.id===cid),l=lid?c.lignes.find(x=>x.id===lid):{montant:'',lib:'',date:new Date().toISOString()};
   modal(`<h2>${sens==='-'?'− Dépense':'+ Argent gagné'} · ${esc(c.titre)}</h2>
    <div class="row"><div><label>Montant (F)</label><input id="l_m" type="number" inputmode="numeric" value="${l.montant}"></div><div><label>Date</label><input id="l_d" type="date" value="${l.date.slice(0,10)}"></div></div>
@@ -1450,7 +1456,7 @@ async function numSuivant(k,mx){const R=S.reglages||{};mx=Math.max(mx,(R.numMax|
   const n=mx+1;S.reglages={...R,numMax:{...(R.numMax||{}),[k]:n}};return n}
 async function numFacture(v){if(v.num)return v.num;const an=String(new Date(v.date).getFullYear()),p=identite().prefixe,k=p+'-'+an,re=new RegExp('^'+p+'-'+an+'-(\\d+)$');
   let mx=0;S.ventes.forEach(x=>{const m=x.num&&x.num.match(re);if(m)mx=Math.max(mx,+m[1])});
-  v.num=k+'-'+String(await numSuivant(k,mx)).padStart(4,'0');save();return v.num}
+  v.num=k+'-'+String(await numSuivant(k,mx)).padStart(4,'0');save(1);return v.num}
 const ACTIVITES={boutique:'Boutique / Alimentation',pharmacie:'Pharmacie / Dépôt pharmaceutique',quincaillerie:'Quincaillerie / Matériaux',grossiste:'Grossiste / Dépôt de stockage',pret:'Prêt-à-porter / Cosmétiques',restaurant:'Restaurant / Cafétéria',service:'Services / Atelier',autre:'Autre commerce'};
 // ---- gabarit commun (A4, marges 15 mm) ----
 const PDF={W:210,H:297,M:15,pri:[11,110,95],acc:[11,110,95],ink:[15,23,40],mut:[107,119,133],bd:[229,233,239],lt:[244,247,246],font:'helvetica',modele:'classique',zebra:true};
@@ -1589,7 +1595,7 @@ function facturePdf(id){return avecPdf(async()=>{const v=typeof id==='object'?id
     if(sg.length)y=pdfSignatures(d,ys,sg)}
   pdfFinir(d);
   if(v.specimen){const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.saveGraphicsState();d.setGState(new d.GState({opacity:.18}));d.setFont(PDF.font,'bold');d.setFontSize(64);d.setTextColor(120,120,120);d.text('SPÉCIMEN',PDF.W/2,PDF.H/2+10,{align:'center',angle:30});d.restoreGraphicsState()}await sortirPdf(d,'Apercu-facture.pdf','Aperçu de la facture');return}
-  if(await sortirPdf(d,'Facture-'+nomFichier(num)+'-'+nomFichier(I.nom)+'.pdf','Facture '+num)){v.pdf=(v.pdf||0)+1;save()}})}
+  if(await sortirPdf(d,'Facture-'+nomFichier(num)+'-'+nomFichier(I.nom)+'.pdf','Facture '+num)){v.pdf=(v.pdf||0)+1;save(1)}})}
 // ---- RAPPORT JOURNALIER ----
 function rapportPdf(ds){return avecPdf(async()=>{const I=identite(),day=new Date(ds);const a=jour0(day),b=plusJ(a,1),r=chiffres(a,b);
   const vs=S.ventes.filter(v=>!v.annule&&new Date(v.date)>=a&&new Date(v.date)<b).sort((x,y)=>x.date.localeCompare(y.date));
@@ -1650,7 +1656,7 @@ function carnetPdf(id,tout){return avecPdf(async()=>{const c=carnets().find(x=>x
   y=pdfSignatures(d,Math.max(y+10,PDF.H-SIG()),['Le responsable','Cachet']);
   pdfFinir(d);await sortirPdf(d,'Carnet-'+nomFichier(c.titre||'note')+'-'+dLoc()+'.pdf',compte?'Carnet '+c.titre:'Note '+c.titre)})}
 // ---- REÇU DE PAIEMENT (crédit remboursé ou dépôt) ----
-async function numRecu(p){if(p.num)return p.num;const an=String(new Date(p.date).getFullYear()),k='REC-'+an,re=new RegExp('^REC-'+an+'-(\\d+)$');let mx=0;S.paiements.forEach(x=>{const m=x.num&&x.num.match(re);if(m)mx=Math.max(mx,+m[1])});p.num=k+'-'+String(await numSuivant(k,mx)).padStart(4,'0');save();return p.num}
+async function numRecu(p){if(p.num)return p.num;const an=String(new Date(p.date).getFullYear()),k='REC-'+an,re=new RegExp('^REC-'+an+'-(\\d+)$');let mx=0;S.paiements.forEach(x=>{const m=x.num&&x.num.match(re);if(m)mx=Math.max(mx,+m[1])});p.num=k+'-'+String(await numSuivant(k,mx)).padStart(4,'0');save(1);return p.num}
 function recuPaiementPdf(pid){return avecPdf(async()=>{const p=S.paiements.find(x=>x.id===pid);if(!p)return;const c=cli(p.clientId),I=identite(),D=docReg(),num=await numRecu(p),d=pdfNouveau();
   let y=pdfEntete(d,D.titreRecu,[['N°',num],['Date',new Date(p.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})],['Reçu par',moi()||I.nom]]);
   d.setFillColor(...PDF.lt);d.roundedRect(PDF.M,y,PDF.W-2*PDF.M,40,2,2,'F');
@@ -1730,7 +1736,7 @@ function apresVente(id){dlg(`<div class="dlg-t">Vente enregistrée</div><div cla
 function encaisserPaiement(id){const m=+$('#p_m').value;if(!(m>0))return toast('Montant ?');const pp={id:uid(),date:new Date().toISOString(),clientId:id,montant:m};S.paiements.push(pp);save();mClientDet(id);render();toastAct('✅ Paiement noté','Reçu PDF',()=>recuPaiementPdf(pp.id))}
 function vPlus(){const I=identite(),m=modules();
   const ligne=(ico,t,s,fn,tone)=>`<div class="alert" onclick="${fn}"><span class="ai ${tone||'t-blue'}">${ic(ico)}</span><div><b>${t}</b><div class="mut">${s}</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>`;
-  $('#app').innerHTML=`<div class="pghead"><h2>Paramètres</h2></div>${carteEnLigne()}
+  $('#app').innerHTML=`<div class="pghead"><h2>Paramètres</h2></div>${carteEnLigne()}${patron()?carteAbo():''}
    ${patron()?`<div class="sect">Ma boutique</div>
    <div class="alert" onclick="mBoutique()">${I.logo?`<img src="${I.logo}" alt="" style="width:48px;height:48px;object-fit:contain;border-radius:12px;background:#fff;border:1px solid var(--bd);flex:none">`:`<span class="ai t-grn" style="font-weight:800">${esc(ini(I.nom))}</span>`}<div style="min-width:0"><b>${esc(I.nom)}</b><div class="mut">${esc([I.slogan,I.adresse,I.tel].filter(Boolean).join(' · ')||'Logo, adresse, téléphone, NIF… pour vos documents')}</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>
    ${ligne('doc','Factures et documents',`Numéros ${esc(I.prefixe)}-${new Date().getFullYear()}-0001${I.tva?' · TVA '+String(I.tva).replace('.',',')+' %':''} · message de bas de page`,'mDocuments()','t-grn')}
@@ -1757,7 +1763,7 @@ function vPlus(){const I=identite(),m=modules();
    <button class="btn red full" style="margin-top:10px" onclick="reinitialiser()">Réinitialiser</button></div>`:''}`;
 }
 // Tout remettre à zéro : produits, clients, ventes, crédits, dépenses, carnets, caisses, photos… ici ET en ligne
-async function reinitialiser(){
+async function reinitialiser(){if(roStop())return;
   if(!await ask('Tout effacer et repartir d’une boutique vide ? Produits, ventes, crédits, dépenses, carnets et caisses seront supprimés.',{oui:'Continuer'}))return;
   if(!await ask('Vraiment ? C’est définitif. Pensez à ⬇️ Exporter avant.',{oui:'Tout effacer'}))return;
   const nom=S.boutique,reg={...(S.reglages||{})};
@@ -1779,7 +1785,7 @@ function exporter(){
   a.download=`boutique-${new Date().toISOString().slice(0,10)}.json`;a.click();
 }
 // Fichier « ajout » : ajoute des clients à crédit et des carnets SANS effacer la boutique
-async function ajouterImport(d){S.imports=S.imports||[];
+async function ajouterImport(d){if(roStop())return;S.imports=S.imports||[];
   if(S.imports.includes(d.id))return toast('Ce fichier a déjà été importé');
   const nb=(d.clients||[]).reduce((a,c)=>a+c.bons.length,0),nc=(d.carnets||[]).length;
   if(!await ask(`Ajouter ${(d.clients||[]).length} client(s) à crédit (${nb} bons) et ${nc} carnet(s) ? Rien ne sera effacé.`,{oui:'Ajouter'}))return;
@@ -1790,7 +1796,7 @@ async function ajouterImport(d){S.imports=S.imports||[];
   (d.carnets||[]).forEach((c,i)=>carnets().push({id:uid(),titre:c.titre,texte:c.texte||'',couleur:COULEURS[(carnets().length+i)%COULEURS.length],compte:!!(c.lignes||[]).length,maj:new Date().toISOString(),
     lignes:(c.lignes||[]).map(l=>({id:uid(),sens:l.sens,montant:l.montant,lib:l.lib||'',date:l.date}))}));
   S.imports.push(d.id);save();render();toast('✅ Import terminé')}
-function importer(inp){
+function importer(inp){if(roStop())return;
   const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.type==='magawa-ajout')return ajouterImport(d);if(!d.produits)throw 0;ask('Remplacer les données actuelles ?').then(o=>{if(o){S=d;save();render();toast('✅ Importé')}})}catch(e){toast('Fichier invalide')}};
   r.readAsText(inp.files[0]);
 }
@@ -1887,8 +1893,10 @@ async function fbInit(){
     await loadScript(b+'firebase-app-compat.js');
     await Promise.all([loadScript(b+'firebase-auth-compat.js'),loadScript(b+'firebase-firestore-compat.js')]);
     firebase.initializeApp(window.FB_CONFIG);
+    // essais sur ce PC seulement : copie locale de Firebase (émulateur)
+    if(['localhost','127.0.0.1'].includes(location.hostname)&&!natif()&&/[?&]emu=1/.test(location.search)){firebase.auth().useEmulator('http://127.0.0.1:9099');db().useEmulator('127.0.0.1',8089)}
     await db().enablePersistence({synchronizeTabs:true}).catch(()=>{});
-    fbReady=true;
+    fbReady=true;lireCfg();
     firebase.auth().getRedirectResult().catch(e=>{fbErr=e.message;render()});
     firebase.auth().onAuthStateChanged(async u=>{
       fbUser=u;
@@ -1925,7 +1933,7 @@ async function deconnexion(){
   if(sid)noterLocal();const np=nPend();
   if(!await ask(np?np+' saisie(s) ne sont pas encore envoyées à la boutique en ligne : elles seront PERDUES. Se déconnecter quand même ?':'Se déconnecter ? Les données restent en ligne.'))return;
   const code=sid;stopSync();localStorage.removeItem(SID_KEY);localStorage.removeItem('magaza_role');if(code)localStorage.removeItem('magaza_pend_'+code);pend={};pendCode=null;await firebase.auth().signOut();
-  S=demo();S.produits=[];save();photoBase(SYNC_COLS);render();
+  S=demo();S.produits=[];save(1);photoBase(SYNC_COLS);render();
 }
 function stopSync(){unsubs.forEach(f=>f());unsubs=[];if(sid)noterLocal();photoBase(SYNC_COLS.filter(c=>ready[c]));sid=null;shopDoc=null;last={};ready={}}
 
@@ -1961,6 +1969,7 @@ function startSync(code){
     try{localStorage.setItem('magaza_role',estAdmin()?'patron':'vendeur')}catch(e){}
     S.boutique=shopDoc.nom||S.boutique;S.reglages={...(S.reglages||{}),...(shopDoc.reglages||{})};last._shop=JSON.stringify({b:S.boutique,r:shopDoc.reglages||{}});
     if(shopStatut()==='ok'&&!unsubs.dataOn)ecouterDonnees(code);
+    if(shopStatut()==='ok'&&!unsubs.aboOn)ecouterAbo(code);
     if(was==='ok'&&shopStatut()!=='ok'){toast('Accès retiré par le patron');}
     planRender();
   },e=>{fbErr=e.code;planRender()}));
@@ -1972,7 +1981,7 @@ function ecouterDonnees(code){
     unsubs.push(db().collection(`shops/${code}/${col}`).onSnapshot(qs=>{
       if(!ready[col]){ // première lecture : la boutique en ligne fait foi, sauf les saisies pas encore envoyées
         envAny=fusion(col,qs)||envAny;ready[col]=true;pendEcrire();
-        if(mesCols().every(c=>ready[c])){localStorage.removeItem('magaza_premier');majComptes();if(envAny||nPend())setTimeout(syncPush,300)}
+        if(mesCols().every(c=>ready[c])){localStorage.removeItem('magaza_premier');majComptes();majVu(code);if(envAny||nPend())setTimeout(syncPush,300)}
       }else{let renv=false;qs.docChanges().forEach(ch=>{
         const id=ch.doc.id,arr=S[col]=S[col]||[],i=arr.findIndex(x=>x.id===id),e=pend[col]&&pend[col][id];
         const x=ch.type==='removed'?null:{...ch.doc.data(),id};
@@ -1988,7 +1997,7 @@ function ecouterDonnees(code){
 let rt;function planRender(){clearTimeout(rt);rt=setTimeout(()=>{if(!$('#modalRoot').innerHTML)render();else enAttente=true},120)}
 let enAttente=false;const _closeM=closeM;closeM=function(){_closeM();if(enAttente){enAttente=false;render()}};
 
-function syncPush(){if(enLigne()&&shopStatut()==='ok'&&mesCols().every(c=>ready[c]))pushAll(false);else noterLocal()}
+function syncPush(){if(self.ABO_OK&&aboEtat().ro&&sid){noterLocal();return}if(enLigne()&&shopStatut()==='ok'&&mesCols().every(c=>ready[c]))pushAll(false);else noterLocal()}
 async function pushAll(tout){
   const ops=[],t=uid();
   mesCols().forEach(col=>{
@@ -2065,6 +2074,78 @@ function carteEnLigne(){
       ${proprio&&m.statut==='ok'?(m.role==='admin'?`<a href="#" class="mut" style="color:var(--org);font-weight:600" onclick="event.preventDefault();vendeurStatut('${u}','vendeur')">retirer admin</a>`:nbAdmins()<MAX_ADMINS?`<a href="#" class="mut" style="color:var(--pri);font-weight:600" onclick="event.preventDefault();vendeurStatut('${u}','admin')">⭐ nommer administrateur</a>`:''):''}</div>
       <div class="row" style="flex:0;white-space:nowrap">${m.statut!=='ok'?`<button class="btn" style="padding:8px 10px" onclick="vendeurStatut('${u}','ok')">Accepter</button>`:''}${m.statut==='attente'?`<button class="btn sec" style="padding:8px 10px" onclick="vendeurStatut('${u}','refuse')">Refuser</button>`:''}${proprio||m.role!=='admin'?`<button class="x" onclick="vendeurStatut('${u}','retirer')">×</button>`:''}</div></div>`).join('')||'<div class="mut">Aucun vendeur pour l\'instant</div>'}</div>`);
 }
+
+// ===================== ABONNEMENT =====================
+// 7 jours libres depuis le premier jour sur ce téléphone (en ligne ou non), puis l'abonnement donné par l'administrateur MAGAZA (admin.html).
+// Fiche en ligne abonnements/{code} : {statut:'essai'|'actif'|'coupe', plan, debut, fin, messageClient}. Fin passée ou coupé = lecture seule :
+// on voit tout, on imprime, mais rien de nouveau ne s'enregistre. Les règles en ligne refusent aussi l'écriture (3 jours de grâce après la fin).
+const DEBUT_MIN=Date.UTC(2026,11,1);
+function debutApp(){let d=+localStorage.getItem('magaza_debut');if(!(d>0)||d<DEBUT_MIN||d>Date.now()+864e5){d=Date.now();try{localStorage.setItem('magaza_debut',String(d))}catch(e){}}return d}
+debutApp();
+function aboCfg(){try{return JSON.parse(localStorage.getItem('magaza_cfg'))||{}}catch(e){return {}}}
+const essaiJ=()=>Math.min(365,Math.max(1,parseInt(aboCfg().essaiJours)||7));
+function aboLu(code){try{return JSON.parse(localStorage.getItem('magaza_abo_'+code))}catch(e){return null}}
+function aboEtat(){if(!window.FB_CONFIG)return {mode:'libre'};const now=Date.now(),code=sid||localStorage.getItem(SID_KEY);
+  if(code){const a=aboLu(code);if(!a||(sid&&shopDoc&&shopStatut()!=='ok'))return {mode:'attente'};
+    const j=a.fin?Math.ceil((a.fin-now)/864e5):null;
+    if(a.statut==='coupe')return {mode:'coupe',ro:1,a,fin:a.fin};
+    if(a.fin&&a.fin<=now)return {mode:a.statut==='essai'?'essaiFini':'fini',ro:1,a,fin:a.fin};
+    return {mode:a.statut==='essai'?'essai':'actif',a,fin:a.fin,j}}
+  const fin=debutApp()+essaiJ()*864e5;
+  return fin<=now?{mode:'localFini',ro:1,fin}:{mode:'local',fin,j:Math.ceil((fin-now)/864e5)}}
+const ABO_TXT={attente:'Abonnement',libre:'Abonnement',local:'Période libre',localFini:'Les 7 jours libres sont finis',essai:'Essai gratuit',essaiFini:'Essai gratuit terminé',actif:'Abonnement actif',fini:'Abonnement terminé',coupe:'Accès coupé'};
+const aboDate=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+const aboReste=j=>j<=1?'dernier jour':j+' jours restants';
+function aboTitre(e){return e.mode==='localFini'?ABO_TXT.localFini.replace('7',essaiJ()):ABO_TXT[e.mode]}
+function aboSous(e){const c=aboCfg();
+  if(e.mode==='localFini')return 'Mettez votre boutique en ligne (Paramètres › Se connecter avec Google) pour demander un abonnement. Vos données restent sur ce téléphone et vous pouvez toujours les consulter.';
+  if(e.ro)return [e.mode==='fini'&&e.fin?'Terminé le '+aboDate(e.fin)+'.':'','Lecture seule : vous voyez vos ventes, votre stock et vos crédits, vous pouvez imprimer, mais vous ne pouvez plus rien enregistrer.',e.a?.msg||c.message||'Contactez MAGAZA pour le renouveler.'].filter(Boolean).join(' ');
+  return ''}
+function aboWa(){const n=String(aboCfg().whatsapp||'').replace(/\D/g,'');const code=sid||localStorage.getItem(SID_KEY);
+  return n?'https://wa.me/'+n+'?text='+encodeURIComponent('Bonjour, je voudrais un abonnement MAGAZA pour la boutique « '+S.boutique+' »'+(code?' (code '+code+')':'')+'.'):''}
+function roInfo(){const e=aboEtat(),w=aboWa();
+  dlg(`<div class="dlg-ic t-org">${ic('lock')}</div><div class="dlg-t">${esc(aboTitre(e))}</div><div class="mut" style="margin-top:8px;font-size:14px">${esc(aboSous(e))}</div>
+   <div class="dlg-b">${e.mode==='localFini'?`<button class="btn" onclick="dlgClose(null);closeM();go('plus')">Mettre en ligne</button>`:w?`<a class="btn grn" style="text-decoration:none" href="${w}" target="_blank" rel="noopener" onclick="dlgClose(null)">${ic('msg')} WhatsApp</a>`:''}<button class="btn sec" onclick="dlgClose(null)">Fermer</button></div>`)}
+function roStop(){if(!self.ABO_OK||!aboEtat().ro)return false;roInfo();return true}
+// Saisie arrivée jusqu'à l'enregistrement en lecture seule : on la défait (on reprend ce qui est enregistré sur le téléphone)
+let roT=0;function roBloque(){if(!aboEtat().ro)return false;try{S=JSON.parse(localStorage.getItem(KEY))||demo()}catch(e){S=demo()}
+  if(shopDoc){S.boutique=shopDoc.nom||S.boutique;S.reglages={...(S.reglages||{}),...(shopDoc.reglages||{})}}
+  cart=[];closeM();if(Date.now()-roT>1500){roT=Date.now();roInfo()}planRender();return true}
+function aboBarre(){const b=$('#aboBar');if(!b||!self.ABO_OK)return;const e=aboEtat();let x='';
+  if(e.ro)x=`<div class="abob ro" onclick="roInfo()">${ic('lock')}<div><b>${esc(aboTitre(e))}</b><span>Lecture seule · touchez pour ${e.mode==='localFini'?'continuer':'renouveler'}</span></div></div>`;
+  else if(e.j!=null&&e.j<=3&&patron())x=`<div class="abob" onclick="go('plus')">${ic('hour')}<div><b>${e.mode==='actif'?'Abonnement':e.mode==='local'?'Période libre':'Essai gratuit'} : ${aboReste(e.j)}</b><span>Touchez pour renouveler</span></div></div>`;
+  if(b.innerHTML!==x)b.innerHTML=x}
+function carteAbo(){if(!window.FB_CONFIG)return '';const e=aboEtat(),c=aboCfg(),w=aboWa(),P=c.prix||{};
+  const prix=[['mois','1 mois'],['trimestre','3 mois'],['semestre','6 mois'],['an','1 an']].filter(([k])=>+P[k]>0).map(([k,t])=>t+' : '+F(+P[k])).join(' · ');
+  const sous=e.ro?'Lecture seule':e.mode==='attente'?'en cours de vérification…':e.fin?'jusqu’au '+aboDate(e.fin)+(e.j!=null?' · '+aboReste(e.j):''):e.mode==='actif'?'sans date de fin':'';
+  const tone=e.ro?'t-red':e.mode==='actif'?'t-grn':e.mode==='attente'?'t-gray':'t-org';
+  return `<div class="sect">Abonnement MAGAZA</div><div class="card"><div style="display:flex;align-items:center;gap:12px"><span class="ai ${tone}" style="width:34px;height:34px;border-radius:8.5px;display:grid;place-items:center;flex:none">${ic(e.ro?'lock':e.mode==='actif'?'ok':'hour')}</span><div style="min-width:0"><b>${esc(aboTitre(e))}</b><div class="mut">${esc(sous)}</div></div></div>
+   ${e.ro?`<div class="mut" style="margin-top:8px">${esc(aboSous(e))}</div>`:e.a?.msg?`<div class="mut" style="margin-top:8px">${esc(e.a.msg)}</div>`:''}
+   ${e.mode==='local'?`<div class="mut" style="margin-top:8px">L’appli est libre ${essaiJ()} jours depuis le premier jour. Ensuite, mettez la boutique en ligne pour avoir un abonnement.</div>`:''}
+   ${prix?`<div class="mut" style="margin-top:8px">Tarifs : ${esc(prix)}</div>`:''}
+   ${w&&e.mode!=='local'&&e.mode!=='localFini'?`<a class="btn sec full" style="margin-top:10px;text-decoration:none" href="${w}" target="_blank" rel="noopener">${ic('msg').replace('<svg','<svg width=18 height=18')} Demander un abonnement (WhatsApp)</a>`:''}</div>`}
+function ecouterAbo(code){unsubs.aboOn=true;
+  unsubs.push(db().doc('abonnements/'+code).onSnapshot(d=>{
+    const avant=aboEtat().ro;
+    if(!d.exists){if(d.metadata.fromCache)return;try{localStorage.removeItem('magaza_abo_'+code)}catch(e){}if(estProprio())creerEssai(code)}
+    else{const a=d.data(),fin=a.fin&&a.fin.toMillis?a.fin.toMillis():null;
+      try{localStorage.setItem('magaza_abo_'+code,JSON.stringify({statut:a.statut||'essai',plan:a.plan||'',fin,msg:a.messageClient||''}))}catch(e){}}
+    if(avant&&!aboEtat().ro)setTimeout(syncPush,500); // renouvelé : ce qui a été noté pendant la lecture seule part maintenant
+    planRender()},()=>{}))}
+// Première mise en ligne : l'essai court depuis le premier jour sur ce téléphone (les règles refusent plus long que prévu)
+let essaiFait='';
+async function creerEssai(code){if(essaiFait===code)return;essaiFait=code;
+  try{const c=await db().doc('config/magaza').get({source:'server'});if(c.exists)localStorage.setItem('magaza_cfg',JSON.stringify(c.data()))}catch(e){}
+  const T=firebase.firestore.Timestamp,d=Math.max(DEBUT_MIN,Math.min(debutApp(),Date.now()));
+  db().doc('abonnements/'+code).set({statut:'essai',plan:'essai',debut:T.fromMillis(d),fin:T.fromMillis(d+essaiJ()*864e5)}).catch(e=>{if(e&&e.code!=='permission-denied')setTimeout(()=>{essaiFait=''},6e4)})}
+function lireCfg(){if(!navigator.onLine)return;db().doc('config/magaza').get().then(d=>{if(!d.exists)return;try{localStorage.setItem('magaza_cfg',JSON.stringify(d.data()))}catch(e){}planRender()}).catch(()=>{})}
+// Le patron passe : dernière activité, version et quelques chiffres pour la page d'administration (au plus 2 fois par jour)
+async function majVu(code){if(!estProprio()||!navigator.onLine)return;const k='magaza_vu_'+code;if(Date.now()-(+localStorage.getItem(k)||0)<12*36e5)return;
+  try{localStorage.setItem(k,String(Date.now()))}catch(e){}
+  const v=await versionApp(),m=Date.now()-30*864e5;
+  db().doc('activite/'+code).set({vu:firebase.firestore.FieldValue.serverTimestamp(),ownerEmail:fbUser.email||'',appli:v?'Android '+v.nom:'Web',
+    stats:{produits:S.produits.length,clients:S.clients.length,ventes30:S.ventes.filter(x=>!x.annule&&new Date(x.date)>m).length}}).catch(()=>{try{localStorage.removeItem(k)}catch(e){}})}
+self.ABO_OK=1;
 
 // ===================== RESSENTI D'APPLICATION (dialogues, vibrations, gestes, Android) =====================
 const P=()=>window.Capacitor&&Capacitor.Plugins||{};
@@ -2299,10 +2380,10 @@ function majComptesMaintenant(){
     if(!ko.length){lienErr='';return}
     if(ko.length===R.length){lienErr=ko[0].code||ko[0].message;lienErrT=Date.now();return}
     lienErr='';let ch=false; // quelques jetons seulement refusés : déjà pris ailleurs, on en donne un nouveau
-    R.forEach((e,i)=>{if(e&&e.code==='permission-denied'){const c=S.clients.find(c=>c.lien===a[i][0]);if(c){c.lien=tok();ch=true}}});if(ch)save()})}
+    R.forEach((e,i)=>{if(e&&e.code==='permission-denied'){const c=S.clients.find(c=>c.lien===a[i][0]);if(c){c.lien=tok();ch=true}}});if(ch)save(1)})}
 function couperDoc(t){if(!t||!(sid||localStorage.getItem(SID_KEY)))return;if(cptH){delete cptH[t];cptEcrire()}const f=cptFile();if(!f.includes(t)){f.push(t);cptFileSet(f)}if(enLigne()&&shopStatut()==='ok')cptSuppr()}
 const lienDe=c=>LIEN_BASE+c.lien;
-function mLien(cid){const c=cli(cid);if(!c)return;if(!c.lien){c.lien=tok();save()}
+function mLien(cid){const c=cli(cid);if(!c)return;if(!c.lien){c.lien=tok();save(1)}
   const ok=enLigne()&&shopStatut()==='ok',lienErr0=lienErr;lienErr='';lienErrT=0;
   modal(`<h2>Lien de suivi</h2><div class="mut">${esc(c.nom)} ouvre ce lien sur son téléphone et voit son compte en direct : ses bons, ses dépôts, ses paiements et ce qu’il doit. Il ne peut rien modifier ni supprimer.</div>
    ${!ok?`<div class="card" style="margin-top:10px"><b class="org">La boutique n’est pas en ligne</b><div class="mut">Le lien marche une fois la boutique en ligne (Paramètres › Boutique en ligne).</div></div>`:lienErr0?`<div class="card" style="margin-top:10px"><b class="red">Lien pas encore actif</b><div class="mut">La boutique en ligne refuse encore ces envois (${esc(lienErr0)}). Les règles de sécurité de Firebase doivent être mises à jour.</div></div>`:''}
@@ -2328,7 +2409,7 @@ function attenduJour(ds){const vs=S.ventes.filter(v=>new Date(v.date).toDateStri
   return vs.reduce((a,v)=>a+v.total,0)+S.paiements.filter(p=>new Date(p.date).toDateString()===ds&&enCaisse(p)).reduce((a,p)=>a+p.montant,0)-pretsDu(ds)}
 const depJour=ds=>(S.depenses||[]).filter(d=>new Date(d.date).toDateString()===ds).reduce((a,d)=>a+d.montant,0);
 const caisseDu=ds=>(S.caisses||[]).filter(c=>new Date(c.date).toDateString()===ds).sort((a,b)=>b.date.localeCompare(a.date))[0];
-function mCaisse(ds){const prev=(S.caisses||[]).filter(c=>new Date(c.date)<new Date(ds)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+function mCaisse(ds){if(roStop())return;const prev=(S.caisses||[]).filter(c=>new Date(c.date)<new Date(ds)).sort((a,b)=>b.date.localeCompare(a.date))[0];
   modal(`<h2>🧮 Compter la caisse</h2><div class="mut">${new Date(ds).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</div>
    <div class="row"><div><label>Fond du matin</label><input id="k_f" type="number" inputmode="numeric" value="${prev?.laisse||0}" oninput="calcCaisse()"></div>
    <div><label>Dépenses payées de la caisse</label><input id="k_d" type="number" inputmode="numeric" value="${depJour(ds)}" oninput="calcCaisse()"></div></div>
@@ -2376,7 +2457,7 @@ let zMode=1;
 function modeZakat(m){zMode=m;$('#z_1').style.display=m===1?'':'none';$('#z_2').style.display=m===2?'':'none';
   $('#z_m1').className='btn'+(m===1?'':' sec');$('#z_m2').className='btn'+(m===2?'':' sec');calcZakat()}
 function calcZakat(){const v=id=>+$('#'+id).value||0,or=v('z_or'),nis=85*or;
-  if(or&&or!==(S.reglages?.zakat?.or)){S.reglages={...S.reglages,zakat:{or}};clearTimeout(calcZakat.t);calcZakat.t=setTimeout(save,800)}
+  if(or&&or!==(S.reglages?.zakat?.or)){S.reglages={...S.reglages,zakat:{or}};clearTimeout(calcZakat.t);calcZakat.t=setTimeout(()=>save(1),800)}
   const tot=zMode===1?v('z_s'):v('z_st')+v('z_ca')+v('z_mm')+v('z_cr')-v('z_de'),ok=tot>=nis&&tot>0;
   $('#z_r').innerHTML=`<div class="lbl">Zakat à donner</div><div class="amt">${ok?F(Math.round(tot*.025)):'0 F'}</div>
    <div style="font-size:13px;opacity:.92">Total : ${F(Math.round(tot))} · Nisab : ${F(nis)}${tot>0&&!ok?'<br>Le total est sous le nisab : pas de zakat obligatoire.':''}</div>`}
