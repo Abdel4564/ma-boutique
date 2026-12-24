@@ -126,7 +126,7 @@ html.dark .warn{color:#ffb340}
 const ADMIN='abdoulaye.mht6390@gmail.com';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ICO={"store":"<path d=\"M3.5 9 5 4h14l1.5 5M3.5 9v1a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0V9zM5 12.5V20h14v-7.5M10 20v-4.5h4V20\"/>","star":"<path d=\"m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z\"/>","hour":"<path d=\"M6.5 3h11M6.5 21h11M8 3v2.6a4.5 4.5 0 0 0 1.8 3.6L12 11l2.2-1.8A4.5 4.5 0 0 0 16 5.6V3M8 21v-2.6a4.5 4.5 0 0 1 1.8-3.6L12 13l2.2 1.8a4.5 4.5 0 0 1 1.8 3.6V21\"/>","bell":"<path d=\"M6 9.5a6 6 0 0 1 12 0c0 5.5 2.5 7.5 2.5 7.5h-17S6 15 6 9.5z\"/><path d=\"M10 20.5a2 2 0 0 0 4 0\"/>","lock":"<rect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10.5\" rx=\"2\"/><path d=\"M8 10.5V7a4 4 0 0 1 8 0v3.5\"/>","wallet":"<path d=\"M18 7V5a1 1 0 0 0-1-1H5.5A2.5 2.5 0 0 0 3 6.5v11A2.5 2.5 0 0 0 5.5 20H20a1 1 0 0 0 1-1v-3M3 6.5A2.5 2.5 0 0 0 5.5 9H20a1 1 0 0 1 1 1v3\"/><path d=\"M17 12.5h4v3.5h-4a1.75 1.75 0 0 1 0-3.5z\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","out":"<rect x=\"3\" y=\"6\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M3 10h18M7 15h3\"/>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4\"/>","moon":"<path d=\"M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z\"/>","cal":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>","msg":"<path d=\"M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.4a8.5 8.5 0 1 1 15.6-4.6z\"/>","user":"<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4.5 21a7.5 7.5 0 0 1 15 0\"/>","phone":"<rect x=\"6.5\" y=\"2.5\" width=\"11\" height=\"19\" rx=\"2.5\"/><path d=\"M11 18h2\"/>","pin":"<path d=\"M12 16.5V21M9 3.5h6l-.8 5.5 3.3 3.2v2.3h-11v-2.3L9.8 9z\"/>","zap":"<path d=\"M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z\"/>","box":"<path d=\"M21 8 12 3 3 8v8l9 5 9-5z\"/><path d=\"m3 8 9 5 9-5M12 13v8\"/>","chart":"<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 6-7\"/>","gear":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/>","unlock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2.5\"/><path d=\"M8 11V7.5a4 4 0 0 1 7.8-1.2\"/>"};
+const ICO={"crown":"<path d=\"M3.5 8.5 7.5 12 12 5.5l4.5 6.5 4-3.5L19 18.5H5z\"/><path d=\"M5 21h14\"/>","swap":"<path d=\"M7 4 3.5 7.5 7 11M3.5 7.5H17M17 13l3.5 3.5L17 20M20.5 16.5H7\"/>","store":"<path d=\"M3.5 9 5 4h14l1.5 5M3.5 9v1a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0V9zM5 12.5V20h14v-7.5M10 20v-4.5h4V20\"/>","star":"<path d=\"m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z\"/>","hour":"<path d=\"M6.5 3h11M6.5 21h11M8 3v2.6a4.5 4.5 0 0 0 1.8 3.6L12 11l2.2-1.8A4.5 4.5 0 0 0 16 5.6V3M8 21v-2.6a4.5 4.5 0 0 1 1.8-3.6L12 13l2.2 1.8a4.5 4.5 0 0 1 1.8 3.6V21\"/>","bell":"<path d=\"M6 9.5a6 6 0 0 1 12 0c0 5.5 2.5 7.5 2.5 7.5h-17S6 15 6 9.5z\"/><path d=\"M10 20.5a2 2 0 0 0 4 0\"/>","lock":"<rect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10.5\" rx=\"2\"/><path d=\"M8 10.5V7a4 4 0 0 1 8 0v3.5\"/>","wallet":"<path d=\"M18 7V5a1 1 0 0 0-1-1H5.5A2.5 2.5 0 0 0 3 6.5v11A2.5 2.5 0 0 0 5.5 20H20a1 1 0 0 0 1-1v-3M3 6.5A2.5 2.5 0 0 0 5.5 9H20a1 1 0 0 1 1 1v3\"/><path d=\"M17 12.5h4v3.5h-4a1.75 1.75 0 0 1 0-3.5z\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","out":"<rect x=\"3\" y=\"6\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M3 10h18M7 15h3\"/>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4\"/>","moon":"<path d=\"M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z\"/>","cal":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>","msg":"<path d=\"M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.4a8.5 8.5 0 1 1 15.6-4.6z\"/>","user":"<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4.5 21a7.5 7.5 0 0 1 15 0\"/>","phone":"<rect x=\"6.5\" y=\"2.5\" width=\"11\" height=\"19\" rx=\"2.5\"/><path d=\"M11 18h2\"/>","pin":"<path d=\"M12 16.5V21M9 3.5h6l-.8 5.5 3.3 3.2v2.3h-11v-2.3L9.8 9z\"/>","zap":"<path d=\"M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z\"/>","box":"<path d=\"M21 8 12 3 3 8v8l9 5 9-5z\"/><path d=\"m3 8 9 5 9-5M12 13v8\"/>","chart":"<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 6-7\"/>","gear":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/>","unlock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2.5\"/><path d=\"M8 11V7.5a4 4 0 0 1 7.8-1.2\"/>"};
 const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]||''}</svg>`;
 const CHEV='<svg class="chev" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 1.5 6 6-6 6"/></svg>';
 const J=864e5;
@@ -179,7 +179,7 @@ function ecouter(){
 let rt;function plan(){clearTimeout(rt);rt=setTimeout(()=>{vListe();if(ouvert&&!$('#sheetRoot .form'))mBoutique(ouvert,true)},80)}
 
 // ---------- État d'une boutique ----------
-const B=id=>{const s=shops.get(id);if(!s)return null;const x=acts.get(id)||{};return {...s,nom:str(s.nom)||id,ownerNom:str(s.ownerNom),vu:x.vu||null,ownerEmail:str(x.ownerEmail),appli:str(x.appli),stats:(x.stats&&typeof x.stats==='object')?x.stats:{},reglages:(s.reglages&&typeof s.reglages==='object')?s.reglages:{},membres:(s.membres&&typeof s.membres==='object')?s.membres:{}}};
+const B=id=>{const s=shops.get(id);if(!s)return null;const x=acts.get(id)||{};return {...s,nom:str(s.nom)||id,ownerNom:str(s.ownerNom),vu:x.vu||null,ownerEmail:x.owner==null||x.owner===s.owner?str(x.ownerEmail):'',appli:str(x.appli),stats:(x.stats&&typeof x.stats==='object')?x.stats:{},reglages:(s.reglages&&typeof s.reglages==='object')?s.reglages:{},membres:(s.membres&&typeof s.membres==='object')?s.membres:{}}};
 function etat(id){const a=abos.get(id),now=Date.now();
   if(!a)return {k:'sans',t:'Sans fiche',tone:'gray'};
   const fin=ms(a.fin),j=fin?Math.ceil((fin-now)/J):null;
@@ -255,10 +255,14 @@ function mBoutique(id,maj){const s=B(id);if(!s)return fermer();ouvert=id;const a
     ${ligne('cal','t-pink','Mise en ligne',str(s.cree)&&!isNaN(Date.parse(s.cree))?dLong(s.cree):'—')}
     ${ligne('clock','t-blue','Dernière activité',quand(ms(s.vu)))}
     ${ligne('zap','t-vio','Appli',esc(s.appli||'—'))}
-    ${ligne('user','t-ind','Équipe',M.length?M.length+' personne'+(M.length>1?'s':''):'seul',null,M.map(m=>esc(str(m.nom))+(m.role==='admin'?' (admin)':'')).join(', '))}
     ${ligne('box','t-org','Produits',num(st.produits))}
     ${ligne('user','t-teal','Clients',num(st.clients))}
     ${ligne('chart','t-pri','Ventes (30 jours)',num(st.ventes30))}</div>
+   <div class="gt">Équipe · ${M.filter(m=>m.role==='admin').length}/${maxA()} admin · ${M.filter(m=>m.role!=='admin').length}/${maxV()} vendeurs</div><div class="grp">
+    ${ligne('crown','t-yel','Propriétaire',null,null,esc(s.ownerNom||'—')+(s.ownerEmail?' · '+esc(s.ownerEmail):''))}
+    ${M.map(m=>ligne(m.role==='admin'?'star':'user',m.role==='admin'?'t-blue':'t-gray',esc(str(m.nom)||'—'),m.role==='admin'?'admin':'vendeur',null,esc(str(m.email)))).join('')}
+    ${M.length?ligne('swap','t-org','Changer le propriétaire',null,'mProprio(ouvert)'):''}</div>
+   <div class="gf">${M.length?'Pour un client qui a perdu son compte Google : il rejoint d’abord la boutique avec son nouveau compte (code de la boutique), le propriétaire ou un administrateur l’accepte, puis vous le faites propriétaire ici.':'Personne d’autre dans l’équipe. Pour changer le propriétaire, la personne doit d’abord rejoindre la boutique avec son compte Google.'}</div>
    <div class="gt">Paiements</div><div class="grp noico">${P.map(p=>`<div class="cell"><div class="cm"><b>${F(p.montant)}</b><div class="mut">${esc(planNom(p.plan))}${p.jours?' · '+p.jours+' j':''}${p.note?' · '+esc(p.note):''}</div></div><div class="cr sm">${ms(p.date)?dCourt(ms(p.date)):''}${p.fin?'<div>→ '+dCourt(ms(p.fin))+'</div>':''}</div></div>`).join('')||'<div class="cell mut">Aucun paiement</div>'}</div>
    <div class="gt">Historique</div><div class="grp noico">${H.map(h=>`<div class="cell"><div class="cm">${esc(h.txt)}</div><div class="cr sm">${ms(h.date)?dCourt(ms(h.date)):''}</div></div>`).join('')||'<div class="cell mut">Rien pour l’instant</div>'}</div>`);
   if(maj)$('#sheetRoot .sheet').scrollTop=sc}
@@ -272,6 +276,7 @@ async function ecrire(id,o,txt){const a=abos.get(id);
   catch(e){toast('⚠️ Pas enregistré : '+(e.code||e.message));return false}}
 // point de départ d'une prolongation : la fin actuelle si elle n'est pas passée, sinon aujourd'hui
 const essaiJ=()=>Math.min(365,Math.max(1,parseInt(cfg.essaiJours)||7));
+const maxA=()=>{const v=parseInt(cfg.maxAdmins);return v>=0&&v<=10?v:5},maxV=()=>{const v=parseInt(cfg.maxVendeurs);return v>=0&&v<=50?v:20};
 function depart(id){const a=abos.get(id),f=a&&ms(a.fin);return f&&f>Date.now()?f:Date.now()}
 let fd={};
 function mDonner(id){fd={id,base:depart(id),pid:Date.now().toString(36),plan:'mois',jours:30,montant:+(cfg.prix||{}).mois||'',note:''};dessinDonner()}
@@ -326,6 +331,25 @@ async function retablir(id){const a=abos.get(id)||{},st=a.avantCoupe||'essai',f=
   const fini=f&&f<=Date.now();
   if(await ecrire(id,{statut:st,avantCoupe:FV().delete()},'Accès rétabli'+(fini?' (mais la date de fin est passée : donnez un abonnement)':'')))mBoutique(id)}
 
+// ---------- Changer le propriétaire ----------
+let fp=null;
+function mProprio(id){const s=B(id);if(!s)return;const M=Object.entries(s.membres).filter(([u,m])=>m&&typeof m==='object'&&m.statut==='ok');
+  if(!fp||fp.id!==id)fp={id,u:null,garder:true};
+  feuille(`<div class="form"><div class="shead"><button class="lnk" onclick="fp=null;mBoutique(ouvert)">Retour</button><b>Propriétaire</b><span></span></div>
+   <div class="gt">Nouveau propriétaire</div><div class="grp">${M.map(([u,m])=>`<div class="cell" data-u="${esc(u)}" onclick="fp.u=this.dataset.u;mProprio(ouvert)"><span class="ti ${m.role==='admin'?'t-blue':'t-gray'}">${ic(m.role==='admin'?'star':'user')}</span><div class="cm"><b>${esc(str(m.nom)||'—')}</b><div class="mut">${esc(str(m.email))} · ${m.role==='admin'?'admin':'vendeur'}</div></div>${fp.u===u?'<span class="blue" style="font-weight:700">✓</span>':''}</div>`).join('')}</div>
+   <div class="gt">Ancien propriétaire (${esc(s.ownerNom||'—')})</div><div class="grp noico"><div class="chips"><button class="chip ${fp.garder?'on':''}" onclick="fp.garder=true;mProprio(ouvert)">Le garder administrateur</button><button class="chip ${fp.garder?'':'on'}" onclick="fp.garder=false;mProprio(ouvert)">Le retirer</button></div></div>
+   <div class="gf">Retirez-le si son compte a été perdu ou volé.</div>
+   <button class="bigbtn" ${fp.u?'':'disabled'} onclick="changerProprio()">Changer le propriétaire</button></div>`)}
+async function changerProprio(){if(busy||!fp||!fp.u)return;const id=fp.id,s=B(id),raw=shops.get(id);if(!s||!raw)return;const m=s.membres[fp.u];if(!m||m.statut!=='ok')return toast('Cette personne n’est plus dans l’équipe');
+  const nom=(str(m.nom)||str(m.email)||'—').slice(0,120),old=raw.owner;
+  if(fp.garder&&m.role!=='admin'&&Object.values(s.membres).filter(x=>x&&typeof x==='object'&&x.role==='admin'&&x.statut==='ok').length>=maxA())return toast('Administrateurs au complet ('+maxA()+') : choisissez « Le retirer »');
+  if(!confirm('Faire de '+nom+(str(m.email)?' ('+str(m.email)+')':'')+' le propriétaire de « '+s.nom+' » ? L’ancien propriétaire '+(fp.garder?'restera administrateur.':'sera retiré de la boutique.')))return;
+  busy=1;const P=firebase.firestore.FieldPath,ref=db().doc('shops/'+id);
+  try{await ref.update('owner',fp.u,'ownerNom',nom,new P('membres',fp.u),FV().delete(),new P('membres',str(old)||'_'),fp.garder?{nom:(s.ownerNom||'').slice(0,120),email:s.ownerEmail||'',role:'admin',statut:'ok',depuis:new Date().toISOString()}:FV().delete());
+    if(abos.has(id))db().doc('abonnements/'+id).update({journal:FV().arrayUnion({date:new Date().toISOString(),txt:'Propriétaire changé : '+nom}),maj:FV().serverTimestamp()}).catch(()=>{});
+    toast('✅ '+nom+' est maintenant propriétaire');fp=null;mBoutique(id)}
+  catch(e){toast('⚠️ Pas fait : '+(e.code||e.message))}finally{busy=0}}
+
 // ---------- Réglages MAGAZA ----------
 function mReglages(){const P=cfg.prix||{};
   feuille(`<div class="form"><div class="shead"><button class="lnk" onclick="fermer()">Annuler</button><b>Réglages</b><button class="lnk bold" onclick="majReglages()">OK</button></div>
@@ -333,15 +357,20 @@ function mReglages(){const P=cfg.prix||{};
    <div class="gf">Compté depuis le premier jour d’utilisation sur le téléphone, en ligne ou non.</div>
    <div class="gt">Tarifs (F CFA)</div><div class="grp noico">${[['mois','1 mois'],['trimestre','3 mois'],['semestre','6 mois'],['an','1 an']].map(([k,t])=>`<div class="cell"><div class="cm">${t}</div><input id="r_${k}" type="number" inputmode="numeric" min="0" placeholder="—" value="${esc(P[k]||'')}" style="max-width:140px"></div>`).join('')}</div>
    <div class="gf">Affichés aux clients dans Paramètres › Abonnement, et proposés quand vous donnez un abonnement.</div>
+   <div class="gt">Équipe d’une boutique (en plus du propriétaire)</div><div class="grp noico">
+    <div class="cell"><div class="cm">Administrateurs au plus</div><input id="r_ma" type="number" inputmode="numeric" min="0" max="10" value="${esc(maxA())}" style="max-width:100px"></div>
+    <div class="cell"><div class="cm">Vendeurs au plus</div><input id="r_mv" type="number" inputmode="numeric" min="0" max="50" value="${esc(maxV())}" style="max-width:100px"></div></div>
+   <div class="gf">Le propriétaire ne peut pas accepter plus de vendeurs ni nommer plus d’administrateurs.</div>
    <div class="gt">Contact des clients</div><div class="grp noico">
     <div class="cell"><div class="cm">Numéro WhatsApp</div><input id="r_wa" type="tel" placeholder="235 66 00 00 00" value="${esc(cfg.whatsapp||'')}" style="max-width:190px"></div>
     <div class="cell col"><div class="mut sm">Message de lecture seule</div><textarea id="r_msg" maxlength="300" placeholder="ex. Pour renouveler, payez par Airtel Money au 66 00 00 00 puis envoyez la capture sur WhatsApp.">${esc(cfg.message||'')}</textarea></div></div>
    <div class="gf">Le bouton WhatsApp de l’appli ouvre une conversation avec ce numéro, avec le nom et le code de la boutique.</div>
    <button class="bigbtn" onclick="majReglages()">Enregistrer</button></div>`)}
 async function majReglages(){const e=parseInt($('#r_ess').value);if(!(e>=1&&e<=365))return toast('Durée d’essai : entre 1 et 365 jours');
+  const ma=parseInt($('#r_ma').value),mv=parseInt($('#r_mv').value);if(!(ma>=0&&ma<=10))return toast('Administrateurs : entre 0 et 10');if(!(mv>=0&&mv<=50))return toast('Vendeurs : entre 0 et 50');
   let wa=$('#r_wa').value.replace(/\D/g,'');if(wa.length===8)wa='235'+wa;
   const prix={};['mois','trimestre','semestre','an'].forEach(k=>{const v=Math.round(+$('#r_'+k).value||0);if(v>0)prix[k]=v});
-  try{await db().doc('config/magaza').set({essaiJours:e,prix,whatsapp:wa,message:$('#r_msg').value.trim(),maj:FV().serverTimestamp()});toast('✅ Réglages enregistrés');fermer()}
+  try{await db().doc('config/magaza').set({essaiJours:e,maxAdmins:ma,maxVendeurs:mv,prix,whatsapp:wa,message:$('#r_msg').value.trim(),maj:FV().serverTimestamp()});toast('✅ Réglages enregistrés');fermer()}
   catch(err){toast('⚠️ Pas enregistré : '+(err.code||err.message))}}
 
 // ---------- Thème ----------

@@ -1,7 +1,10 @@
 rules_version = '2';
 // Ma Boutique — règles de sécurité
 // - Une boutique = shops/{code}. Le patron (owner) et un administrateur nommé par lui gèrent la boutique.
-// - Un vendeur demande à rejoindre (statut « attente ») ; le patron l'accepte (« ok »).
+// - Un vendeur demande à rejoindre (statut « attente ») ; le patron l'accepte (« ok »). Au plus 80 personnes dans la liste.
+// - Changer d'adresse e-mail : le propriétaire donne la boutique à un compte déjà accepté dans l'équipe,
+//   ou prépare une reprise (reprises/{clé}, 1 heure) que son nouveau compte Google utilise une seule fois.
+//   L'ancien propriétaire reste administrateur ou sort de la liste. L'administrateur MAGAZA peut aussi changer le propriétaire.
 // - Un vendeur accepté peut vendre, faire des bons, noter des paiements et des clients,
 //   et changer UNIQUEMENT le stock des produits. Pas de dépenses, pas d'annulation, pas de suppression.
 // - Numéros de factures / reçus : compteur central « cpt » dans le document de la boutique (transaction),
@@ -46,10 +49,52 @@ service cloud.firestore {
                     && request.resource.data.membres.size() == 0
                     && s.matches('^[A-Za-z0-9_-]{3,40}$');
       allow update: if (connecte() && resource.data.owner == request.auth.uid
-                        && request.resource.data.owner == resource.data.owner)
-                    || (adminAccepte() && request.resource.data.owner == resource.data.owner)
+                        && request.resource.data.owner == resource.data.owner && equipeOk() && cleIntacte())
+                    || (adminAccepte() && request.resource.data.owner == resource.data.owner && equipeOk() && cleIntacte())
                     || demandeVendeur()
-                    || compteurVendeur();
+                    || compteurVendeur()
+                    || donnerBoutique()
+                    || reprendreBoutique();
+
+      // au plus 80 personnes dans la liste ; une liste déjà plus longue peut toujours raccourcir ou rester pareille
+      function equipeOk() { return request.resource.data.get('membres', {}).size() <= 80
+        || request.resource.data.get('membres', {}).size() <= resource.data.get('membres', {}).size(); }
+      function cleIntacte() { return request.resource.data.get('cleReprise', '') == resource.data.get('cleReprise', ''); }
+      // Passage de la boutique de « ancien » à « nouveau » : seuls changent le propriétaire, son nom, la liste
+      // (le nouveau en sort, l'ancien y reste en administrateur accepté ou en sort) et la clé de reprise.
+      function passage(nouveau, ancien) {
+        let apres = request.resource.data.membres;
+        let a = apres.get(ancien, null);
+        return nouveau is string && nouveau != ancien
+          && request.resource.data.owner == nouveau
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner', 'ownerNom', 'membres', 'cleReprise'])
+          && apres is map && (apres.size() <= 80 || apres.size() <= resource.data.membres.size())
+          && apres.diff(resource.data.membres).affectedKeys().hasOnly([nouveau, ancien])
+          && !(nouveau in apres)
+          && (a == null || (a is map && a.keys().hasOnly(['nom', 'email', 'role', 'statut', 'depuis'])
+                            && a.get('role', '') == 'admin' && a.get('statut', '') == 'ok'))
+          && request.resource.data.get('ownerNom', '') is string && request.resource.data.get('ownerNom', '').size() <= 120;
+      }
+      // Le propriétaire (ou l'administrateur MAGAZA) donne la boutique à une personne déjà acceptée dans l'équipe
+      function donnerBoutique() {
+        return connecte() && (resource.data.owner == request.auth.uid || superAdmin())
+          && request.resource.data.owner is string
+          && resource.data.membres.get(request.resource.data.owner, {}).get('statut', '') == 'ok'
+          && cleIntacte()
+          && passage(request.resource.data.owner, resource.data.owner);
+      }
+      // Le nouveau compte Google du propriétaire reprend la boutique avec la clé préparée par l'ancien,
+      // et efface la reprise dans le même envoi (elle ne sert qu'une fois, pendant 1 heure).
+      function reprendreBoutique() {
+        let cle = request.resource.data.get('cleReprise', '');
+        let t = /databases/$(db)/documents/reprises/$(cle);
+        return connecte() && cle is string && cle.matches('^[A-Za-z0-9]{24,64}$')
+          && cle != resource.data.get('cleReprise', '')
+          && exists(t) && !existsAfter(t)
+          && get(t).data.s == s && get(t).data.de == resource.data.owner
+          && get(t).data.cree + duration.value(1, 'h') > request.time
+          && passage(request.auth.uid, resource.data.owner);
+      }
 
       function adminAccepte() {
         let m = resource.data.membres.get(request.auth.uid, {});
@@ -71,7 +116,8 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membres'])
           && apres.diff(avant).affectedKeys().hasOnly([request.auth.uid])
           && moi.get('statut', '') == 'attente'
-          && moi.get('role', '') == 'vendeur';
+          && moi.get('role', '') == 'vendeur'
+          && avant.size() < 80;
       }
 
       match /{col}/{id} {
@@ -106,14 +152,29 @@ service cloud.firestore {
     match /activite/{s} {
       allow get, list: if superAdmin();
       allow create, update: if connecte() && boutique(s).owner == request.auth.uid
-                    && request.resource.data.keys().hasOnly(['vu', 'ownerEmail', 'appli', 'stats'])
+                    && request.resource.data.keys().hasOnly(['vu', 'ownerEmail', 'owner', 'appli', 'stats'])
+                    && request.resource.data.get('owner', request.auth.uid) == request.auth.uid
                     && request.resource.data.vu == request.time
                     && request.resource.data.ownerEmail == request.auth.token.email
                     && request.resource.data.appli is string && request.resource.data.appli.size() < 40
                     && request.resource.data.stats is map && request.resource.data.stats.keys().hasOnly(['produits', 'clients', 'ventes30']);
       allow delete: if superAdmin();
     }
-    // Réglages MAGAZA (durée d'essai, tarifs, numéro WhatsApp) : lus par l'appli, écrits par l'administrateur.
+    // Changer d'adresse e-mail : reprise préparée par le propriétaire, illisible pour tous (les règles la consultent seules).
+    // Effacée par celui qui l'a préparée, ou par le nouveau compte au moment où il reprend la boutique.
+    match /reprises/{c} {
+      allow read: if false;
+      allow create: if connecte() && c.matches('^[A-Za-z0-9]{24,64}$')
+                    && request.resource.data.keys().hasOnly(['s', 'de', 'cree'])
+                    && request.resource.data.de == request.auth.uid
+                    && request.resource.data.cree == request.time
+                    && request.resource.data.s is string
+                    && boutique(request.resource.data.s).owner == request.auth.uid;
+      allow update: if false;
+      allow delete: if connecte() && (resource.data.de == request.auth.uid
+                    || getAfter(/databases/$(db)/documents/shops/$(resource.data.s)).data.owner == request.auth.uid);
+    }
+    // Réglages MAGAZA (durée d'essai, tarifs, numéro WhatsApp, taille de l'équipe) : lus par l'appli, écrits par l'administrateur.
     match /config/{d} {
       allow read: if true;
       allow write: if superAdmin();

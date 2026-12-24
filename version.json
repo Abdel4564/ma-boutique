@@ -1,7 +1,7 @@
 {
-  "code": 15,
-  "version": "1.14",
+  "code": 16,
+  "version": "1.15",
   "taille": 30,
-  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.14/magaza.apk",
-  "notes": "Sur ordinateur et tablette couchée : menu à gauche, l’appli prend tout l’écran (grilles et chiffres plus larges)\nSur téléphone : rien ne change, barre du bas comme avant\nPage d’administration sur ordinateur : page entière, tableau des boutiques (propriétaire, abonnement, dernière activité), fiche ouverte dans un panneau à droite"
+  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.15/magaza.apk",
+  "notes": "Changer d’adresse e-mail : Paramètres › Boutique en ligne › « Changer d’adresse e-mail », puis choisir le nouveau compte Google dans l’heure ; la boutique passe à ce compte avec toutes ses données\nDonner la boutique à une personne de l’équipe (« faire propriétaire »)\nÉquipe plus grande : jusqu’à 5 administrateurs et 20 vendeurs en plus du propriétaire"
 }

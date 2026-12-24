@@ -1836,11 +1836,15 @@ function importer(inp){if(roStop())return;
 const COLS=['produits','clients','ventes','paiements','achats','depenses','caisses'];
 // Les carnets (notes, activités à côté) sont privés au patron : les vendeurs ne les reçoivent pas.
 function mesCols(){return shopDoc&&fbUser&&estAdmin()?[...COLS,'carnets','soldes']:COLS}
-// Administrateurs : le créateur (propriétaire) + 1 administrateur nommé par lui, avec les mêmes droits que le patron.
-const MAX_ADMINS=2;
+// Équipe : le propriétaire + jusqu'à 5 administrateurs (mêmes droits que le patron) et 20 vendeurs acceptés.
+// Les deux nombres viennent des réglages MAGAZA (config/magaza : maxAdmins, maxVendeurs), réglés dans admin.html.
+function maxAdmins(){const v=parseInt(aboCfg().maxAdmins);return v>=0&&v<=10?v:5}
+function maxVendeurs(){const v=parseInt(aboCfg().maxVendeurs);return v>=0&&v<=50?v:20}
 function estProprio(){return !!(shopDoc&&fbUser&&shopDoc.owner===fbUser.uid)}
 function estAdmin(){const m=shopDoc?.membres?.[fbUser?.uid];return estProprio()||!!(m&&m.role==='admin'&&m.statut==='ok')}
-function nbAdmins(){return 1+Object.values(shopDoc?.membres||{}).filter(m=>m.role==='admin'&&m.statut==='ok').length}
+const membresOk=()=>Object.values(shopDoc?.membres||{}).filter(m=>m&&typeof m==='object'&&m.statut==='ok');
+function nbAdmins(){return membresOk().filter(m=>m.role==='admin').length}
+function nbVendeurs(){return membresOk().filter(m=>m.role!=='admin').length}
 const SID_KEY='maboutique_sid';
 let fbUser=null,sid=null,shopDoc=null,last={},ready={},unsubs=[],fbReady=false,fbErr='';
 const enLigne=()=>!!(sid&&shopDoc);
@@ -1930,6 +1934,7 @@ async function fbInit(){
     firebase.auth().onAuthStateChanged(async u=>{
       fbUser=u;
       if(!u){stopSync();render();return}
+      {const rp=repriseLue();if(rp)return appliquerReprise(rp)}
       const saved=localStorage.getItem(SID_KEY);
       if(saved)return startSync(saved);
       // retrouver sa boutique (patron ou vendeur) sur un nouveau téléphone
@@ -1954,16 +1959,17 @@ async function connexionGoogle(){
     catch(e){toast('Connexion impossible : '+(e.code||e.message))}
     return;
   }
-  const p=new firebase.auth.GoogleAuthProvider();
+  const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
   try{await firebase.auth().signInWithPopup(p)}
   catch(e){if(/popup/.test(e.code||''))await firebase.auth().signInWithRedirect(p);else toast('Connexion impossible : '+(e.code||e.message))}
 }
 async function deconnexion(){
   if(sid)noterLocal();const np=nPend();
   if(!await ask(np?np+' saisie(s) ne sont pas encore envoyées à la boutique en ligne : elles seront PERDUES. Se déconnecter quand même ?':'Se déconnecter ? Les données restent en ligne.'))return;
-  const code=sid;stopSync();localStorage.removeItem(SID_KEY);localStorage.removeItem('magaza_role');if(code)localStorage.removeItem('magaza_pend_'+code);pend={};pendCode=null;await firebase.auth().signOut();
+  const code=sid;stopSync();localStorage.removeItem(SID_KEY);localStorage.removeItem('magaza_role');if(code)localStorage.removeItem('magaza_pend_'+code);pend={};pendCode=null;localStorage.removeItem('magaza_reprise');await sortirGoogle();
   S=demo();S.produits=[];save(1);photoBase(SYNC_COLS);render();
 }
+async function sortirGoogle(){try{if(natif())await Capacitor.Plugins.FirebaseAuthentication.signOut()}catch(e){}await firebase.auth().signOut()}
 function stopSync(){unsubs.forEach(f=>f());unsubs=[];if(sid)noterLocal();photoBase(SYNC_COLS.filter(c=>ready[c]));sid=null;shopDoc=null;last={};ready={}}
 
 async function creerBoutique(){
@@ -1984,7 +1990,8 @@ async function rejoindre(code){
   if(!d||!d.exists)return toast('Code boutique introuvable');
   if(d.data().owner===fbUser.uid)return startSync(code);
   if(!await ask(`Rejoindre « ${d.data().nom} » comme vendeur ? Les données de ce téléphone seront remplacées par celles de la boutique.`))return;
-  await r.update({[`membres.${fbUser.uid}`]:{nom:moi(),email:fbUser.email||'',role:'vendeur',statut:'attente',depuis:new Date().toISOString()}});
+  try{await r.update({[`membres.${fbUser.uid}`]:{nom:moi(),email:fbUser.email||'',role:'vendeur',statut:'attente',depuis:new Date().toISOString()}})}
+  catch(e){return toast(e&&e.code==='permission-denied'?'Cette boutique n’accepte plus de demandes (liste pleine) : prévenez le patron':'⚠️ Demande pas envoyée : '+(e.code||e.message))}
   history.replaceState(null,'',location.pathname);
   localStorage.removeItem('magaza_pend_'+code);pend={};pendCode=code;photoBase(SYNC_COLS);
   startSync(code);
@@ -1994,7 +2001,7 @@ function startSync(code){
   unsubs.push(db().doc('shops/'+code).onSnapshot(d=>{
     if(!d.exists){toast('Boutique supprimée');localStorage.removeItem('magaza_pend_'+code);pend={};stopSync();localStorage.removeItem(SID_KEY);render();return}
     const was=shopDoc&&shopStatut(),cols=shopDoc&&mesCols().join();shopDoc=d.data();
-    if(unsubs.dataOn&&cols&&cols!==mesCols().join()){toast(estAdmin()?'⭐ Vous êtes maintenant administrateur':'Vous êtes maintenant vendeur');setTimeout(()=>location.reload(),1500);return}
+    if(unsubs.dataOn&&cols&&cols!==mesCols().join()){toast(estProprio()?'👑 Vous êtes maintenant propriétaire':estAdmin()?'⭐ Vous êtes maintenant administrateur':'Vous êtes maintenant vendeur');setTimeout(()=>location.reload(),1500);return}
     try{localStorage.setItem('magaza_role',estAdmin()?'patron':'vendeur')}catch(e){}
     S.boutique=shopDoc.nom||S.boutique;S.reglages={...(S.reglages||{}),...(shopDoc.reglages||{})};last._shop=JSON.stringify({b:S.boutique,r:shopDoc.reglages||{}});
     if(shopStatut()==='ok'&&!unsubs.dataOn)ecouterDonnees(code);
@@ -2066,10 +2073,59 @@ async function pushAll(tout){
 }
 async function vendeurStatut(uid,statut){
   const r=db().doc('shops/'+sid);
-  if(statut==='admin'){if(nbAdmins()>=MAX_ADMINS)return toast('Déjà '+MAX_ADMINS+' administrateurs');if(!await ask('Nommer cette personne administrateur ? Elle aura tous les droits du patron (stock, bénéfices, dépenses, carnets, soldes, vendeurs).'))return;await r.update({[`membres.${uid}.role`]:'admin'});return toast('⭐ Administrateur nommé')}
+  const m=shopDoc?.membres?.[uid]||{};
+  if((statut==='ok'&&m.role!=='admin'&&m.statut!=='ok'||statut==='vendeur')&&nbVendeurs()>=maxVendeurs())return toast(maxVendeurs()?'Déjà '+maxVendeurs()+' vendeur'+(maxVendeurs()>1?'s':'')+' : retirez-en un, ou demandez plus de place à MAGAZA':'Pas de vendeur prévu pour cette boutique : demandez à MAGAZA');
+  if(statut==='ok'&&m.role==='admin'&&m.statut!=='ok'&&nbAdmins()>=maxAdmins())return toast(maxAdmins()?'Déjà '+maxAdmins()+' administrateur'+(maxAdmins()>1?'s':''):'Pas d’administrateur prévu pour cette boutique : demandez à MAGAZA');
+  if(statut==='admin'){if(nbAdmins()>=maxAdmins())return toast(maxAdmins()?'Déjà '+maxAdmins()+' administrateur'+(maxAdmins()>1?'s':''):'Pas d’administrateur prévu pour cette boutique : demandez à MAGAZA');if(!await ask('Nommer cette personne administrateur ? Elle aura tous les droits du patron (stock, bénéfices, dépenses, carnets, soldes, vendeurs).'))return;await r.update({[`membres.${uid}.role`]:'admin'});return toast('⭐ Administrateur nommé')}
   if(statut==='vendeur'){if(!await ask('Retirer les droits administrateur ? Elle redevient vendeur.'))return;await r.update({[`membres.${uid}.role`]:'vendeur'});return}
   if(statut==='retirer'){if(!await ask('Retirer ce vendeur ?'))return;await r.update({[`membres.${uid}`]:firebase.firestore.FieldValue.delete()})}
   else await r.update({[`membres.${uid}.statut`]:statut});
+}
+// Donner la boutique à une personne déjà acceptée : elle devient propriétaire, je reste administrateur.
+async function donnerA(uid){const m=shopDoc?.membres?.[uid];if(!estProprio()||!m||m.statut!=='ok')return;
+  if(!navigator.onLine)return toast('Il faut du réseau pour donner la boutique');
+  const garder=nbAdmins()-(m.role==='admin'?1:0)<maxAdmins();
+  if(!await ask('Donner la boutique à '+(m.nom||'')+(m.email?' ('+m.email+')':'')+' ? Cette personne deviendra propriétaire. '+(garder?'Vous resterez administrateur, et elle pourra vous retirer.':'Les administrateurs sont au complet : vous sortirez de l’équipe.'),{danger:true,oui:'Oui, donner'}))return;
+  const FV=firebase.firestore.FieldValue;
+  try{await avecDelai(db().doc('shops/'+sid).update({owner:uid,ownerNom:String(m.nom||m.email||'').slice(0,120),[`membres.${uid}`]:FV.delete(),[`membres.${fbUser.uid}`]:garder?{nom:moi(),email:fbUser.email||'',role:'admin',statut:'ok',depuis:new Date().toISOString()}:FV.delete()}));toast('✅ '+(m.nom||'Cette personne')+' est maintenant propriétaire')}
+  catch(e){toast('⚠️ Pas fait : '+(e.code||e.message))}}
+const avecDelai=(p,ms=20000)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko(new Error('pas de réponse, vérifiez le réseau')),ms))]);
+// Changer d'adresse e-mail sur ce téléphone : je prépare une reprise (1 heure), je me reconnecte avec le nouveau compte Google,
+// qui reprend la boutique tout seul. Mon ancien compte reste administrateur (le nouveau pourra le retirer).
+function repriseLue(){try{const r=JSON.parse(localStorage.getItem('magaza_reprise'));return r&&r.cle&&r.s&&r.de?r:null}catch(e){return null}}
+function cleAleatoire(){const A='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',b=new Uint32Array(32);crypto.getRandomValues(b);return Array.from(b,x=>A[x%A.length]).join('')}
+async function changerCompte(){if(!estProprio())return;
+  if(!navigator.onLine)return toast('Il faut du réseau pour changer d’adresse e-mail');
+  noterLocal();const np=nPend();
+  if(!await ask('Changer d’adresse e-mail ? Dans l’heure qui suit, choisissez votre NOUVEAU compte Google : la boutique passera à ce compte, avec toutes ses données. Votre compte actuel ('+(fbUser.email||'')+') restera administrateur si la place le permet ; vous pourrez le retirer ensuite.'+(np?' '+np+' saisie(s) pas encore envoyée(s) partiront après le changement.':''),{danger:false,oui:'Continuer'}))return;
+  const cle=cleAleatoire(),code=sid;
+  try{await avecDelai(db().doc('reprises/'+cle).set({s:code,de:fbUser.uid,cree:firebase.firestore.FieldValue.serverTimestamp()}))}
+  catch(e){return toast('⚠️ Impossible pour l’instant : '+(e.code||e.message))}
+  try{localStorage.setItem('magaza_reprise',JSON.stringify({cle,s:code,de:fbUser.uid,nom:moi(),email:fbUser.email||'',t:Date.now()}))}catch(e){return toast('⚠️ Mémoire du téléphone pleine')}
+  stopSync();await sortirGoogle();render();connexionGoogle();
+}
+const repriseExpiree=rp=>!(Date.now()-rp.t<36e5);
+function annulerReprise(){const rp=repriseLue();localStorage.removeItem('magaza_reprise');if(rp&&fbUser&&fbUser.uid===rp.de)db().doc('reprises/'+rp.cle).delete().catch(()=>{});render()}
+async function appliquerReprise(rp){
+  const fin=()=>{try{localStorage.removeItem('magaza_reprise')}catch(e){}};
+  const echec=async m=>{fin();await ask(m,{danger:false,oui:'OK',non:'Fermer'});await sortirGoogle();render()};
+  if(fbUser.uid===rp.de){fin();db().doc('reprises/'+rp.cle).delete().catch(()=>{});toast('C’est le même compte Google : rien n’a changé. Recommencez en choisissant l’autre adresse.');return startSync(rp.s)}
+  const r=db().doc('shops/'+rp.s);let d=null;try{d=await avecDelai(r.get({source:'server'}),15000)}catch(e){}
+  const b0=d&&d.exists?d.data():null;
+  if(b0&&b0.owner===fbUser.uid){fin();toast('✅ La boutique est sur '+(fbUser.email||'ce compte'));return startSync(rp.s)} // déjà fait (envoi lent la fois d'avant)
+  if(repriseExpiree(rp))return echec('Le changement d’adresse a expiré (il faut choisir le nouveau compte dans l’heure). Reconnectez-vous avec l’ancien compte, puis recommencez.');
+  if(b0&&b0.owner!==rp.de)return echec('La boutique a changé de propriétaire entre-temps : changement annulé. Reconnectez-vous avec votre compte habituel.');
+  if(!await ask('Mettre la boutique « '+((b0&&b0.nom)||S.boutique)+' » sur le compte '+(fbUser.email||'')+' ? Ce compte en deviendra propriétaire.',{danger:false,oui:'Oui, sur ce compte',non:'Autre compte'})){
+    await sortirGoogle();render();connexionGoogle();return}
+  const M=(b0&&b0.membres)||{},adm=Object.entries(M).filter(([u,m])=>u!==fbUser.uid&&m&&m.role==='admin'&&m.statut==='ok').length,garder=adm<maxAdmins();
+  const FV=firebase.firestore.FieldValue,b=db().batch();
+  b.update(r,{owner:fbUser.uid,ownerNom:String(moi()).slice(0,120),cleReprise:rp.cle,[`membres.${fbUser.uid}`]:FV.delete(),[`membres.${rp.de}`]:garder?{nom:String(rp.nom||'').slice(0,120),email:String(rp.email||''),role:'admin',statut:'ok',depuis:new Date().toISOString()}:FV.delete()});
+  b.delete(db().doc('reprises/'+rp.cle));
+  const pc=b.commit();pc.then(fin,e=>{if(e&&e.code)fin()});
+  try{await avecDelai(pc);toast('✅ La boutique est maintenant sur '+(fbUser.email||'ce compte')+(garder?'':' (ancien compte retiré : administrateurs au complet)'))}
+  catch(e){if(e&&e.code)return echec('Changement d’adresse impossible ('+e.code+'). Reconnectez-vous avec l’ancien compte et recommencez.');
+    toast('⏳ Réseau lent : le changement part dès que possible')}
+  startSync(rp.s);
 }
 function lienInvitation(){return location.origin+location.pathname+'?join='+sid}
 async function montrerQR(){
@@ -2084,6 +2140,11 @@ function carteEnLigne(){
   if(!window.FB_CONFIG)return '';
   const box=h=>`<div class="card" style="border:2px solid #99f6e4"><b>☁️ Boutique en ligne</b>${h}</div>`;
   if(!fbReady)return box(`<div class="mut">${fbErr||'Chargement…'}</div>`);
+  if(!fbUser&&repriseLue()&&repriseExpiree(repriseLue()))return box(`<div class="card tint" style="margin-top:8px"><b>✉️ Changement d’adresse expiré</b><div class="mut">Le nouveau compte n’a pas été choisi dans l’heure. Annulez, reconnectez-vous avec l’ancien compte, puis recommencez.</div></div>
+    <button class="btn full" style="margin-top:10px" onclick="annulerReprise()">Annuler le changement</button>`);
+  if(!fbUser&&repriseLue())return box(`<div class="card tint" style="margin-top:8px"><b>✉️ Changement d’adresse e-mail</b><div class="mut">Connectez-vous avec votre <b>nouveau</b> compte Google (avant ${new Date(repriseLue().t+36e5).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}) : la boutique « ${esc(S.boutique)} » passera à ce compte.</div></div>
+    <button class="btn full" style="margin-top:10px" onclick="connexionGoogle()">🔐 Choisir le nouveau compte Google</button>
+    <button class="btn sec full" style="margin-top:8px" onclick="annulerReprise()">Annuler le changement</button>${fbErr?`<div class="red mut">${esc(fbErr)}</div>`:''}`);
   if(!fbUser)return box(`<div class="mut">Synchronisez la boutique entre plusieurs téléphones (patron et vendeurs). Ça marche aussi sans réseau : tout part dès que le réseau revient.</div>
     <button class="btn full" style="margin-top:10px" onclick="connexionGoogle()">🔐 Se connecter avec Google</button>${fbErr?`<div class="red mut">${esc(fbErr)}</div>`:''}`);
   const qui=`<div class="mut">Connecté : <b>${esc(moi())}</b> · <a href="#" onclick="event.preventDefault();deconnexion()">se déconnecter</a></div>`;
@@ -2098,9 +2159,10 @@ function carteEnLigne(){
   const M=Object.entries(shopDoc.membres||{});
   return box(`${qui}<div style="margin-top:6px">Code : <b>${sid}</b> · ${etatSyncTxt()}</div>
     <button class="btn full" style="margin-top:10px" onclick="montrerQR()">📲 Inviter un vendeur (QR)</button>
-    <div class="mut" style="margin-top:8px">Vous êtes <b>${proprio?'propriétaire':'administrateur'}</b> · administrateurs : ${nbAdmins()}/${MAX_ADMINS}${proprio?'':' · propriétaire : '+esc(shopDoc.ownerNom||'')}</div>
+    ${proprio?'<button class="btn sec full" style="margin-top:8px" onclick="changerCompte()">✉️ Changer d’adresse e-mail</button>':''}
+    <div class="mut" style="margin-top:8px">Vous êtes <b>${proprio?'propriétaire':'administrateur'}</b>${proprio?'':' · propriétaire : '+esc(shopDoc.ownerNom||'')}<br>Administrateurs : ${nbAdmins()}/${maxAdmins()} · vendeurs : ${nbVendeurs()}/${maxVendeurs()}</div>
     <h3 style="margin:12px 0 4px">Équipe</h3><div class="list">${M.sort((a,b)=>(b[1].role==='admin')-(a[1].role==='admin')).map(([u,m])=>`<div class="it"><div>${esc(m.nom)} ${m.role==='admin'?'<span class="badge b-grn">⭐ admin</span>':''}<div class="mut">${esc(m.email||'')} · ${m.statut==='attente'?'⏳ en attente':m.statut==='ok'?(m.role==='admin'?'administrateur':'vendeur actif'):'⛔ refusé'}</div>
-      ${proprio&&m.statut==='ok'?(m.role==='admin'?`<a href="#" class="mut" style="color:var(--org);font-weight:600" onclick="event.preventDefault();vendeurStatut('${u}','vendeur')">retirer admin</a>`:nbAdmins()<MAX_ADMINS?`<a href="#" class="mut" style="color:var(--pri);font-weight:600" onclick="event.preventDefault();vendeurStatut('${u}','admin')">⭐ nommer administrateur</a>`:''):''}</div>
+      ${proprio&&m.statut==='ok'?(m.role==='admin'?`<a href="#" class="mut" style="color:var(--org);font-weight:600" onclick="event.preventDefault();vendeurStatut('${u}','vendeur')">retirer admin</a>`:nbAdmins()<maxAdmins()?`<a href="#" class="mut" style="color:var(--pri);font-weight:600" onclick="event.preventDefault();vendeurStatut('${u}','admin')">⭐ nommer administrateur</a>`:''):''}${proprio&&m.statut==='ok'?` · <a href="#" class="mut" style="color:var(--blue);font-weight:600" onclick="event.preventDefault();donnerA('${u}')">👑 faire propriétaire</a>`:''}</div>
       <div class="row" style="flex:0;white-space:nowrap">${m.statut!=='ok'?`<button class="btn" style="padding:8px 10px" onclick="vendeurStatut('${u}','ok')">Accepter</button>`:''}${m.statut==='attente'?`<button class="btn sec" style="padding:8px 10px" onclick="vendeurStatut('${u}','refuse')">Refuser</button>`:''}${proprio||m.role!=='admin'?`<button class="x" onclick="vendeurStatut('${u}','retirer')">×</button>`:''}</div></div>`).join('')||'<div class="mut">Aucun vendeur pour l\'instant</div>'}</div>`);
 }
 
@@ -2169,10 +2231,10 @@ async function creerEssai(code){if(essaiFait===code)return;essaiFait=code;
   db().doc('abonnements/'+code).set({statut:'essai',plan:'essai',debut:T.fromMillis(d),fin:T.fromMillis(d+essaiJ()*864e5)}).catch(e=>{if(e&&e.code!=='permission-denied')setTimeout(()=>{essaiFait=''},6e4)})}
 function lireCfg(){if(!navigator.onLine)return;db().doc('config/magaza').get().then(d=>{if(!d.exists)return;try{localStorage.setItem('magaza_cfg',JSON.stringify(d.data()))}catch(e){}planRender()}).catch(()=>{})}
 // Le patron passe : dernière activité, version et quelques chiffres pour la page d'administration (au plus 2 fois par jour)
-async function majVu(code){if(!estProprio()||!navigator.onLine)return;const k='magaza_vu_'+code;if(Date.now()-(+localStorage.getItem(k)||0)<12*36e5)return;
+async function majVu(code){if(!estProprio()||!navigator.onLine)return;const k='magaza_vu_'+code+'_'+fbUser.uid;if(Date.now()-(+localStorage.getItem(k)||0)<12*36e5)return;
   try{localStorage.setItem(k,String(Date.now()))}catch(e){}
   const v=await versionApp(),m=Date.now()-30*864e5;
-  db().doc('activite/'+code).set({vu:firebase.firestore.FieldValue.serverTimestamp(),ownerEmail:fbUser.email||'',appli:v?'Android '+v.nom:'Web',
+  db().doc('activite/'+code).set({vu:firebase.firestore.FieldValue.serverTimestamp(),ownerEmail:fbUser.email||'',owner:fbUser.uid,appli:v?'Android '+v.nom:'Web',
     stats:{produits:S.produits.length,clients:S.clients.length,ventes30:S.ventes.filter(x=>!x.annule&&new Date(x.date)>m).length}}).catch(()=>{try{localStorage.removeItem(k)}catch(e){}})}
 self.ABO_OK=1;
 
