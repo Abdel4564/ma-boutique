@@ -90,6 +90,29 @@ html.dark .p-grn{color:#30d158}html.dark .p-org{color:#ff9f0a}html.dark .p-red{c
 html.dark .warn{color:#ffb340}
 .empty{text-align:center;color:var(--mut);padding:26px 10px}
 [hidden]{display:none!important}
+/* ===== Grand écran : page entière, tableau des boutiques, fiche en panneau à droite ===== */
+.dsk,.thead{display:none}
+@keyframes side{from{transform:translateX(48px);opacity:.4}to{transform:none;opacity:1}}
+@media(min-width:700px){main{max-width:980px;padding:6px 24px}}
+@media(min-width:1000px){
+  header{padding-left:max(32px,calc(50% - 648px));padding-right:max(32px,calc(50% - 648px))}
+  main{max-width:1360px;padding:8px 32px}
+  h1{font-size:34px;margin:22px 4px 16px}
+  .kpis{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+  .kpi{padding:14px 16px;gap:8px}.kpi .n{font-size:28px}.kpi .l{font-size:13.5px}
+  .tools{display:grid;grid-template-columns:minmax(260px,1fr) auto auto;gap:14px;align-items:center;margin-top:18px}
+  .tools .srch,.tools .bar{margin:0}.tools .seg{max-width:640px}
+  .mob{display:none!important}.dsk{display:block}
+  .lst .cell,.thead{display:grid;grid-template-columns:44px minmax(0,2.3fr) minmax(0,1.7fr) minmax(0,1.8fr) minmax(0,1.2fr) 9px;gap:18px;align-items:center}
+  .lst .cell{padding:10px 18px}.lst .cell+.cell::before{left:80px}
+  .thead{padding:0 18px 7px;font-size:12.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;font-weight:600}
+  .gt.lt{margin-bottom:10px}
+  .dsk b{font-weight:500;display:block;overflow-wrap:anywhere}.dsk .sm{display:block;margin-top:2px;overflow-wrap:anywhere}
+  @media(hover:hover){.lst .cell:hover{background:var(--fill)}}
+  .sheetbg{justify-content:flex-end;align-items:stretch}
+  .sheet{max-width:540px;height:100%;max-height:none;border-radius:0;padding:0 22px 28px;box-shadow:-10px 0 40px rgba(0,0,0,.18);animation:side .25s cubic-bezier(.2,.8,.2,1)}
+}
+@media(min-width:1600px){main{max-width:1520px}header{padding-left:max(32px,calc(50% - 728px));padding-right:max(32px,calc(50% - 728px))}}
 </style>
 </head>
 <body>
@@ -186,12 +209,16 @@ function vListe(){if(!estAdmin())return;
    ${shopErr?`<div class="warn">Liste des boutiques illisible (${esc(shopErr)}). Les nouvelles règles Firebase sont-elles publiées ?</div>`:''}
    ${aboErr?`<div class="warn">Abonnements illisibles (${esc(aboErr)}). Publiez les nouvelles règles Firebase (fichier firestore.rules) pour gérer les abonnements.</div>`:''}
    <div class="kpis">${kp('toutes','store','t-blue',K.toutes,'Boutiques')}${kp('actif','star','t-grn',K.actif,'Abonnées')}${kp('essai','hour','t-org',K.essai,'En essai')}${kp('bientot','bell','t-yel',K.bientot,'Finissent sous 3 j')}${kp('ferme','lock','t-red',K.fini,'Finies ou coupées')}${kp('','wallet','t-teal',F(enc),'Encaissé ce mois')}</div>
-   <div class="srch">${ic('search')}<input id="q" type="search" placeholder="Nom, code, propriétaire, e-mail, téléphone…" value="${esc(q)}" oninput="q=this.value;vListe()"></div>
+   <div class="tools"><div class="srch">${ic('search')}<input id="q" type="search" placeholder="Nom, code, propriétaire, e-mail, téléphone…" value="${esc(q)}" oninput="q=this.value;vListe()"></div>
    <div class="seg">${FILTRES.filter(f=>f[0]!=='ferme').map(([k,t])=>`<button class="${filtre===k?'on':''}" onclick="filtre='${k}';vListe()">${t}</button>`).join('')}</div>
-   <div class="bar"><span class="mut">Trier par</span><select onchange="tri=this.value;localStorage.setItem('magaza_admin_tri',tri);vListe()">${[['activite','Dernière activité'],['fin','Fin d’abonnement'],['nom','Nom'],['cree','Création']].map(([k,t])=>`<option value="${k}" ${tri===k?'selected':''}>${t}</option>`).join('')}</select><span class="mut" style="margin-left:auto">${V.length} sur ${L.length}</span></div>
-   <div class="gt">${(FILTRES.find(f=>f[0]===filtre)||FILTRES[0])[1]}</div>
-   <div class="grp">${V.map(({s,e})=>`<div class="cell" data-id="${esc(s.id)}" onclick="mBoutique(this.dataset.id)"><span class="ti big ${TONE[e.tone]}">${esc(ini(s.nom))}</span>
-     <div class="cm"><b>${esc(s.nom||s.id)}</b><div class="mut">${esc(s.id)} · ${esc(s.ownerNom||'—')}</div><div class="st"><span class="pill p-${e.tone}">${e.t}</span> <span class="mut sm">${esc(finTxt(e))}</span></div><div class="mut sm">vu ${quand(ms(s.vu))}${s.appli?' · '+esc(s.appli):''}</div></div>${CHEV}</div>`).join('')||`<div class="empty">${L.length?'Aucune boutique ne correspond':'Aucune boutique en ligne pour l’instant'}</div>`}</div>
+   <div class="bar"><span class="mut">Trier par</span><select onchange="tri=this.value;localStorage.setItem('magaza_admin_tri',tri);vListe()">${[['activite','Dernière activité'],['fin','Fin d’abonnement'],['nom','Nom'],['cree','Création']].map(([k,t])=>`<option value="${k}" ${tri===k?'selected':''}>${t}</option>`).join('')}</select><span class="mut" style="margin-left:auto">${V.length} sur ${L.length}</span></div></div>
+   <div class="gt lt">${(FILTRES.find(f=>f[0]===filtre)||FILTRES[0])[1]}</div>
+   ${V.length?'<div class="thead"><span></span><span>Boutique</span><span>Propriétaire</span><span>Abonnement</span><span>Dernière activité</span><span></span></div>':''}
+   <div class="grp lst">${V.map(({s,e})=>`<div class="cell" data-id="${esc(s.id)}" onclick="mBoutique(this.dataset.id)"><span class="ti big ${TONE[e.tone]}">${esc(ini(s.nom))}</span>
+     <div class="cm"><b>${esc(s.nom||s.id)}</b><div class="mut">${esc(s.id)}<span class="mob"> · ${esc(s.ownerNom||'—')}</span></div><div class="st mob"><span class="pill p-${e.tone}">${e.t}</span> <span class="mut sm">${esc(finTxt(e))}</span></div><div class="mut sm mob">vu ${quand(ms(s.vu))}${s.appli?' · '+esc(s.appli):''}</div></div>
+     <div class="dsk"><b>${esc(s.ownerNom||'—')}</b><span class="mut sm">${esc(s.ownerEmail)}</span></div>
+     <div class="dsk"><span class="pill p-${e.tone}">${e.t}</span><span class="mut sm">${esc(finTxt(e))}</span></div>
+     <div class="dsk"><b>${quand(ms(s.vu))}</b><span class="mut sm">${esc(s.appli)}</span></div>${CHEV}</div>`).join('')||`<div class="empty">${L.length?'Aucune boutique ne correspond':'Aucune boutique en ligne pour l’instant'}</div>`}</div>
    ${K.sans&&filtre==='sans'?`<button class="bigbtn" onclick="essaiPourTous()">Donner l’essai normal aux ${K.sans} boutique${K.sans>1?'s':''} sans fiche</button>`:''}
    <div class="gf">Une boutique apparaît ici dès qu’elle est mise en ligne. « Sans fiche » : elle n’a pas encore ouvert la nouvelle version de l’appli.</div>`;
   if(foc){const i=$('#q');i.focus();try{i.setSelectionRange(pos,pos)}catch(e){}}

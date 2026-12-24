@@ -316,6 +316,35 @@ html.dark [style*="background:#e0f2f1"]{background:rgba(16,163,127,.2)!important
 html.dark [style*="background:#f8fafc"]{background:#141920!important}
 html.dark [style*="border:2px solid #99f6e4"]{border-color:rgba(16,163,127,.45)!important}
 html.dark .tile{color:var(--txt)}
+/* ===== Grand écran (ordinateur, tablette couchée) : menu à gauche, contenu sur toute la largeur ===== */
+@media(min-width:1000px){
+  body{padding-left:252px;padding-bottom:120px}
+  header{padding-left:28px;padding-right:28px}
+  nav{top:calc(78px + env(safe-area-inset-top));bottom:16px;left:16px;right:auto;width:220px;max-width:none;margin:0;flex-direction:column;justify-content:flex-start;gap:4px;padding:10px;border-radius:22px;overflow-y:auto}
+  nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:6px 10px;border-radius:14px;font-size:14.5px;letter-spacing:0;color:#475467}
+  nav button .ni,nav button.fab .ni{width:36px;height:36px;border-radius:11px;margin:0;border:0}
+  nav button svg,nav button.fab svg{width:21px;height:21px}
+  nav button.fab .ni{box-shadow:0 5px 12px -5px rgba(11,110,95,.6)}
+  nav button.on{background:rgba(11,110,95,.1);color:var(--pri)}
+  nav button.on .ni{background:none;box-shadow:none}nav button.fab.on .ni{background:linear-gradient(140deg,var(--pri2),var(--pri))}
+  nav button:active .ni{transform:none}
+  html.dark nav button{color:#a3adba}html.dark nav button.on{background:rgba(16,163,127,.18);color:#3dd6ad}html.dark nav button.on .ni{background:none}html.dark nav button.fab.on .ni{background:linear-gradient(140deg,var(--pri2),var(--pri))}
+  main{max-width:1200px;padding:22px 28px}
+  #aboBar{max-width:1200px;padding:0 28px}
+  .cart{left:268px;right:28px;bottom:20px;max-width:1144px}
+  .toast{left:calc(50% + 126px);bottom:110px}
+  .actions{gap:12px}
+  .act{padding:16px 4px 14px;font-size:13.5px}
+  .kgrid,.stats{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+  .tile{min-height:140px}
+  .hero{padding:24px 28px}.hero .amt{font-size:42px}.hero .kpi{padding:12px 14px}.hero .kpi b{font-size:17px}
+  .pghead h2{font-size:26px}
+  .sheet{max-width:660px}
+}
+@media(min-width:1000px) and (hover:hover){nav button:hover{background:rgba(11,110,95,.07)}html.dark nav button:hover{background:rgba(255,255,255,.05)}.list .it:hover{background:rgba(11,110,95,.04)}}
+@media(min-width:1200px){.actions{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(min-width:1600px){main,#aboBar{max-width:1360px}.cart{max-width:1304px}}
 </style>
 </head>
 <body>
