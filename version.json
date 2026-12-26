@@ -1,7 +1,7 @@
 {
-  "code": 16,
-  "version": "1.15",
+  "code": 17,
+  "version": "1.16",
   "taille": 30,
-  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.15/magaza.apk",
-  "notes": "Changer d’adresse e-mail : Paramètres › Boutique en ligne › « Changer d’adresse e-mail », puis choisir le nouveau compte Google dans l’heure ; la boutique passe à ce compte avec toutes ses données\nDonner la boutique à une personne de l’équipe (« faire propriétaire »)\nÉquipe plus grande : jusqu’à 5 administrateurs et 20 vendeurs en plus du propriétaire"
+  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.16/magaza.apk",
+  "notes": "Sur ordinateur : Paramètres › « Installer MAGAZA » ouvre l’appli dans sa propre fenêtre, avec une icône dans le menu Démarrer et la barre des tâches, même sans internet\nDonnées protégées : MAGAZA demande au navigateur de ne pas effacer ses données quand le disque est plein (bouton « Protéger mes données » si besoin)"
 }

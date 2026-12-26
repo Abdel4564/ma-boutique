@@ -1413,6 +1413,41 @@ async function installerMaj(){const P=majPlug();if(!P||!majInfo||majEnCours)retu
 async function demanderAutorisationMaj(){majAttente=true;
   if(await ask('Android demande votre accord une seule fois : autorisez MAGAZA à « installer des applis inconnues », puis revenez ici.',{oui:'Ouvrir le réglage'}))await majPlug().ouvrirAutorisation()}
 async function relancerMaj(){try{const r=await majPlug().relancer();if(r&&r.permission)return demanderAutorisationMaj();majAttente=false;render()}catch(e){toast('⚠️ '+(e.message||e));majAttente=false;render()}}
+// Installer la version web (ordinateur, téléphone) et demander au navigateur de garder les données.
+// Dans l'appli Android rien de tout cela : ses données appartiennent à l'appli.
+let invite=null,stockOk=null;
+const installee=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone===true;
+const surPC=()=>!matchMedia('(pointer:coarse)').matches;
+function majCarteInst(){const c=document.getElementById('carteInst');if(c)c.outerHTML=carteInstaller()}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e;majCarteInst()});
+addEventListener('appinstalled',()=>{invite=null;toast('✅ MAGAZA est installée');proteger(true)});
+async function proteger(silence){const st=navigator.storage;if(!st||!st.persist)return;
+  try{stockOk=await st.persisted()||await st.persist()}catch(e){}
+  if(!silence)toast(stockOk?'🔒 Données protégées':/Firefox\//.test(navigator.userAgent)?'⚠️ Firefox a refusé. Autorisez le « stockage persistant » dans les réglages du site (cadenas de la barre d’adresse), ou utilisez Chrome ou Edge.'
+    :installee()?'⚠️ Le navigateur refuse pour l’instant. Faites des sauvegardes régulières ; il acceptera souvent plus tard.':'⚠️ Le navigateur refuse pour l’instant. Installez MAGAZA, puis réessayez.');
+  majCarteInst()}
+async function installerWeb(){const e=invite;if(!e)return;invite=null;
+  try{await e.prompt();const r=await e.userChoice;if(r&&r.outcome==='accepted')proteger(true)}catch(err){}
+  majCarteInst()}
+// au démarrage : on regarde si les données sont déjà protégées (sans rien demander) ;
+// Chrome et Edge décident seuls, sans fenêtre, donc on leur demande directement. Firefox afficherait une question : on attend le bouton.
+setTimeout(()=>{if(!natif()&&navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(p=>{stockOk=p;if(!p&&navigator.userAgentData)proteger(true);else majCarteInst()}).catch(()=>{})},1500);
+function carteInstaller(){if(natif())return '';
+  const pc=surPC(),ou=pc?'cet ordinateur':'ce téléphone',ua=navigator.userAgent;
+  const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const deja=`Si elle est déjà installée, ouvrez-la depuis ${pc?'le menu Démarrer ou la barre des tâches':'l’écran d’accueil'}.`;
+  const corps=installee()?`<div class="mut">✅ MAGAZA est installée sur ${ou}. Elle s’ouvre dans sa propre fenêtre, même sans internet.</div>`
+   :invite?`<div class="mut">Ouvrez MAGAZA comme une vraie application : sa propre fenêtre, une icône ${pc?'dans le menu Démarrer et la barre des tâches':'sur l’écran d’accueil'}, et elle marche sans internet.</div>
+     <button class="btn grn full" style="margin-top:8px" onclick="installerWeb()">${pc?'💻':'📲'} Installer MAGAZA sur ${ou}</button>`
+   :ios?`<div class="mut">Dans Safari, touchez le bouton Partager (ou ⋯ puis Partager), puis « Sur l’écran d’accueil ». ${deja}</div>`
+   :/Firefox\//.test(ua)&&pc?`<div class="mut">Firefox ne sait pas installer les applications web sur ordinateur. Ouvrez ${esc(location.host+location.pathname)} dans Chrome ou Edge pour l’installer. ${deja}</div>`
+   :pc?`<div class="mut">Dans Chrome ou Edge, cliquez sur l’icône d’installation au bout de la barre d’adresse, ou ouvrez le menu (⋮ ou …) puis « Installer MAGAZA » (dans Edge : Applications › Installer). ${deja}</div>`
+   :`<div class="mut">Ouvrez le menu du navigateur (⋮) puis « Installer l’application » ou « Ajouter à l’écran d’accueil ». ${deja}</div>`;
+  const st=navigator.storage&&navigator.storage.persist?(stockOk
+    ?`<div class="mut" style="margin-top:8px">🔒 Données protégées : le navigateur ne les effacera pas, même si le disque est plein.</div>`
+    :`<div class="mut" style="margin-top:8px">⚠️ Données non protégées : le navigateur peut les effacer s’il manque de place. ${enLigne()?'Ce qui n’est pas encore envoyé en ligne serait perdu.':'Pensez aussi à faire des sauvegardes.'}</div>
+      <button class="btn sec full" style="margin-top:8px" onclick="proteger()">🔒 Protéger mes données</button>`):'';
+  return `<div class="card" id="carteInst"><b>${installee()?'Application installée':'Installer MAGAZA'}</b>${corps}${st}</div>`}
 function carteMaj(){const v=verApp;
   return `<div class="card"><b>Mise à jour</b><div class="mut">${natif()?'MAGAZA version '+(v?esc(v.nom):'…'):'Version web : elle se met à jour toute seule au rechargement.'}</div>
    ${majInfo?`<div class="panel" style="margin-top:8px"><b>🎉 Nouvelle version ${esc(majInfo.version)}</b>${majInfo.notes?`<div class="mut" style="white-space:pre-wrap">${esc(majInfo.notes)}</div>`:''}</div>`:''}
@@ -1777,6 +1812,7 @@ function vPlus(){const I=identite(),m=modules();
    <div class="sect">Application</div>
    <div class="card"><div style="display:flex;align-items:center;gap:12px"><span class="ai t-ind" style="width:34px;height:34px;border-radius:8.5px;display:grid;place-items:center;flex:none">${ic('sun')}</span><div><b>Affichage</b><div class="mut">clair, sombre, ou comme le téléphone</div></div></div>
     <div class="segc">${[['auto','Automatique'],['clair','Clair'],['sombre','Sombre']].map(([k,t])=>`<button class="${themeChoisi()===k?'on':''}" onclick="choisirTheme('${k}')">${t}</button>`).join('')}</div></div>
+   ${carteInstaller()}
    ${carteMaj()}
    <div class="card"><b>Notifications</b>
     <div class="mut">État : <b>${natifNotif()?'📱 notifications Android (même appli fermée)':!('Notification' in window)?'non supportées':Notification.permission==='granted'?'✅ activées':Notification.permission==='denied'?'❌ bloquées (autoriser dans le navigateur)':'pas encore activées'}</b></div>
