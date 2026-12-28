@@ -530,7 +530,10 @@ function go(t){tab=t;render();scrollTo(0,0)}
 // ===================== VENDRE =====================
 function vVendre(){
   const ps=S.produits.filter(p=>(cat==='Tout'||p.cat===cat)&&p.nom.toLowerCase().includes(search.toLowerCase()));
+  const nDv=(S.devis||[]).length,dE=devisEdit&&(S.devis||[]).find(x=>x.id===devisEdit);
   $('#app').innerHTML=`
+   <div class="segc" style="grid-template-columns:1fr 1fr;margin:0 0 10px"><button class="${modeV==='vente'?'on':''}" onclick="choisirModeV('vente')">Vente</button><button class="${modeV==='devis'?'on':''}" onclick="choisirModeV('devis')">Devis${nDv?' ('+nDv+')':''}</button></div>
+   ${modeV==='devis'?`<div class="panel" style="margin:0 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:180px"><b>${dE?'Modification du devis '+esc(dE.num||''):'Nouveau devis'}</b><div class="mut">Choisissez les articles. Rien n’est encaissé, le stock et la caisse ne bougent pas.</div></div><button class="btn sec" style="flex:0 0 auto" onclick="mListeDevis()">${ic('doc')} Devis enregistrés</button></div>`:''}
    <div class="search">${ic('search')}<input id="srch" placeholder="Chercher un produit…" value="${esc(search)}" oninput="search=this.value;vVendreGrid()">${peutScan()?`<button class="scanb" onclick="scanVendre()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
    <div class="chips">${['Tout',...cats()].map(c=>`<button class="chip ${c===cat?'on':''}" onclick="cat='${c}';render()">${c}</button>`).join('')}</div>
    <div class="grid" id="pgrid"></div>`;
@@ -562,7 +565,7 @@ async function perimeOk(p){if(!(modules().pharmacie&&p.exp&&p.exp<dLoc()))return
 async function addCart(pid,fid){
   const p=prod(pid),f=p.formats.find(x=>x.id===fid);
   if(!await perimeOk(p))return;
-  const ex=cart.find(l=>l.pid===pid&&l.fid===fid);
+  const ex=cart.find(l=>l.pid===pid&&l.fid===fid&&!l.prix0);
   if(ex)ex.n+=mq;else cart.push({pid,fid,nom:p.nom,label:f.label,prix:f.prix,qte:f.qte,n:mq});
   closeM();toast(`+ ${mq} × ${p.nom} ${f.label}`);renderCart();
 }
@@ -583,13 +586,15 @@ function mDivers(){if(roStop())return;
 }
 const cartTotal=()=>cart.reduce((a,l)=>a+l.prix*l.n,0);
 function renderCart(){
+  if(!cart.length){devisEdit=null;devisVente=null}
   if(tab!=='vendre'||!cart.length){$('#cartBar').innerHTML='';return}
   $('#cartBar').innerHTML=`<div class="cart"><div class="t" onclick="mPanier()"><span class="mut" style="color:#9ca3af">${cart.reduce((a,l)=>a+l.n,0)} article(s) — voir</span><br><b>${F(cartTotal())}</b></div>
-   <button class="btn" onclick="mEncaisser()">Encaisser ✓</button></div>`;
+   ${modeV==='devis'?`<button class="btn" onclick="mFaireDevis()">Faire le devis ✓</button>`:`<button class="btn" onclick="mEncaisser()">Encaisser ✓</button>`}</div>`;
 }
 function mPanier(){
-  modal(`<h2>🧺 Panier</h2><div class="list">${cart.map((l,i)=>`<div class="it"><div><b>${l.n} × ${esc(l.nom)}</b><div class="mut">${esc(l.label)}</div></div><div class="row" style="flex:0;white-space:nowrap"><b>${F(l.prix*l.n)}</b><button class="x" onclick="cart.splice(${i},1);cart.length?mPanier():closeM();renderCart()">×</button></div></div>`).join('')}</div>
-   <div class="row" style="margin-top:12px"><button class="btn red" onclick="cart=[];closeM();renderCart()">Vider</button><button class="btn" onclick="mEncaisser()">Encaisser</button></div>`);
+  const pp=peutPrix();
+  modal(`<h2>🧺 Panier</h2>${pp&&cart.some(l=>l.fid)?`<div class="mut">Touchez « prix » pour noter un autre prix de vente.</div>`:''}<div class="list">${cart.map((l,i)=>`<div class="it"><div><b>${l.n} × ${esc(l.nom)}</b><div class="mut">${esc(l.label)}${l.prix0?` · <span class="${l.prix>l.prix0?'grn':'red'}">${F(l.prix)} au lieu de ${F(l.prix0)}</span>`:''}</div>${pp&&l.fid?`<button class="chip" style="font-size:12px;padding:4px 10px;margin-top:6px;display:inline-flex;align-items:center;gap:4px" onclick="mPrixLigne(${i})">${ic('pen').replace('<svg','<svg width=13 height=13')} prix</button>`:''}</div><div class="row" style="flex:0;white-space:nowrap"><b>${F(l.prix*l.n)}</b><button class="x" onclick="cart.splice(${i},1);cart.length?mPanier():closeM();renderCart();if(!cart.length&&tab==='vendre')render()">×</button></div></div>`).join('')}</div>
+   <div class="row" style="margin-top:12px"><button class="btn red" onclick="cart=[];closeM();renderCart();if(tab==='vendre')render()">Vider</button>${modeV==='devis'?`<button class="btn" onclick="mFaireDevis()">Faire le devis</button>`:`<button class="btn" onclick="mEncaisser()">Encaisser</button>`}</div>`);
 }
 let payMode='cash',payCli='',remise=0;const totalNet=()=>Math.max(0,cartTotal()-remise);
 function mEncaisser(){if(roStop())return;
@@ -617,8 +622,144 @@ function valider(){
   const lignes=cart.map(l=>({...l}));
   lignes.forEach(l=>{if(l.pid){const p=prod(l.pid);if(p&&!p.service)p.stock-=l.qte*l.n}});
   S.ventes.push({id:uid(),date:new Date().toISOString(),lignes,total:totalNet(),remise:remise||0,paiement:payMode,clientId,par:moi()});
-  const vid=S.ventes[S.ventes.length-1].id;save();cart=[];closeM();toastAct('✅ Vente enregistrée','Reçu / Facture',()=>apresVente(vid));render();
+  const vid=S.ventes[S.ventes.length-1].id;
+  if(devisVente){const dv=(S.devis||[]).find(x=>x.id===devisVente);if(dv&&!dv.venteId){dv.venteId=vid;dv.vendu=new Date().toISOString()}devisVente=null}
+  save();cart=[];closeM();toastAct('✅ Vente enregistrée','Reçu / Facture',()=>apresVente(vid));render();
 }
+// ===================== PRIX CHANGÉ À LA VENTE =====================
+// Le patron (propriétaire, administrateurs, ou sans équipe en ligne) met le prix qu'il veut.
+// Les vendeurs selon le réglage : reglages.prixV = 'tous' (par défaut) | 'certains' (reglages.prixVU = comptes autorisés) | 'aucun'.
+// Un vendeur ne peut que vendre PLUS CHER que le prix inscrit, jamais moins. La ligne garde le prix inscrit (prix0).
+const prixReg=()=>{const r=S.reglages||{};return {mode:['aucun','tous','certains'].includes(r.prixV)?r.prixV:'tous',uids:Array.isArray(r.prixVU)?r.prixVU:[]}};
+function peutPrix(){if(patron())return true;const R=prixReg();return R.mode==='tous'||(R.mode==='certains'&&!!fbUser&&R.uids.includes(fbUser.uid))}
+function mPrixLigne(i){const l=cart[i];if(!l||!l.fid||!peutPrix())return;const ref=l.prix0??l.prix;
+  modal(`<h2>Prix de vente</h2><div class="mut">${l.n} × ${esc(l.nom)} ${esc(l.label||'')}<br>Prix inscrit : <b>${F(ref)}</b></div>
+   <label>Prix vendu (pour 1)</label><input id="pl" type="number" inputmode="numeric" min="${patron()?1:ref}" value="${l.prix}" onkeydown="if(event.key==='Enter')okPrixLigne(${i})">
+   <div class="mut" style="margin-top:4px">${patron()?'Plus cher ou moins cher : le total et la facture suivent.':'Vous pouvez vendre plus cher que le prix inscrit, pas moins.'}</div>
+   <div class="row" style="margin-top:12px"><button class="btn sec" onclick="mPanier()">Retour</button>${l.prix0?`<button class="btn sec" onclick="$('#pl').value=${ref};okPrixLigne(${i})">Prix inscrit</button>`:''}<button class="btn" onclick="okPrixLigne(${i})">OK</button></div>`);
+  setTimeout(()=>{const e=$('#pl');if(e){e.focus();e.select()}},50)}
+function okPrixLigne(i){const l=cart[i];if(!l){closeM();return}const ref=l.prix0??l.prix,v=Math.round(+$('#pl').value||0);
+  if(!(v>0))return toast('Écrivez le prix');if(!patron()&&v<ref)return toast('Pas moins que le prix inscrit ('+F(ref)+')');
+  if(v===Math.round(ref)){l.prix=ref;delete l.prix0}else{l.prix0=ref;l.prix=v}
+  renderCart();mPanier()}
+// différence avec les prix inscrits, pour une liste de ventes
+const ecartPrix=vs=>vs.reduce((a,v)=>a+(v.lignes||[]).reduce((b,l)=>b+(l.prix0?(l.prix-l.prix0)*l.n:0),0),0);
+const lignesTxt=v=>v.lignes.map(l=>esc(l.n+'× '+l.nom+' '+(l.label||''))+(l.prix0?' <span class="'+(l.prix>l.prix0?'grn':'red')+'">('+F(l.prix)+' au lieu de '+F(l.prix0)+')</span>':'')).join(', ');
+let pvTmp=null;
+function mPrixVendeurs(){const R=prixReg();pvTmp={mode:R.mode,uids:[...R.uids]};dessinPrixV()}
+function dessinPrixV(){const V=Object.entries(shopDoc?.membres||{}).filter(([,m])=>m&&m.statut==='ok'&&m.role!=='admin');
+  modal(`<h2>Prix à la vente</h2><div class="mut">Quand un article est vendu plus cher que le prix inscrit, on le note dans le panier (bouton « prix »). La facture et la caisse prennent le vrai prix ; vous voyez la différence dans la Caisse.</div>
+   <div class="mut" style="margin-top:8px">Vous et les administrateurs pouvez toujours changer le prix, plus cher ou moins cher. Les vendeurs, seulement plus cher.</div>
+   <label>Quels vendeurs peuvent changer le prix ?</label>
+   <div class="segc">${[['tous','Tous'],['certains','Certains'],['aucun','Aucun']].map(([k,t])=>`<button class="${pvTmp.mode===k?'on':''}" onclick="pvTmp.mode='${k}';dessinPrixV()">${t}</button>`).join('')}</div>
+   ${pvTmp.mode==='certains'?(V.length?`<div class="list" style="margin-top:8px">${V.map(([u,m])=>`<label class="opt"><input type="checkbox" ${pvTmp.uids.includes(u)?'checked':''} onchange="pvTmp.uids=this.checked?[...new Set([...pvTmp.uids,'${u}'])]:pvTmp.uids.filter(x=>x!=='${u}')"><div><b>${esc(m.nom||m.email||'Vendeur')}</b>${m.email?`<div class="mut">${esc(m.email)}</div>`:''}</div></label>`).join('')}</div>`
+     :`<div class="mut" style="margin-top:8px">Aucun vendeur accepté pour l’instant. Ils apparaîtront ici quand vous les aurez acceptés dans l’équipe.</div>`):''}
+   <div class="row" style="margin-top:14px"><button class="btn sec" onclick="closeM()">Annuler</button><button class="btn" onclick="savePrixV()">Enregistrer</button></div>`)}
+function savePrixV(){if(!pvTmp||roStop())return;S.reglages={...(S.reglages||{}),prixV:pvTmp.mode,prixVU:pvTmp.mode==='certains'?pvTmp.uids:[]};pvTmp=null;save();closeM();render();toast('✅ Enregistré')}
+
+// ===================== DEVIS =====================
+// Onglet « Devis » de l'écran Vendre : même panier, mais rien n'est encaissé, le stock et la caisse ne bougent pas.
+// S.devis (en ligne : shops/{code}/devis) : {id, num DEV-AAAA-0001, date, lignes, total, remise, clientId | client + tel, valide (jours), note, par, venteId}
+let modeV='vente',devisEdit=null,devisVente=null,dvOcc=false,dvQ='';
+async function choisirModeV(m){if(m===modeV)return;
+  if(m==='vente'&&devisEdit){const v=(S.devis||[]).find(x=>x.id===devisEdit);if(v&&!v.venteId){if(!await prepVente(v))return;devisVente=devisEdit}devisEdit=null}
+  else if(m==='devis'&&devisVente){devisEdit=devisVente;devisVente=null}
+  modeV=m;render()}
+// Prix inscrits d'aujourd'hui pour les lignes d'un devis remis dans le panier : la ligne garde le prix du devis,
+// et prix0 = prix inscrit actuel s'il est différent (la Caisse et la règle des vendeurs comparent au vrai prix du jour).
+function prixDuJour(){cart.forEach(l=>{const p=l.pid&&prod(l.pid),f=p&&l.fid&&p.formats.find(x=>x.id===l.fid);if(!f)return;if(l.prix!==f.prix)l.prix0=f.prix;else delete l.prix0})}
+// Avant de vendre un devis : produits périmés (pharmacie), devis expiré, prix sous le prix inscrit pour un vendeur
+async function prepVente(v){prixDuJour();
+  for(const l of cart){const p=l.pid&&prod(l.pid);if(p&&!await perimeOk(p))return false}
+  const bas=cart.filter(l=>l.prix0&&l.prix<l.prix0),exp=finDevis(v)<new Date();
+  if(bas.length&&(exp||!patron())){
+    if(patron()){if(await ask('Ce devis a expiré le '+finDevis(v).toLocaleDateString('fr-FR')+' et des prix ont augmenté depuis ('+bas.map(l=>l.nom).join(', ')+'). Prendre les prix d’aujourd’hui ?',{oui:'Prix d’aujourd’hui',non:'Garder ceux du devis'}))bas.forEach(l=>{l.prix=l.prix0;delete l.prix0})}
+    else{bas.forEach(l=>{l.prix=l.prix0;delete l.prix0});toast('Prix mis à jour (plus bas que le prix inscrit) : '+bas.map(l=>l.nom).join(', '))}}
+  return true}
+const finDevis=v=>new Date(new Date(v.date).getTime()+(+v.valide||15)*864e5);
+const nomDevis=v=>{const c=v.clientId&&cli(v.clientId);return c?c.nom:(v.client||'')};
+const etatDevis=v=>v.venteId?['vendu','grn']:finDevis(v)<new Date()?['expiré','red']:['valable jusqu’au '+finDevis(v).toLocaleDateString('fr-FR'),''];
+async function numDevis(){const an=String(new Date().getFullYear()),k='DEV-'+an,re=new RegExp('^DEV-'+an+'-(\\d+)$');let mx=0;
+  (S.devis||[]).forEach(x=>{const m=x.num&&x.num.match(re);if(m)mx=Math.max(mx,+m[1])});
+  return k+'-'+String(await numSuivant(k,mx)).padStart(4,'0')}
+function mFaireDevis(){if(roStop()||!cart.length)return;
+  const d0=devisEdit&&(S.devis||[]).find(x=>x.id===devisEdit),t=cartTotal(),jr=+localStorage.getItem('magaza_devis_j')||15;
+  modal(`<h2>${d0?'Modifier le devis '+esc(d0.num||''):'Nouveau devis'}</h2><div class="big">${F(t)}</div>
+   <div class="mut">${cart.reduce((a,l)=>a+l.n,0)} article(s). Rien n’est encaissé : le stock et la caisse ne bougent pas.</div>
+   <label>Client</label><select id="dvSel" onchange="$('#dvNomB').style.display=this.value?'none':'block'"><option value="">— Écrire le nom —</option>${S.clients.map(c=>`<option value="${c.id}" ${d0&&d0.clientId===c.id?'selected':''}>${esc(c.nom)}</option>`).join('')}</select>
+   <div id="dvNomB" style="${d0&&d0.clientId&&cli(d0.clientId)?'display:none':''}"><input id="dvNom" placeholder="Nom du client (facultatif)" value="${esc(d0?.client||'')}" style="margin-top:6px"><input id="dvTel" type="tel" inputmode="tel" placeholder="Téléphone (facultatif)" value="${esc(d0?.tel||'')}" style="margin-top:6px"></div>
+   ${modules().remise||d0?.remise?`<label>Remise</label><input id="dvRem" type="number" inputmode="numeric" placeholder="0 F" value="${d0?.remise||''}">`:''}
+   <div class="row"><div><label>Valable (jours)</label><input id="dvVal" type="number" inputmode="numeric" min="1" max="365" value="${d0?.valide||jr}"></div></div>
+   <label>Objet ou note (facultatif)</label><input id="dvNote" placeholder="ex. Matériaux pour la maison de M. Ali" value="${esc(d0?.note||'')}">
+   <button class="btn full" style="margin-top:14px;padding:16px" onclick="enregistrerDevis()">✓ Enregistrer le devis</button>`)}
+async function enregistrerDevis(){if(dvOcc||!cart.length||roStop())return;
+  const cid=$('#dvSel').value,brut=cartTotal(),rem=Math.min(brut,Math.max(0,Math.round(+($('#dvRem')?.value)||0))),val=Math.max(1,Math.min(365,Math.round(+$('#dvVal').value||15)));
+  const champs={lignes:cart.map(l=>({...l})),total:brut-rem,remise:rem,clientId:cid||null,client:cid?(cli(cid)?.nom||''):$('#dvNom').value.trim(),tel:cid?(cli(cid)?.tel||''):$('#dvTel').value.trim(),valide:val,note:$('#dvNote').value.trim()};
+  try{localStorage.setItem('magaza_devis_j',val)}catch(e){}
+  S.devis=S.devis||[];let d=devisEdit&&S.devis.find(x=>x.id===devisEdit);
+  if(d&&d.venteId)d=null; // devis déjà vendu : on en fait un nouveau
+  cart=[];devisEdit=null;closeM();render();
+  if(d){Object.assign(d,champs,{modifie:new Date().toISOString()})}
+  else{dvOcc=true;toast('⏳ Enregistrement du devis…');
+    try{d={id:uid(),date:new Date().toISOString(),par:moi(),...champs,num:await numDevis()};S.devis=S.devis||[];S.devis.push(d)}finally{dvOcc=false}}
+  save();if(tab==='vendre')render();apresDevis(d.id,'enregistré')}
+function apresDevis(id,quoi){const v=(S.devis||[]).find(x=>x.id===id);if(!v)return;
+  dlg(`<div class="dlg-t">Devis ${esc(v.num||'')} ${quoi}</div><div class="dlg-b" style="flex-direction:column"><button class="btn" onclick="dlgClose();devisPdf('${id}')">${ic('doc')} Devis PDF</button><button class="btn sec" onclick="dlgClose();partagerRecu('${id}',1)">${ic('share')} Image (WhatsApp)</button><button class="btn sec" onclick="dlgClose()">Fermer</button></div>`)}
+function mListeDevis(){modal(`<h2>Devis</h2><div class="mut">Un devis ne compte pas dans les ventes. Touchez-le pour l’imprimer, l’envoyer, le modifier ou le vendre.</div>
+   <div class="search" style="margin-top:10px">${ic('search')}<input placeholder="Chercher : client, numéro, article" value="${esc(dvQ)}" oninput="dvQ=this.value;dvListe()"></div>
+   <div class="list" id="dvL" style="margin-top:8px"></div><button class="btn sec full" style="margin-top:10px" onclick="closeM()">Fermer</button>`);dvListe()}
+function dvListe(){const q=sansAcc(dvQ.trim()),el=$('#dvL');if(!el)return;
+  const L=(S.devis||[]).filter(v=>!q||sansAcc([v.num,nomDevis(v),v.tel,v.note,...(v.lignes||[]).map(l=>l.nom)].join(' ')).includes(q)).sort((a,b)=>b.date.localeCompare(a.date));
+  el.innerHTML=L.map(v=>{const[e,c]=etatDevis(v);return`<div class="it" onclick="mDevisDet('${v.id}')"><div style="min-width:0;overflow-wrap:anywhere"><b>${esc(v.num||'Devis')}</b>${nomDevis(v)?' · '+esc(nomDevis(v)):''}<div class="mut">${new Date(v.date).toLocaleDateString('fr-FR')} · ${(v.lignes||[]).reduce((a,l)=>a+l.n,0)} article(s) · <span class="${c}">${e}</span></div></div><b style="white-space:nowrap">${F(v.total)}</b></div>`}).join('')||`<div class="mut">${q?'Aucun devis trouvé':'Aucun devis pour l’instant'}</div>`}
+function mDevisDet(id){const v=(S.devis||[]).find(x=>x.id===id);if(!v)return mListeDevis();const[e,c]=etatDevis(v),cl=v.clientId&&cli(v.clientId),tel=cl?cl.tel:v.tel;
+  modal(`<h2>Devis ${esc(v.num||'')} · ${F(v.total)}</h2><div class="mut">${new Date(v.date).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}${v.par?' · par '+esc(v.par):''}${v.modifie?'<br>Modifié le '+new Date(v.modifie).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):''}</div>
+   <div class="mut" style="margin-top:4px">${nomDevis(v)?'Pour <b>'+esc(nomDevis(v))+'</b>'+(tel?' · '+esc(tel):'')+' · ':''}<span class="${c}">${e}</span>${v.note?'<br>Objet : '+esc(v.note):''}</div>
+   <div class="card list" style="margin-top:10px">${(v.lignes||[]).map(l=>`<div class="it" style="cursor:default"><span style="min-width:0;overflow-wrap:anywhere">${l.n} × ${esc(l.nom)} <span class="mut">${esc(l.label||'')}${l.prix0?' · '+F(l.prix)+' au lieu de '+F(l.prix0):''}</span></span><b>${F(l.prix*l.n)}</b></div>`).join('')}${v.remise?`<div class="it" style="cursor:default"><span>Remise</span><b>- ${F(v.remise)}</b></div>`:''}</div>
+   <div class="row"><button class="btn sec" onclick="devisPdf('${id}')">${ic('doc')} PDF</button><button class="btn sec" onclick="partagerRecu('${id}',1)">${ic('share')} Image</button></div>
+   ${v.venteId?`<div class="mut" style="margin-top:8px">✅ Vendu le ${new Date(v.vendu||v.date).toLocaleDateString('fr-FR')}.</div>`:`<button class="btn full" style="margin-top:8px" onclick="chargerDevis('${id}','vente')">${ic('cart')} Vendre ce devis</button>`}
+   <div class="row" style="margin-top:8px">${v.venteId?`<button class="btn sec" onclick="chargerDevis('${id}','copie')">${ic('doc')} Copier en nouveau devis</button>`:`<button class="btn sec" onclick="chargerDevis('${id}','devis')">${ic('pen')} Modifier</button>`}<button class="btn red" onclick="supprimerDevis('${id}')">${ic('trash')} Supprimer</button></div>
+   <button class="btn sec full" style="margin-top:8px" onclick="mListeDevis()">Retour</button>`)}
+async function chargerDevis(id,m){if(roStop())return;const v=(S.devis||[]).find(x=>x.id===id);if(!v)return;
+  if(cart.length&&!await ask('Le panier contient déjà des articles. Les remplacer par ceux du devis ?',{oui:'Remplacer'}))return;
+  const ancien=cart;cart=(v.lignes||[]).map(l=>({...l}));const copie=m==='copie';if(copie)m='devis';
+  if(m==='vente'&&(v.venteId||!await prepVente(v))){cart=ancien;return}
+  if(m==='devis')prixDuJour();
+  modeV=m;devisEdit=m==='devis'&&!copie?id:null;devisVente=m==='vente'?id:null;
+  closeM();tab='vendre';render();scrollTo(0,0);
+  if(m==='vente'){mEncaisser();remise=Math.min(cartTotal(),+v.remise||0);
+    if(remise){const e=$('#remise');if(e)e.value=remise;else $('#encTot').insertAdjacentHTML('afterend',`<div class="mut" style="text-align:center;margin:-4px 0 8px">Remise du devis : − ${F(remise)}</div>`);$('#encTot').textContent=F(totalNet())}
+    const c=v.clientId&&cli(v.clientId);if(c&&$('#cliSel'))$('#cliSel').value=c.id}
+  else toast(copie?'Copie du devis : modifiez le panier, puis « Faire le devis »':'Modifiez le panier, puis « Faire le devis »')}
+async function supprimerDevis(id){if(roStop())return;const v=(S.devis||[]).find(x=>x.id===id);if(!v)return;
+  if(!await ask('Supprimer le devis '+(v.num||'')+' ? Cela ne change ni le stock ni la caisse.',{oui:'Supprimer'}))return;
+  S.devis=S.devis.filter(x=>x.id!==id);if(devisEdit===id)devisEdit=null;if(devisVente===id)devisVente=null;save();mListeDevis();toast('Devis supprimé')}
+function devisPdf(id){return avecPdf(async()=>{const v=(S.devis||[]).find(x=>x.id===id);if(!v)return;const I=identite(),D=docReg(),Mo=D.montrer,c=v.clientId?cli(v.clientId):null;
+  const d=pdfNouveau(),dt=new Date(v.date),fin=finDevis(v),a5=A5();
+  const infos=[['N°',v.num||'—'],['Date',dt.toLocaleDateString('fr-FR')],['Valable jusqu’au',fin.toLocaleDateString('fr-FR')]];if(Mo.vendeur)infos.push(['Établi par',v.par||I.nom]);
+  let y=pdfEntete(d,'DEVIS',infos);
+  const nom=c?c.nom:(v.client||''),tel=c?c.tel:v.tel,sous=[tel?'Tél. '+tel:'',c&&c.nif?'NIF '+c.nif:''].filter(Boolean).join('  ·  ');
+  const bw=Math.min(90,PDF.W-2*PDF.M-40),ch=sous?(a5?16:20):(a5?12:14);d.setFillColor(...PDF.lt);d.roundedRect(PDF.M,y,bw,ch,2,2,'F');pdfTexte(d,'DEVIS POUR',PDF.M+4,y+(a5?4.5:5),{s:8,b:1,c:PDF.mut});
+  pdfTexte(d,nom||'Client',PDF.M+4,y+(a5?9.5:11),{s:11,b:1});if(sous)pdfTexte(d,sous,PDF.M+4,y+(a5?14:16.5),{s:9,c:PDF.mut});
+  y+=ch+(a5?4:8);
+  if(v.note){const t='Objet : '+v.note;d.setFont(PDF.font,'bold');d.setFontSize(10);const n=d.splitTextToSize(t,PDF.W-2*PDF.M).length;pdfTexte(d,t,PDF.M,y,{s:10,b:1,w:PDF.W-2*PDF.M});y+=n*4.5+(a5?2:4)}
+  const L=v.lignes||[];const des=l=>l.nom+(modules().pharmacie&&l.pid&&prod(l.pid)?.lot?' - Lot '+prod(l.pid).lot:'');
+  const cols=[{t:'#',w:9,al:'right'},{t:'Désignation',w:Mo.format?68:98},...(Mo.format?[{t:'Format',w:30}]:[]),{t:'Qté',w:14,al:'right',min:11},{t:'P.U.',w:26,al:'right',min:16},{t:'Montant',w:30,al:'right',b:1,min:19}];
+  y=pdfTableau(d,y,cols,L.map((l,i)=>[i+1,des(l),...(Mo.format?[l.label||'']:[]),Fn(l.n),Fn(l.prix),Fn(l.prix*l.n)]));
+  const brut=L.reduce((a,l)=>a+l.prix*l.n,0),remise=Math.max(0,brut-v.total),tva=I.tva?Math.round(v.total*I.tva/(100+I.tva)):0;
+  const T=[['Sous-total',Fp(brut)]];if(remise)T.push(['Remise','- '+Fp(remise)]);if(I.tva){T.push(['Total hors taxes',Fp(v.total-tva)]);T.push(['TVA '+String(I.tva).replace('.',',')+' %',Fp(tva)]);T.push(['TOTAL TTC',Fp(v.total),1])}else T.push(['TOTAL',Fp(v.total),1]);
+  y=pdfTotaux(d,y+(a5?3:4),T);if(y+(a5?26:40)>PDF.H-20){d.addPage();y=PDF.M}
+  if(I.regime==='igl'){pdfTexte(d,'TVA non applicable, régime de l’IGL.',PDF.W-PDF.M,y,{s:8.5,al:'right',c:PDF.mut});y+=5}
+  if(Mo.lettres){const t='Arrêté le présent devis à la somme de : '+enLettres(v.total)+' francs CFA.';d.setFont(PDF.font,'normal');d.setFontSize(9);const n=d.splitTextToSize(t,PDF.W-2*PDF.M).length;pdfTexte(d,t,PDF.M,y+2,{s:9,w:PDF.W-2*PDF.M});y+=n*4+(a5?3:5)}
+  const vt='Devis valable jusqu’au '+fin.toLocaleDateString('fr-FR')+'. Les prix peuvent changer après cette date. Ce document n’est pas une facture.';
+  {d.setFont(PDF.font,'bold');d.setFontSize(9.5);const n=d.splitTextToSize(vt,PDF.W-2*PDF.M).length;pdfTexte(d,vt,PDF.M,y+1,{s:9.5,b:1,w:PDF.W-2*PDF.M});y+=n*4.5+(a5?3:5)}
+  if(D.cond){const ls=d.splitTextToSize(D.cond,PDF.W-2*PDF.M);if(y+ls.length*4+8>PDF.H-32){d.addPage();y=PDF.M}pdfTexte(d,ls.join('\n'),PDF.M,y+2,{s:8.5,c:PDF.mut});y+=ls.length*4+4}
+  const sg=[D.sig.vendeur,D.sig.client?'Bon pour accord, '+D.sig.client.toLowerCase():'',D.sig.cachet].filter(Boolean);
+  if(sg.length||Mo.fait){let ys=Math.max(y+4,PDF.H-SIG());if(!sigPlace(ys)){d.addPage();ys=PDF.H-SIG()}
+    if(Mo.fait)pdfTexte(d,'Fait '+((S.reglages||{}).ville?'à '+(S.reglages||{}).ville+', ':'')+'le '+dt.toLocaleDateString('fr-FR'),PDF.W-PDF.M,ys-3,{s:9,al:'right',c:PDF.mut});
+    if(sg.length)y=pdfSignatures(d,ys,sg)}
+  pdfFinir(d);
+  await sortirPdf(d,'Devis-'+nomFichier(v.num||'devis')+'-'+nomFichier(I.nom)+'.pdf','Devis '+(v.num||''))})}
+
 
 // ===================== STOCK =====================
 function vStock(){
@@ -923,7 +1064,7 @@ function mClientDet(id){
 function mMouv(k,id,cid){
   if(k==='v'){const v=S.ventes.find(x=>x.id===id);if(!v||v.annule)return mClientDet(cid);
     modal(`<h2>${v.bon?'Bon':'Achat à crédit'} · ${F(v.total)}</h2><div class="mut">${new Date(v.date).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}${v.par?' · par '+esc(v.par):''}${v.num?' · '+esc(v.num):''}${v.modifie?'<br>Modifié le '+new Date(v.modifie).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):''}</div>
-     <div class="card list" style="margin-top:10px">${v.lignes.map(l=>`<div class="it" style="cursor:default"><span style="min-width:0;overflow-wrap:anywhere">${l.n} × ${esc(l.nom)} <span class="mut">${esc(l.label||'')}</span></span><b>${F(l.prix*l.n)}</b></div>`).join('')}${v.remise?`<div class="it" style="cursor:default"><span>Remise</span><b>- ${F(v.remise)}</b></div>`:''}</div>
+     <div class="card list" style="margin-top:10px">${v.lignes.map(l=>`<div class="it" style="cursor:default"><span style="min-width:0;overflow-wrap:anywhere">${l.n} × ${esc(l.nom)} <span class="mut">${esc(l.label||'')}${l.prix0?' · '+F(l.prix)+' au lieu de '+F(l.prix0):''}</span></span><b>${F(l.prix*l.n)}</b></div>`).join('')}${v.remise?`<div class="it" style="cursor:default"><span>Remise</span><b>- ${F(v.remise)}</b></div>`:''}</div>
      ${patron()?`<div class="row"><button class="btn" onclick="mBon('${cid}','${id}')">${ic('pen')} Modifier</button><button class="btn red" onclick="supprimerBon('${id}','${cid}')">${ic('trash')} Supprimer</button></div>`:'<div class="mut">Seul le patron peut modifier ou supprimer un bon.</div>'}
      <button class="btn sec full" style="margin-top:8px" onclick="facturePdf('${id}')">${ic('doc')} Facture PDF</button>
      <button class="btn sec full" style="margin-top:8px" onclick="mClientDet('${cid}')">Retour</button>`);return}
@@ -960,8 +1101,8 @@ function mBon(cid,vid){if(roStop())return;
   if(vid&&!v)return mClientDet(cid);
   if(v){bonV=vid;v.lignes.forEach(l=>{const p=l.pid&&prod(l.pid),f=p&&p.formats.find(x=>x.id===l.fid);
     if(l.cash)bonCash.push(l);
-    else if(f&&!bon[p.id])bon[p.id]={fid:f.id,fid0:f.id,n:l.n,px:l.prix};
-    else bonX.push({nom:l.nom,prix:l.prix,n:l.n,cash:!!l.cash,pid:l.pid||null,fid:l.fid||null,qte:l.qte||0,label:l.label})})}
+    else if(f&&!bon[p.id])bon[p.id]={fid:f.id,fid0:f.id,n:l.n,px:l.prix,prix0:l.prix0};
+    else bonX.push({nom:l.nom,prix:l.prix,n:l.n,cash:!!l.cash,pid:l.pid||null,fid:l.fid||null,qte:l.qte||0,label:l.label,prix0:l.prix0})})}
   modal(`<h2>${v?'Modifier le bon':'Bon'} de ${esc(c.nom)}</h2><div class="mut">${new Date(v?v.date:Date.now()).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}</div>
    <div class="search" style="margin-top:10px">${ic('search')}<input id="bon_q" placeholder="Chercher un produit du stock" oninput="bonList(this.value)"></div>
    <div class="list" id="bonL" style="max-height:36vh;overflow:auto"></div>
@@ -985,8 +1126,8 @@ function bonList(q){
   bonTot();
 }
 function bonTog(pid,on){if(on)bon[pid]={fid:prod(pid).formats[0].id,n:1};else delete bon[pid];bonList($('#bon_q')?.value||'')}
-function bonLignes(apercu){const L=Object.entries(bon).map(([pid,b])=>{const p=prod(pid),f=p&&(p.formats.find(x=>x.id===b.fid)||p.formats[0]);if(!f)return null;return{pid,fid:f.id,nom:p.nom,label:f.label,prix:b.px!=null&&b.fid===b.fid0?b.px:f.prix,qte:f.qte,n:b.n}}).filter(Boolean)
-  .concat(bonX.map(x=>({pid:x.pid||null,fid:x.fid||null,nom:x.nom,label:x.label||(x.cash?'(prêt)':'(écrit)'),prix:x.prix,qte:x.qte||0,n:x.n,cash:!!x.cash})),bonCash.map(l=>({...l})));
+function bonLignes(apercu){const L=Object.entries(bon).map(([pid,b])=>{const p=prod(pid),f=p&&(p.formats.find(x=>x.id===b.fid)||p.formats[0]);if(!f)return null;const garde=b.px!=null&&b.fid===b.fid0;return{pid,fid:f.id,nom:p.nom,label:f.label,prix:garde?b.px:f.prix,qte:f.qte,n:b.n,...(garde&&b.prix0!=null&&b.prix0!==b.px?{prix0:b.prix0}:{})}}).filter(Boolean)
+  .concat(bonX.map(x=>({pid:x.pid||null,fid:x.fid||null,nom:x.nom,label:x.label||(x.cash?'(prêt)':'(écrit)'),prix:x.prix,qte:x.qte||0,n:x.n,cash:!!x.cash,...(x.prix0!=null&&x.prix0!==x.prix?{prix0:x.prix0}:{})})),bonCash.map(l=>({...l})));
   if(apercu){const s=bonSaisie();if(s&&s.ok)L.push({nom:s.nom,label:'(écrit)',prix:s.prix,n:s.n,qte:0});const c=+($('#bx_c')?.value||0);if(c>0)L.push({nom:'Argent liquide',label:'(prêt)',prix:c,n:1,cash:true,qte:0})}
   return L}
 // argent liquide prêté (sort de la caisse, n'est pas une vente)
@@ -1211,7 +1352,7 @@ function vSemaine(){
 }
 function ligneVente(v){
   return `<div class="it"><div><b>${new Date(v.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</b> · ${PAY[v.paiement]}${v.clientId?' · '+esc(cli(v.clientId)?.nom):''}${v.bon?' · 📝 bon':''}
-   <div class="mut">${v.lignes.map(l=>esc(l.n+'× '+l.nom+' '+l.label)).join(', ')}</div></div><b style="white-space:nowrap">${F(v.total)}<button class="shr" onclick="event.stopPropagation();facturePdf('${v.id}')" aria-label="Facture PDF">${ic('doc')}</button><button class="shr" onclick="event.stopPropagation();partagerRecu('${v.id}')" aria-label="Envoyer le reçu">${ic('share')}</button></b></div>`;
+   <div class="mut">${lignesTxt(v)}</div></div><b style="white-space:nowrap">${F(v.total)}<button class="shr" onclick="event.stopPropagation();facturePdf('${v.id}')" aria-label="Facture PDF">${ic('doc')}</button><button class="shr" onclick="event.stopPropagation();partagerRecu('${v.id}')" aria-label="Envoyer le reçu">${ic('share')}</button></b></div>`;
 }
 function histJours(vs,d0){
   let h='';
@@ -1245,17 +1386,18 @@ function vJour(){
     <div class="kcard"><span>Total vendu · ${vs.length} vente(s)</span><b>${F(ca)}</b></div>
     ${patron()?`<div class="kcard"><span>Bénéfice estimé</span><b class="grn">${F(ca-cout)}</b></div>`:''}
     <div class="kcard"><span>Airtel + Moov Money</span><b>${F(by('momo')+by('om'))}</b></div>
-    <div class="kcard"><span>Donné à crédit</span><b class="red">${F(by('credit'))}</b></div></div><div style="height:12px"></div>${patron()?blocCaisse(ds):''}
+    <div class="kcard"><span>Donné à crédit</span><b class="red">${F(by('credit'))}</b></div></div><div style="height:12px"></div>${patron()&&vs.some(v=>v.lignes.some(l=>l.prix0))?(()=>{const e=ecartPrix(vs),n=vs.reduce((a,v)=>a+v.lignes.filter(l=>l.prix0).reduce((b,l)=>b+l.n,0),0);return`<div class="card"><b>Prix changés à la vente</b><div class="mut">${n} article(s) vendu(s) à un autre prix que le prix inscrit</div><div class="big ${e>=0?'grn':'red'}" style="margin-top:4px">${e>=0?'+ ':'− '}${F(Math.abs(e))}</div><div class="mut">${e>=0?'de plus':'de moins'} que les prix inscrits (déjà compté dans le total vendu)</div></div>`})():''}${patron()?blocCaisse(ds):''}
    ${(()=>{const pv={};vs.forEach(v=>{const k=v.par||'—';pv[k]=pv[k]||{n:0,t:0,c:0};pv[k].n++;pv[k].t+=v.total;if(v.paiement==='cash')pv[k].c+=v.total});const e=Object.entries(pv);
      return patron()&&e.length>1||(e.length===1&&e[0][0]!=='—'&&enLigne())?`<div class="card"><b>Par vendeur</b><div class="list">${e.sort((a,b)=>b[1].t-a[1].t).map(([n,x])=>`<div class="it"><span>${esc(n)}<div class="mut">${x.n} vente(s) · 💵 ${F(x.c)} en espèces</div></span><b>${F(x.t)}</b></div>`).join('')}</div></div>`:''})()}
    ${tops.length?`<div class="card"><b>Meilleures ventes</b><div class="list">${tops.map(([n,m])=>`<div class="it"><span>${esc(n)}</span><b>${F(m)}</b></div>`).join('')}</div></div>`:''}
    ${low.length?`<div class="card"><b class="org">À racheter</b><div class="list">${low.map(p=>`<div class="it"><span>${esc(p.nom)}</span><b class="org">${fq(p,p.stock)}</b></div>`).join('')}</div></div>`:''}
-   <div class="card"><b>Ventes de la journée</b><div class="list">${[...vs].reverse().map(v=>`<div class="it"><div>${new Date(v.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${PAY[v.paiement]}${v.clientId?' · '+esc(cli(v.clientId)?.nom):''}${v.par?' · 👤 '+esc(v.par):''}<div class="mut">${v.lignes.map(l=>esc(l.n+'× '+l.nom+' '+l.label)).join(', ')}</div></div>
+   <div class="card"><b>Ventes de la journée</b><div class="list">${[...vs].reverse().map(v=>`<div class="it"><div>${new Date(v.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${PAY[v.paiement]}${v.clientId?' · '+esc(cli(v.clientId)?.nom):''}${v.par?' · 👤 '+esc(v.par):''}<div class="mut">${lignesTxt(v)}</div></div>
      <div style="text-align:right;white-space:nowrap"><b>${F(v.total)}</b><br><button class="x" style="font-size:12px;padding:4px 8px" onclick="facturePdf('${v.id}')">facture</button>${patron()?`<button class="x" style="font-size:12px;padding:4px 8px" onclick="annuler('${v.id}')">annuler</button>`:''}</div></div>`).join('')||'<div class="mut">Aucune vente</div>'}</div></div>`;
 }
 async function annuler(id){
   if(!await ask('Annuler cette vente ? Le stock sera remis.'))return;
   const v=S.ventes.find(x=>x.id===id);v.annule=true;
+  (S.devis||[]).forEach(d=>{if(d.venteId===id){delete d.venteId;delete d.vendu}});
   v.lignes.forEach(l=>{const p=l.pid&&prod(l.pid);if(p&&!p.service)p.stock+=l.qte*l.n});
   save();render();toast('Vente annulée');
 }
@@ -1805,6 +1947,7 @@ function vPlus(){const I=identite(),m=modules();
    <div class="alert" onclick="mBoutique()">${I.logo?`<img src="${I.logo}" alt="" style="width:48px;height:48px;object-fit:contain;border-radius:12px;background:#fff;border:1px solid var(--bd);flex:none">`:`<span class="ai t-grn" style="font-weight:800">${esc(ini(I.nom))}</span>`}<div style="min-width:0"><b>${esc(I.nom)}</b><div class="mut">${esc([I.slogan,I.adresse,I.tel].filter(Boolean).join(' · ')||'Logo, adresse, téléphone, NIF… pour vos documents')}</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>
    ${ligne('doc','Factures et documents',`Numéros ${esc(I.prefixe)}-${new Date().getFullYear()}-0001${I.tva?' · TVA '+String(I.tva).replace('.',',')+' %':''} · message de bas de page`,'mDocuments()','t-grn')}
    ${(()=>{const D=docReg();return ligne('pal','Apparence des documents',MODELES.find(([k])=>k===D.modele)[1]+' · '+((PALETTE.find(([c])=>c===D.couleur)||[0,'couleur personnalisée'])[1]).toLowerCase()+' · '+POLICES.find(([k])=>k===D.police)[1].toLowerCase()+' · '+D.papier.toUpperCase(),'mStyleDocs()','t-blue')})()}
+   ${ligne('pen','Prix à la vente',({tous:'tous les vendeurs peuvent vendre plus cher',certains:'certains vendeurs peuvent vendre plus cher',aucun:'seuls vous et les administrateurs changez le prix'})[prixReg().mode],'mPrixVendeurs()','t-grn')}
    ${ligne('store','Type d’activité',esc(ACTIVITES[I.activite]||'Boutique')+(Object.values(m).some(Boolean)?' · options : '+OPTIONS.filter(([k])=>m[k]).map(([,t])=>t.toLowerCase()).join(', '):''),'mActivite()','t-org')}
    <div class="sect">Outils</div>
    ${ligne('note','Carnets','notes, salle de jeu, activités à côté','mCarnets()','t-yel')}
@@ -1829,7 +1972,7 @@ function vPlus(){const I=identite(),m=modules();
 }
 // Tout remettre à zéro : produits, clients, ventes, crédits, dépenses, carnets, caisses, photos… ici ET en ligne
 async function reinitialiser(){if(roStop())return;
-  if(!await ask('Tout effacer et repartir d’une boutique vide ? Produits, ventes, crédits, dépenses, carnets et caisses seront supprimés.',{oui:'Continuer'}))return;
+  if(!await ask('Tout effacer et repartir d’une boutique vide ? Produits, ventes, crédits, dépenses, devis, carnets et caisses seront supprimés.',{oui:'Continuer'}))return;
   if(!await ask('Vraiment ? C’est définitif. Pensez à ⬇️ Exporter avant.',{oui:'Tout effacer'}))return;
   const nom=S.boutique,reg={...(S.reglages||{})};
   // photos connues (écoute en ligne + photos des produits) : on les efface par leur numéro, sans les télécharger
@@ -1869,7 +2012,7 @@ function importer(inp){if(roStop())return;
 // ===================== BOUTIQUE EN LIGNE (Firebase) =====================
 // Chaque boutique = shops/{CODE}. Données : shops/{CODE}/{produits|clients|ventes|paiements|achats|depenses}/{id}
 // Le stock est envoyé en « +/- » (increment) : deux vendeurs qui vendent en même temps, même hors ligne, ne s'écrasent jamais.
-const COLS=['produits','clients','ventes','paiements','achats','depenses','caisses'];
+const COLS=['produits','clients','ventes','paiements','achats','depenses','caisses','devis'];
 // Les carnets (notes, activités à côté) sont privés au patron : les vendeurs ne les reçoivent pas.
 function mesCols(){return shopDoc&&fbUser&&estAdmin()?[...COLS,'carnets','soldes']:COLS}
 // Équipe : le propriétaire + jusqu'à 5 administrateurs (mêmes droits que le patron) et 20 vendeurs acceptés.
@@ -2442,23 +2585,23 @@ async function nomDepuisCode(c){if(!c||!navigator.onLine)return;
 async function scanCode(){const c=await scanner();if(!c)return;const o=parCode(c);if(o&&o.id!==$('#e_code').dataset.id)return toast('Déjà utilisé par '+o.nom);$('#e_code').value=c;nomDepuisCode(c)}
 
 // ===================== REÇU DE VENTE EN IMAGE (WhatsApp…) =====================
-async function partagerRecu(id){const v=S.ventes.find(x=>x.id===id);if(!v)return;
+async function partagerRecu(id,dv){const v=dv?(S.devis||[]).find(x=>x.id===id):S.ventes.find(x=>x.id===id);if(!v)return;
   const L=v.lignes,R=v.remise||0,W=640,H=300+L.length*46+(R?46:0),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   const col=docReg().couleur,lg=identite().logo;let lx=30;
   g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle=col;g.fillRect(0,0,W,108);
   if(lg){try{const im=new Image();await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=lg});g.fillStyle='#fff';g.beginPath();if(g.roundRect)g.roundRect(24,18,72,72,12);else g.rect(24,18,72,72);g.fill();const k=Math.min(60/im.width,60/im.height),w=im.width*k,hh=im.height*k;g.drawImage(im,24+(72-w)/2,18+(72-hh)/2,w,hh);lx=112}catch(e){}}
   g.fillStyle='#fff';g.font='bold 32px sans-serif';g.fillText((S.boutique||'MAGAZA').slice(0,lx>30?22:28),lx,52);
-  g.font='19px sans-serif';g.fillText('Reçu du '+new Date(v.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}),lx,86);
+  g.font='19px sans-serif';g.fillText(dv?('Devis '+(v.num||'')+' du '+new Date(v.date).toLocaleDateString('fr-FR')).slice(0,40):'Reçu du '+new Date(v.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}),lx,86);
   let y=158;g.fillStyle='#16202b';
   L.forEach(l=>{g.font='21px sans-serif';g.textAlign='left';g.fillText((l.n+' × '+l.nom+' '+(l.label||'')).slice(0,36),30,y);g.textAlign='right';g.fillText(F(l.prix*l.n),W-30,y);y+=46});
   if(R){g.font='21px sans-serif';g.textAlign='left';g.fillText('Remise',30,y);g.textAlign='right';g.fillText('- '+F(R),W-30,y);y+=46}
   g.strokeStyle='#d8dee6';g.lineWidth=2;g.beginPath();g.moveTo(30,y-22);g.lineTo(W-30,y-22);g.stroke();
   g.font='bold 28px sans-serif';g.textAlign='left';g.fillText('TOTAL',30,y+18);g.textAlign='right';g.fillStyle=col;g.fillText(F(v.total),W-30,y+18);
-  g.font='18px sans-serif';g.fillStyle='#6b7785';g.textAlign='left';g.fillText('Payé : '+({cash:'Espèces',momo:'Airtel Money',om:'Moov Money',credit:'Crédit'}[v.paiement]||''),30,y+58);
-  g.textAlign='center';g.fillText('Merci pour votre achat !',W/2,H-26);
+  g.font='18px sans-serif';g.fillStyle='#6b7785';g.textAlign='left';g.fillText(dv?('Valable jusqu’au '+finDevis(v).toLocaleDateString('fr-FR')+(nomDevis(v)?' · pour '+nomDevis(v):'')).slice(0,52):'Payé : '+({cash:'Espèces',momo:'Airtel Money',om:'Moov Money',credit:'Crédit'}[v.paiement]||''),30,y+58);
+  g.textAlign='center';g.fillText(dv?'Devis : ce n’est pas une facture.':'Merci pour votre achat !',W/2,H-26);
   const d=c.toDataURL('image/png');
-  try{if(natif()&&P().Share&&P().Filesystem){const r=await P().Filesystem.writeFile({path:'recu-'+v.id+'.png',data:d.split(',')[1],directory:'CACHE'});await P().Share.share({title:'Reçu',files:[r.uri],dialogTitle:'Envoyer le reçu'})}
-    else{const b=await (await fetch(d)).blob(),f=new File([b],'recu.png',{type:'image/png'});if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=d;a.download='recu.png';a.click()}}}
+  try{if(natif()&&P().Share&&P().Filesystem){const r=await P().Filesystem.writeFile({path:(dv?'devis-':'recu-')+v.id+'.png',data:d.split(',')[1],directory:'CACHE'});await P().Share.share({title:dv?'Devis':'Reçu',files:[r.uri],dialogTitle:dv?'Envoyer le devis':'Envoyer le reçu'})}
+    else{const b=await (await fetch(d)).blob(),f=new File([b],dv?'devis.png':'recu.png',{type:'image/png'});if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=d;a.download=dv?'devis.png':'recu.png';a.click()}}}
   catch(e){}}
 function toastAct(m,lab,fn){const t=document.createElement('div');t.className='toast tact';t.innerHTML=`<span>${m}</span><button>${lab}</button>`;t.querySelector('button').onclick=()=>{t.remove();fn()};document.body.appendChild(t);vibOk();setTimeout(()=>t.remove(),4500)}
 

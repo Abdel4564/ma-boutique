@@ -1,7 +1,7 @@
 {
-  "code": 17,
-  "version": "1.16",
+  "code": 18,
+  "version": "1.17",
   "taille": 30,
-  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.16/magaza.apk",
-  "notes": "Sur ordinateur : Paramètres › « Installer MAGAZA » ouvre l’appli dans sa propre fenêtre, avec une icône dans le menu Démarrer et la barre des tâches, même sans internet\nDonnées protégées : MAGAZA demande au navigateur de ne pas effacer ses données quand le disque est plein (bouton « Protéger mes données » si besoin)"
+  "apk": "https://github.com/Abdel4564/ma-boutique/releases/download/v1.17/magaza.apk",
+  "notes": "Devis : onglet « Devis » dans Vendre pour faire un devis (PDF ou image WhatsApp) sans encaisser ; le stock et la caisse ne bougent pas. Plus tard : « Vendre ce devis » en un geste\nPrix changé à la vente : dans le panier, bouton « prix » pour noter un prix plus élevé que le prix inscrit ; réglage dans Paramètres › Prix à la vente (tous, certains ou aucun vendeur)\nLa Caisse montre ce qui a été vendu au-dessus des prix inscrits"
 }

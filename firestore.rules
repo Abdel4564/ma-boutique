@@ -6,7 +6,8 @@ rules_version = '2';
 //   ou prépare une reprise (reprises/{clé}, 1 heure) que son nouveau compte Google utilise une seule fois.
 //   L'ancien propriétaire reste administrateur ou sort de la liste. L'administrateur MAGAZA peut aussi changer le propriétaire.
 // - Un vendeur accepté peut vendre, faire des bons, noter des paiements et des clients,
-//   et changer UNIQUEMENT le stock des produits. Pas de dépenses, pas d'annulation, pas de suppression.
+//   et changer UNIQUEMENT le stock des produits. Pas de dépenses, pas d'annulation, pas de suppression,
+//   sauf ses devis : il les fait, les modifie et les efface tant qu'ils ne sont pas vendus.
 // - Numéros de factures / reçus : compteur central « cpt » dans le document de la boutique (transaction),
 //   que les vendeurs peuvent incrémenter ; ils peuvent aussi inscrire le numéro (num) et le compteur
 //   d'exemplaires (pdf) sur une vente ou un paiement existant, rien d'autre.
@@ -121,17 +122,19 @@ service cloud.firestore {
       }
 
       match /{col}/{id} {
-        // les carnets et les soldes Airtel / Moov sont privés au patron
+        // les carnets et les soldes Airtel / Moov sont privés au patron ; les devis sont écrits par toute l'équipe ; un vendeur ne touche plus à un devis vendu
         allow read: if estPatron(s) || (estVendeur(s) && !(col in ['carnets', 'soldes']));
         allow create: if aboOk(s) && (estPatron(s)
-                      || (estVendeur(s) && col in ['ventes', 'paiements', 'clients']));
+                      || (estVendeur(s) && col in ['ventes', 'paiements', 'clients', 'devis']));
         allow update: if aboOk(s) && (estPatron(s)
                       || (estVendeur(s) && col == 'produits'
                           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock']))
                       || (estVendeur(s) && col == 'clients')
+                      || (estVendeur(s) && col == 'devis' && resource.data.get('venteId', null) == null)
                     || (estVendeur(s) && col in ['ventes', 'paiements']
                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['num', 'pdf'])));
-        allow delete: if aboOk(s) && estPatron(s);
+        allow delete: if aboOk(s) && (estPatron(s)
+                      || (estVendeur(s) && col == 'devis' && resource.data.get('venteId', null) == null));
       }
     }
 
