@@ -627,7 +627,7 @@ function valider(){
   S.ventes.push({id:uid(),date:new Date().toISOString(),lignes,total:totalNet(),remise:remise||0,paiement:payMode,clientId,par:moi()});
   const vid=S.ventes[S.ventes.length-1].id;
   if(devisVente){const dv=(S.devis||[]).find(x=>x.id===devisVente);if(dv&&!dv.venteId){dv.venteId=vid;dv.vendu=new Date().toISOString()}devisVente=null}
-  save();cart=[];closeM();toastAct('✅ Vente enregistrée','Reçu / Facture',()=>apresVente(vid));render();
+  save();cart=[];closeM();if(apresAuto())apresVente(vid);else toastAct('✅ Vente enregistrée','Reçu / Facture',()=>apresVente(vid));render();
 }
 // ===================== PRIX CHANGÉ À LA VENTE =====================
 // Le patron (propriétaire, administrateurs, ou sans équipe en ligne) met le prix qu'il veut.
@@ -1165,7 +1165,7 @@ async function saveBon(cid){
   const brut=L.reduce((a,l)=>a+l.prix*l.n,0);let vb;
   if(v0){v0.lignes=L;v0.total=Math.max(0,brut-(v0.remise||0));v0.modifie=new Date().toISOString();if(moi())v0.modifiePar=moi();vb=v0.id}
   else{vb=uid();S.ventes.push({id:vb,date:new Date().toISOString(),lignes:L,total:brut,paiement:'credit',clientId:cid,bon:true,par:moi()})}
-  bonV=null;save();toastAct(v0?'✅ Bon modifié':'✅ Bon enregistré','Facture PDF',()=>facturePdf(vb));mClientDet(cid);render();
+  bonV=null;save();if(!v0&&apresAuto())apresVente(vb);else toastAct(v0?'✅ Bon modifié':'✅ Bon enregistré','Facture PDF',()=>facturePdf(vb));mClientDet(cid);render();
 }
 
 // ===================== NOTIFICATIONS =====================
@@ -1768,25 +1768,30 @@ function pdfFinir(d){const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPag
 const dLoc=(x=new Date())=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
 const nomFichier=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
 // ---- sortie : partager / imprimer / télécharger ----
-async function sortirPdf(d,fichier,titre){const data=d.output('datauristring').split(',')[1];
+// o.voie : 'share' (partager tout de suite) ou 'open' (voir) ; « voir » ne compte pas comme un exemplaire remis (pas de « Duplicata » ensuite)
+async function sortirPdf(d,fichier,titre,o){const data=d.output('datauristring').split(',')[1],voie=o&&o.voie;
   if(natif()&&P().Filesystem&&P().Share){
-    const choix=await new Promise(res=>{dlgFin=res;dlg(`<div class="dlg-t">${esc(titre)}</div><div class="mut" style="text-align:center;margin-top:-6px">${esc(fichier)}</div><div class="dlg-b" style="flex-direction:column;margin-top:14px">
+    const choix=voie==='share'?'share':voie==='open'?'print':await new Promise(res=>{dlgFin=res;dlg(`<div class="dlg-t">${esc(titre)}</div><div class="mut" style="text-align:center;margin-top:-6px">${esc(fichier)}</div><div class="dlg-b" style="flex-direction:column;margin-top:14px">
       <button class="btn" onclick="dlgClose('share')">${ic('share')} Partager (WhatsApp, e-mail…)</button>
       <button class="btn sec" onclick="dlgClose('print')">${ic('clip')} Imprimer ou enregistrer en PDF</button>
       <button class="btn sec" onclick="dlgClose(null)">Fermer</button></div>`)});
     if(!choix)return false;
     try{const r=await P().Filesystem.writeFile({path:'pdf/'+fichier,data,directory:'CACHE',recursive:true});
       if(choix==='share')await P().Share.share({title:titre,files:[r.uri],dialogTitle:titre});
+      else if(voie==='open'){const Im=P().Impression||(Capacitor.registerPlugin&&Capacitor.registerPlugin('Impression'));if(!Im)throw new Error('Impression indisponible');await Im.imprimerPdf({chemin:r.uri,titre:fichier.replace(/\.pdf$/,'')});return 'vu'}
       else{const Im=P().Impression||(Capacitor.registerPlugin&&Capacitor.registerPlugin('Impression'));if(!Im)throw new Error('Impression indisponible');await Im.imprimerPdf({chemin:r.uri,titre:fichier.replace(/\.pdf$/,'')})}
       return true}catch(e){if(!/cancel|annul/i.test(String(e.message||e)))toast('⚠️ '+(e.message||e));return false}}
   // navigateur : télécharger (et proposer le partage si possible)
   try{const b=d.output('blob');const f=new File([b],fichier,{type:'application/pdf'});
-    if(navigator.canShare?.({files:[f]})&&await ask(titre+' : partager le PDF ?',{oui:'Partager',non:'Télécharger'})){await navigator.share({files:[f],title:titre});return true}
+    if(voie==='open'){const w=o.fen;if(w&&!w.closed){o.pris=true;const u=URL.createObjectURL(b);w.location.href=u;setTimeout(()=>URL.revokeObjectURL(u),120000);return 'vu'}}
+    // partage direct ; si le navigateur le refuse (trop de temps depuis le toucher), un petit message « Partager » (pas de fenêtre par-dessus une autre)
+    if(voie==='share'&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:titre});return true}catch(e){if(e&&e.name==='AbortError')return false;toastAct('📄 '+titre+' prête','Partager',()=>navigator.share({files:[f],title:titre}).catch(()=>{}));return 'vu'}}
+    if(!voie&&navigator.canShare?.({files:[f]})&&await ask(titre+' : partager le PDF ?',{oui:'Partager',non:'Télécharger'})){await navigator.share({files:[f],title:titre});return true}
     const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=fichier;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);toast('✅ PDF téléchargé');return true}catch(e){toast('⚠️ '+(e.message||e));return false}}
 async function avecPdf(fn){toast('⏳ Préparation du PDF…');try{await chargerPdf();await fn()}catch(e){console.error(e);toast('⚠️ PDF : '+(e.message||e))}}
 // ---- FACTURE d'une vente ----
 const MODE_PAIE={cash:'Espèces',momo:'Airtel Money',om:'Moov Money',credit:'Crédit (à régler)'};
-function facturePdf(id){return avecPdf(async()=>{const v=typeof id==='object'?id:S.ventes.find(x=>x.id===id);if(!v)return;const I=identite(),D=docReg(),Mo=D.montrer,c=v.clientId?cli(v.clientId):null;
+function facturePdf(id,o){return avecPdf(async()=>{const v=typeof id==='object'?id:S.ventes.find(x=>x.id===id);if(!v)return;const I=identite(),D=docReg(),Mo=D.montrer,c=v.clientId?cli(v.clientId):null;
   const num=v.specimen?I.prefixe+'-'+new Date().getFullYear()+'-0001':await numFacture(v),copie=!v.specimen&&(v.pdf||0)>0;
   const so=c?dette(c.id):0,reste=v.paiement==='credit'?Math.min(v.total,Math.max(0,so)):0,paye=v.total-reste;
   const d=pdfNouveau();const dt=new Date(v.date);
@@ -1820,7 +1825,7 @@ function facturePdf(id){return avecPdf(async()=>{const v=typeof id==='object'?id
     if(sg.length)y=pdfSignatures(d,ys,sg)}
   pdfFinir(d);
   if(v.specimen){const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.saveGraphicsState();d.setGState(new d.GState({opacity:.18}));d.setFont(PDF.font,'bold');d.setFontSize(64);d.setTextColor(120,120,120);d.text('SPÉCIMEN',PDF.W/2,PDF.H/2+10,{align:'center',angle:30});d.restoreGraphicsState()}await sortirPdf(d,'Apercu-facture.pdf','Aperçu de la facture');return}
-  if(await sortirPdf(d,'Facture-'+nomFichier(num)+'-'+nomFichier(I.nom)+'.pdf','Facture '+num)){v.pdf=(v.pdf||0)+1;save(1)}})}
+  const sorti=await sortirPdf(d,'Facture-'+nomFichier(num)+'-'+nomFichier(I.nom)+'.pdf','Facture '+num,o);if(sorti&&sorti!=='vu'){v.pdf=(v.pdf||0)+1;save(1)}})}
 // ---- RAPPORT JOURNALIER ----
 function rapportPdf(ds){return avecPdf(async()=>{const I=identite(),day=new Date(ds);const a=jour0(day),b=plusJ(a,1),r=chiffres(a,b);
   const vs=S.ventes.filter(v=>!v.annule&&new Date(v.date)>=a&&new Date(v.date)<b).sort((x,y)=>x.date.localeCompare(y.date));
@@ -1957,7 +1962,21 @@ function mActivite(){const I=identite(),m=modules();
 function saveActivite(){const act=$('#a_act').value,m={};OPTIONS.forEach(([k])=>m[k]=$('#a_'+k).checked);
   S.reglages={...(S.reglages||{}),activite:act,modules:m};save();closeM();render();toast('✅ Activité enregistrée')}
 // Après une vente : reçu image (WhatsApp) ou facture PDF
-function apresVente(id){dlg(`<div class="dlg-t">Vente enregistrée</div><div class="dlg-b" style="flex-direction:column"><button class="btn" onclick="dlgClose();facturePdf('${id}')">${ic('doc')} Facture PDF</button><button class="btn sec" onclick="dlgClose();partagerRecu('${id}')">${ic('share')} Reçu image (WhatsApp)</button><button class="btn sec" onclick="dlgClose()">Fermer</button></div>`)}
+// Après une vente (ou un nouveau bon) : Envoyer la facture PDF, l'Ouvrir, ou Fermer. S'ouvre toute seule sauf si coupée dans Paramètres (réglage du téléphone).
+const apresAuto=()=>localStorage.getItem('magaza_apres_vente')!=='0';
+function choisirApres(on){localStorage.setItem('magaza_apres_vente',on?'1':'0');render();toast(on?'✅ La facture s’ouvrira après chaque vente':'✅ Après une vente : petit message seulement')}
+function apresVente(id){const v=S.ventes.find(x=>x.id===id);if(!v)return;const c=v.clientId&&cli(v.clientId);
+  const L=v.lignes||[],k=4;
+  dlg(`<div class="dlg-t">✅ ${v.bon?'Bon enregistré':'Vente enregistrée'}</div><div class="mut" style="text-align:center;margin-top:-6px"><b>${F(v.total)}</b> · ${esc(MODE_PAIE[v.paiement]||'')}${c?' · '+esc(c.nom):''}</div>
+   <div style="margin-top:10px;font-size:13.5px;line-height:1.45;max-height:30vh;overflow:auto">${L.slice(0,L.length>k+1?k:k+1).map(l=>`<div style="display:flex;justify-content:space-between;gap:10px"><span style="min-width:0;overflow-wrap:anywhere">${l.n} × ${esc(l.nom)}${l.label?` <span class="mut">${esc(l.label)}</span>`:''}</span><b style="flex:none">${F(l.prix*l.n)}</b></div>`).join('')}${L.length>k+1?`<div class="mut">… et ${L.length-k} autre(s) article(s)</div>`:''}${v.remise?`<div style="display:flex;justify-content:space-between"><span class="mut">Remise</span><b>− ${F(v.remise)}</b></div>`:''}</div>
+   <div class="dlg-b" style="flex-direction:column;margin-top:14px">
+   <button class="btn" onclick="dlgClose();factureVoie('${id}','share')">${ic('share')} Envoyer la facture</button>
+   <button class="btn sec" onclick="dlgClose();factureVoie('${id}','open')">${ic('doc')} ${natif()?'Voir / imprimer la facture':'Ouvrir la facture'}</button>
+   <button class="btn sec" onclick="dlgClose()">Fermer</button>
+   <button class="btn sec" style="background:none;box-shadow:none;border:0;min-height:0;padding:6px;font-size:13px;color:var(--mut)" onclick="dlgClose();partagerRecu('${id}')">ou envoyer le reçu en image</button></div>`)}
+// la facture va directement au partage (share) ou à l'affichage (open) ; dans le navigateur, l'onglet est ouvert tout de suite (au toucher)
+function factureVoie(id,voie){const o={voie,fen:null,pris:false};if(voie==='open'&&!natif()){try{o.fen=window.open('','_blank')}catch(e){o.fen=null}}
+  return Promise.resolve(facturePdf(id,o)).finally(()=>{if(o.fen&&!o.pris){try{o.fen.close()}catch(e){}}})}
 function encaisserPaiement(id){const m=+$('#p_m').value;if(!(m>0))return toast('Montant ?');const pp={id:uid(),date:new Date().toISOString(),clientId:id,montant:m};S.paiements.push(pp);save();mClientDet(id);render();toastAct('✅ Paiement noté','Reçu PDF',()=>recuPaiementPdf(pp.id))}
 function vPlus(){const I=identite(),m=modules();
   const ligne=(ico,t,s,fn,tone)=>`<div class="alert" onclick="${fn}"><span class="ai ${tone||'t-blue'}">${ic(ico)}</span><div><b>${t}</b><div class="mut">${s}</div></div>${ic('chev').replace('<svg','<svg class="chev"')}</div>`;
@@ -1974,6 +1993,8 @@ function vPlus(){const I=identite(),m=modules();
    <div class="sect">Application</div>
    <div class="card"><div style="display:flex;align-items:center;gap:12px"><span class="ai t-ind" style="width:34px;height:34px;border-radius:8.5px;display:grid;place-items:center;flex:none">${ic('sun')}</span><div><b>Affichage</b><div class="mut">clair, sombre, ou comme le téléphone</div></div></div>
     <div class="segc">${[['auto','Automatique'],['clair','Clair'],['sombre','Sombre']].map(([k,t])=>`<button class="${themeChoisi()===k?'on':''}" onclick="choisirTheme('${k}')">${t}</button>`).join('')}</div></div>
+   <div class="card"><div style="display:flex;align-items:center;gap:12px"><span class="ai t-grn" style="width:34px;height:34px;border-radius:8.5px;display:grid;place-items:center;flex:none">${ic('doc')}</span><div><b>Après chaque vente</b><div class="mut">la facture : Envoyer, Ouvrir ou Fermer</div></div></div>
+    <div class="segc" style="grid-template-columns:1fr 1fr"><button class="${apresAuto()?'on':''}" onclick="choisirApres(1)">S’ouvre toute seule</button><button class="${apresAuto()?'':'on'}" onclick="choisirApres(0)">Petit message</button></div></div>
    ${carteInstaller()}
    ${carteMaj()}
    <div class="card"><b>Notifications</b>
