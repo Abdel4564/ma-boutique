@@ -351,7 +351,28 @@ async function changerProprio(){if(busy||!fp||!fp.u)return;const id=fp.id,s=B(id
   catch(e){toast('⚠️ Pas fait : '+(e.code||e.message))}finally{busy=0}}
 
 // ---------- Réglages MAGAZA ----------
-function mReglages(){const P=cfg.prix||{};
+// ---------- Mise à jour de l'appli Android : dernière version publiée (version.json), version obligatoire ----------
+let verJ=null;
+const MAJ_DEPUIS='1.18'; // première appli Android qui sait afficher le bandeau et se bloquer
+function lireVerJ(){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(v=>{verJ=v&&+v.code>0?v:null;return verJ}).catch(()=>null)}
+const verN=t=>String(t||'').split('.').map(x=>parseInt(x)||0);
+const verInf=(a,b)=>{const x=verN(a),y=verN(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)<(y[i]||0)}return false};
+// boutiques dont la dernière visite était sur une appli Android plus ancienne que la dernière publiée
+function nbAnciennes(){if(!verJ)return null;let n=0,t=0,v=0;acts.forEach(a=>{const m=/^Android\s+(\S+)/.exec(str(a.appli));if(m){t++;if(verInf(m[1],verJ.version)){if(verInf(m[1],MAJ_DEPUIS))v++;else n++}}});return {n,t,v}}
+const txtAnc=an=>an&&an.t?(an.n+' sur '+an.t+(an.v?' · '+an.v+' avant '+MAJ_DEPUIS+' (à faire à la main)':'')):'—';
+function blocMaj(){const min=+cfg.majMin||0,lim=+cfg.majLimite||0,v=verJ,an=nbAnciennes();
+  const dl=lim?new Date(lim):null,dv=dl?dl.getFullYear()+'-'+String(dl.getMonth()+1).padStart(2,'0')+'-'+String(dl.getDate()).padStart(2,'0'):'';
+  const opts=[['0','Non']];if(v)opts.push([String(v.code),'Oui : la version '+v.version]);if(min&&(!v||min!==+v.code))opts.push([String(min),'Oui : version n° '+min+' (réglage actuel)']);
+  return `<div class="gt">Mise à jour de l’appli Android</div><div class="grp noico">
+    <div class="cell"><div class="cm">Dernière version publiée</div><div class="mut" id="r_mver">${v?esc(v.version)+' (n° '+v.code+')':'…'}</div></div>
+    <div class="cell"><div class="cm">Boutiques à mettre à jour</div><div class="mut" id="r_mcnt">${esc(txtAnc(an))}</div></div>
+    <div class="cell"><div class="cm">Rendre obligatoire</div><select id="r_mmin" style="max-width:220px" onchange="$('#r_mopt').hidden=this.value==='0'">${opts.map(([k,t])=>`<option value="${k}" ${String(min)===k?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+    <div id="r_mopt" ${min?'':'hidden'}>
+     <div class="cell"><div class="cm">Bloquer à partir du</div><input id="r_mlim" type="date" value="${dv}" style="max-width:170px"></div>
+     <div class="cell col"><div class="mut sm">Message sur l’écran de mise à jour (facultatif)</div><textarea id="r_mnote" maxlength="200" placeholder="ex. Cette version corrige un problème important.">${esc(cfg.majNote||'')}</textarea></div></div></div>
+   <div class="gf">Chaque nouvelle version est proposée par un bandeau en haut de l’appli, que l’on peut fermer. Obligatoire : avant la date, un bandeau « Mise à jour obligatoire dans N jours » ; à partir de la date (ou tout de suite si vide), l’appli Android est bloquée sur l’écran « Mettre à jour maintenant ». Seules les applis Android ${MAJ_DEPUIS} et plus savent se bloquer : les plus anciennes doivent être mises à jour une fois à la main. La version web se met à jour toute seule.</div>`}
+function mReglages(){const P=cfg.prix||{};if(!verJ)lireVerJ().then(v=>{const e=$('#r_mmin');if(!v||!e)return;$('#r_mver').textContent=v.version+' (n° '+v.code+')';$('#r_mcnt').textContent=txtAnc(nbAnciennes());
+    if(![...e.options].some(o=>o.value===String(v.code))){const o=document.createElement('option');o.value=String(v.code);o.textContent='Oui : la version '+v.version;e.insertBefore(o,e.options[1]||null)}});
   feuille(`<div class="form"><div class="shead"><button class="lnk" onclick="fermer()">Annuler</button><b>Réglages</b><button class="lnk bold" onclick="majReglages()">OK</button></div>
    <div class="gt">Essai gratuit</div><div class="grp noico"><div class="cell"><div class="cm">Durée (jours)</div><input id="r_ess" type="number" inputmode="numeric" min="1" max="365" value="${esc(cfg.essaiJours||7)}" style="max-width:100px"></div></div>
    <div class="gf">Compté depuis le premier jour d’utilisation sur le téléphone, en ligne ou non.</div>
@@ -365,12 +386,16 @@ function mReglages(){const P=cfg.prix||{};
     <div class="cell"><div class="cm">Numéro WhatsApp</div><input id="r_wa" type="tel" placeholder="235 66 00 00 00" value="${esc(cfg.whatsapp||'')}" style="max-width:190px"></div>
     <div class="cell col"><div class="mut sm">Message de lecture seule</div><textarea id="r_msg" maxlength="300" placeholder="ex. Pour renouveler, payez par Airtel Money au 66 00 00 00 puis envoyez la capture sur WhatsApp.">${esc(cfg.message||'')}</textarea></div></div>
    <div class="gf">Le bouton WhatsApp de l’appli ouvre une conversation avec ce numéro, avec le nom et le code de la boutique.</div>
+   ${blocMaj()}
    <button class="bigbtn" onclick="majReglages()">Enregistrer</button></div>`)}
 async function majReglages(){const e=parseInt($('#r_ess').value);if(!(e>=1&&e<=365))return toast('Durée d’essai : entre 1 et 365 jours');
   const ma=parseInt($('#r_ma').value),mv=parseInt($('#r_mv').value);if(!(ma>=0&&ma<=10))return toast('Administrateurs : entre 0 et 10');if(!(mv>=0&&mv<=50))return toast('Vendeurs : entre 0 et 50');
   let wa=$('#r_wa').value.replace(/\D/g,'');if(wa.length===8)wa='235'+wa;
   const prix={};['mois','trimestre','semestre','an'].forEach(k=>{const v=Math.round(+$('#r_'+k).value||0);if(v>0)prix[k]=v});
-  try{await db().doc('config/magaza').set({essaiJours:e,maxAdmins:ma,maxVendeurs:mv,prix,whatsapp:wa,message:$('#r_msg').value.trim(),maj:FV().serverTimestamp()});toast('✅ Réglages enregistrés');fermer()}
+  const mmin=parseInt($('#r_mmin')?.value||cfg.majMin||0)||0,ml=$('#r_mlim')?.value||'',mlim=mmin&&ml?new Date(ml+'T00:00').getTime():0,mnote=mmin?($('#r_mnote')?.value||'').trim().slice(0,200):'';
+  if(mmin&&verJ&&mmin>+verJ.code)return toast('Cette version n’est pas encore publiée');
+  if(mmin&&(mmin!==(+cfg.majMin||0)||mlim!==(+cfg.majLimite||0))&&!confirm((mlim>Date.now()?'Mise à jour obligatoire : les applis Android plus anciennes seront bloquées à partir du '+dLong(mlim)+'.':'Mise à jour obligatoire tout de suite : les applis Android plus anciennes seront bloquées jusqu’à la mise à jour.')+' (Seulement les applis '+MAJ_DEPUIS+' et plus ; les plus anciennes se mettent à jour à la main.)'))return;
+  try{await db().doc('config/magaza').set({essaiJours:e,maxAdmins:ma,maxVendeurs:mv,prix,whatsapp:wa,message:$('#r_msg').value.trim(),majMin:mmin,majLimite:mlim,majNote:mnote,maj:FV().serverTimestamp()});toast('✅ Réglages enregistrés');fermer()}
   catch(err){toast('⚠️ Pas enregistré : '+(err.code||err.message))}}
 
 // ---------- Thème ----------

@@ -261,7 +261,11 @@ main{animation-duration:.12s!important}main.sl,main.sr{animation-duration:.16s!i
 .nv{position:relative;border:1px solid var(--bd);background:var(--card);border-radius:16px;padding:10px 12px 12px;margin:16px 0 0 calc(var(--d)*8px)}.nvc{position:absolute;top:-17px;left:16px;color:var(--mut);transform:rotate(90deg);line-height:0}.nvc svg{width:16px;height:16px}.nvt{display:flex;align-items:center;gap:8px;font-size:14px}.nvt>span:nth-child(2){flex:1;min-width:0}.nvb{width:24px;height:24px;border-radius:7px;background:linear-gradient(180deg,#22c7a0,#0b6e5f);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;flex:none}.nvt .x{padding:4px 10px}.nvi{margin-top:6px;font-size:13px}.nvi:empty{display:none}.nv label{margin-top:6px}.nvplus{display:flex;align-items:center;justify-content:center;gap:6px}.nvplus svg{width:18px;height:18px}#nvbas{margin-top:14px}
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}.stc{margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}.stc span{display:block;overflow-wrap:anywhere}.stc span::first-letter{text-transform:uppercase}.sttot{margin:8px 0 2px;font-size:15px}
 .tri{display:flex;align-items:center;gap:6px;margin:8px 0 10px;overflow-x:auto;scrollbar-width:none}.tri::-webkit-scrollbar{display:none}.tri .mut{font-size:12px;flex:none}.tri button{flex:none;border:1px solid var(--bd2);background:var(--card);color:var(--txt);border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.tri button.on{background:var(--pri);border-color:var(--pri);color:#fff}.trv{font-size:12px;color:var(--pri)}html.dark .trv{color:#3dd6ad}
-#aboBar{max-width:920px;margin:0 auto;padding:0 14px}#aboBar:empty{display:none}
+#aboBar,#majBar{max-width:920px;margin:0 auto;padding:0 14px}#aboBar:empty,#majBar:empty{display:none}
+.abob.majb{cursor:default;flex-wrap:wrap}.abob.majb .btn{flex:0 0 auto;width:auto;min-height:0;padding:8px 14px;font-size:14px}.abob.majb .x{flex:none}
+.abob.nv{background:#ecfdf5;border-color:#a6f4c5;color:#05603a}html.dark .abob.nv{background:#0b2e22;border-color:#14674a;color:#7ce3b8}
+#majBloc{position:fixed;inset:0;z-index:15;background:#f7f8fa;display:grid;place-items:center;padding:24px 20px;overflow:auto}html.dark #majBloc{background:#0c1117}
+#majBloc .mbx{max-width:420px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}#majBloc h2{margin:4px 0 0}#majBloc p{margin:0;line-height:1.45}#majBloc .btn{width:100%}
 .abob{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;background:#fff7e6;border:1px solid #fcd9a0;color:#93370d;cursor:pointer}
 .abob svg{width:22px;height:22px;flex:none}.abob b{display:block;font-size:14px}.abob span{font-size:12.5px;opacity:.9}
 .abob.ro{background:var(--red-50);border-color:#fecdca;color:var(--red)}
@@ -332,7 +336,7 @@ html.dark .tile{color:var(--txt)}
   nav button:active .ni{transform:none}
   html.dark nav button{color:#a3adba}html.dark nav button.on{background:rgba(16,163,127,.18);color:#3dd6ad}html.dark nav button.on .ni{background:none}html.dark nav button.fab.on .ni{background:linear-gradient(140deg,var(--pri2),var(--pri))}
   main{max-width:1200px;padding:22px 28px}
-  #aboBar{max-width:1200px;padding:0 28px}
+  #aboBar,#majBar{max-width:1200px;padding:0 28px}
   .cart{left:268px;right:28px;bottom:20px;max-width:1144px}
   .toast{left:calc(50% + 126px);bottom:110px}
   .actions{gap:12px}
@@ -346,12 +350,12 @@ html.dark .tile{color:var(--txt)}
 }
 @media(min-width:1000px) and (hover:hover){nav button:hover{background:rgba(11,110,95,.07)}html.dark nav button:hover{background:rgba(255,255,255,.05)}.list .it:hover{background:rgba(11,110,95,.04)}}
 @media(min-width:1200px){.actions{grid-template-columns:repeat(8,minmax(0,1fr))}}
-@media(min-width:1600px){main,#aboBar{max-width:1360px}.cart{max-width:1304px}}
+@media(min-width:1600px){main,#aboBar,#majBar{max-width:1360px}.cart{max-width:1304px}}
 </style>
 </head>
 <body>
 <header><div class="brand"><div class="logo" style="padding:0;overflow:hidden;background:none"><img id="hdrLogo" src="icon.svg" alt="" style="width:100%;height:100%;display:block;object-fit:contain"></div><div style="min-width:0"><h1>MAGAZA</h1><span class="sub"><span id="shopName"></span> · <span id="today"></span></span></div></div><div class="hdr-cash"><small>Caisse du jour</small><div id="hdrTotal">0 F</div></div></header>
-<div id="aboBar"></div><main id="app"></main>
+<div id="majBar"></div><div id="aboBar"></div><main id="app"></main>
 <div id="cartBar"></div>
 <nav id="nav"></nav>
 <div id="modalRoot"></div>
@@ -516,7 +520,7 @@ const ICO={
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[n]}</svg>`;
 const TABS=[['accueil','home','Accueil'],['stock','box','Stock'],['vendre','cart','Vendre'],['clients','book','Crédits'],['rapport','chart','Caisse'],['plus','gear','Paramètres']];
 function render(){
-  aboBarre();$('#shopName').textContent=S.boutique;
+  aboBarre();majBarre();$('#shopName').textContent=S.boutique;
   {const lg=$('#hdrLogo'),u=(S.reglages||{}).logo||'';if(lg&&lg.dataset.u!==u){lg.dataset.u=u;lg.src=u||'icon.svg';lg.style.background=u?'#fff':'none'}}
   $('#today').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   $('#hdrTotal').textContent=F(S.ventes.filter(v=>isToday(v.date)&&!v.annule&&v.paiement!=='credit').reduce((a,v)=>a+v.total,0)+S.paiements.filter(p=>isToday(p.date)&&enCaisse(p)).reduce((a,p)=>a+p.montant,0)-pretsDu(new Date().toDateString()));
@@ -1558,15 +1562,16 @@ async function chercherMaj(silence){
   if(!silence)toast('🔎 Recherche de mise à jour…');
   try{const v=await (await fetch(MAJ_URL+'?t='+Date.now(),{cache:'no-store'})).json(),a=await versionApp();
     try{localStorage.setItem('magaza_maj_t',Date.now())}catch(e){}
+    if(v&&+v.code>0)try{localStorage.setItem('magaza_maj_info',JSON.stringify({code:+v.code,version:v.version,apk:v.apk,taille:v.taille||0,notes:v.notes||''}))}catch(e){}
     majInfo=a&&v&&+v.code>a.code&&v.apk?v:null;
-    if(majInfo)toast('🔄 Nouvelle version '+majInfo.version+' disponible');else if(!silence)toast('✅ Vous avez la dernière version ('+(a?.nom||'?')+')');
+    if(majInfo){if(!silence)toast('🔄 Nouvelle version '+majInfo.version+' disponible')}else if(!silence)toast('✅ Vous avez la dernière version ('+(a?.nom||'?')+')');
     render();
   }catch(e){if(!silence)toast('⚠️ Vérification impossible : '+(e.message||e))}}
 async function majWeb(){toast('🔄 Mise à jour…');try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update()}catch(e){}setTimeout(()=>location.reload(),400)}
-async function installerMaj(){const P=majPlug();if(!P||!majInfo||majEnCours)return;
-  if(!await ask(`Installer MAGAZA ${majInfo.version} ? Téléchargement d’environ ${majInfo.taille||30} Mo. Vos données restent dans l’appli.`,{oui:'Télécharger'}))return;
+async function installerMaj(force){const P=majPlug();if(!P||!majInfo||majEnCours)return;if(!navigator.onLine)return toast('Pas de connexion internet');
+  if(!force&&!await ask(`Installer MAGAZA ${majInfo.version} ? Téléchargement d’environ ${majInfo.taille||30} Mo. Vos données restent dans l’appli.`,{oui:'Télécharger'}))return;
   majEnCours=true;majPc='0 %';render();let ec;
-  try{ec=await P.addListener('progres',p=>{majPc=p.pc>=0?p.pc+' %':Math.round(p.recu/1e6)+' Mo';const e=document.getElementById('majPc');if(e)e.textContent=majPc});
+  try{ec=await P.addListener('progres',p=>{majPc=p.pc>=0?p.pc+' %':Math.round(p.recu/1e6)+' Mo';document.querySelectorAll('#majPc,.majPc').forEach(e=>e.textContent=majPc)});
     const r=await P.installer({url:majInfo.apk});
     if(r&&r.permission)await demanderAutorisationMaj();
   }catch(e){toast('⚠️ Mise à jour : '+(e.message||e))}
@@ -1618,8 +1623,45 @@ function carteMaj(){const v=verApp;
     :`<button class="btn sec full" style="margin-top:8px" onclick="chercherMaj()">🔄 Vérifier les mises à jour</button>`}</div>`}
 // au démarrage : vérification discrète ; au retour du réglage d'autorisation, on relance l'installation
 setTimeout(async()=>{if(!natif())return;await versionApp();
-  try{Capacitor.Plugins.App&&Capacitor.Plugins.App.addListener('appStateChange',s=>{if(s.isActive&&majAttente)relancerMaj()})}catch(e){}
+  {const ca=majCache();if(ca&&verApp&&+ca.code>verApp.code&&ca.apk)majInfo=ca}majBarre();
+  try{Capacitor.Plugins.App&&Capacitor.Plugins.App.addListener('appStateChange',s=>{if(!s.isActive)return;if(majAttente)return relancerMaj();
+    if(majOblig()){if(fbReady)lireCfg();majBarre()}
+    if(Date.now()-(+localStorage.getItem('magaza_maj_t')||0)>6*36e5){chercherMaj(true);if(fbReady)lireCfg()}else majBarre()})}catch(e){}
+  addEventListener('online',()=>{if(fbReady)lireCfg();chercherMaj(true)});
   chercherMaj(true)},3000);
+// ---- Bandeau en haut (appli Android) : nouvelle version, ou mise à jour obligatoire ----
+// L'obligation est réglée dans admin.html (config/magaza : majMin = version minimale, majLimite = date du blocage, 0 = tout de suite, majNote = message).
+// On ne bloque jamais sans connaître une version installable assez récente (version.json gardé en mémoire), même sans internet.
+function majCache(){try{return JSON.parse(localStorage.getItem('magaza_maj_info'))||null}catch(e){return null}}
+function majOblig(){const a=verApp;if(!natif()||!a||!a.code)return null;const c=aboCfg(),min=+c.majMin||0;if(!(min>a.code))return null;
+  const info=majInfo&&+majInfo.code>=min?majInfo:(()=>{const x=majCache();return x&&+x.code>=min&&x.apk?x:null})();if(!info)return null;
+  if(!majInfo&&+info.code>a.code)majInfo=info;
+  const lim=+c.majLimite||0,now=Math.max(Date.now(),+localStorage.getItem('magaza_maj_h')||0);try{localStorage.setItem('magaza_maj_h',String(now))}catch(e){}
+  return lim>now?{bloque:false,jours:Math.max(1,Math.ceil((lim-now)/864e5)),limite:lim,info}:{bloque:true,info}}
+function majBouton(){return majEnCours?`<button class="btn" disabled>⏳ <span class="majPc">${majPc}</span></button>`
+  :majAttente?`<button class="btn grn" onclick="relancerMaj()">📲 Installer</button>`:`<button class="btn grn" onclick="installerMaj()">Mettre à jour</button>`}
+function majBarre(){const b=$('#majBar');if(!b)return;let x='';const o=majOblig();
+  if(o&&!o.bloque)x=`<div class="abob majb">${ic('alert')}<div style="flex:1;min-width:180px"><b>Mise à jour obligatoire dans ${o.jours} jour${o.jours>1?'s':''}</b><span>Installez MAGAZA ${esc(o.info.version)} avant le ${new Date(o.limite).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} pour continuer à l’utiliser.</span></div>${majBouton()}</div>`;
+  else if(natif()&&majInfo&&(majEnCours||majAttente||String(majInfo.code)!==localStorage.getItem('magaza_maj_ferme')))
+    x=`<div class="abob majb nv">${ic('spark')}<div style="flex:1;min-width:180px"><b>Nouvelle version ${esc(majInfo.version)} disponible</b><span>Vos données restent dans l’appli.</span></div>${majBouton()}${majEnCours||majAttente?'':'<button class="x" aria-label="Plus tard" onclick="majFermer()">×</button>'}</div>`;
+  if(b.dataset.h!==x){b.dataset.h=x;b.innerHTML=x}
+  majEcran(o&&o.bloque?o:null)}
+function majRevoir(){if(!navigator.onLine)return toast('Pas de connexion internet');toast('🔎 Vérification…');if(fbReady)lireCfg();chercherMaj(true)}
+function majFermer(){if(majInfo)try{localStorage.setItem('magaza_maj_ferme',String(majInfo.code))}catch(e){}majBarre()}
+// écran qui bloque l'appli tant que la version obligatoire n'est pas installée (les fenêtres de confirmation d'Android restent au-dessus)
+function majEcran(o){let e=document.getElementById('majBloc');
+  if(!o){if(e)e.remove();document.body.classList.remove('majbloc');return}
+  if(!e){e=document.createElement('div');e.id='majBloc';document.body.appendChild(e)}document.body.classList.add('majbloc');
+  const c=aboCfg(),wa=String(c.whatsapp||'').replace(/\D/g,'');
+  const h=`<div class="mbx"><img src="icon.svg" alt="" style="width:76px;height:76px"><h2>Mise à jour obligatoire</h2>
+   <p>Cette version de MAGAZA (${esc((verApp&&verApp.nom)||'')}) n’est plus valable. Installez la nouvelle version ${esc(o.info.version)} pour continuer. Vos données restent dans l’appli.</p>
+   ${c.majNote?`<p class="mut">${esc(c.majNote)}</p>`:''}
+   ${majEnCours?`<button class="btn" disabled>⏳ Téléchargement… <span class="majPc">${majPc}</span></button>`:majAttente?`<button class="btn grn" onclick="relancerMaj()">📲 Installer maintenant</button>`:`<button class="btn grn" onclick="installerMaj(1)">⬇️ Mettre à jour maintenant</button>`}
+   <p class="mut" style="font-size:13px">La mise à jour (environ ${+o.info.taille||30} Mo) se télécharge dans l’appli, puis Android vous demande de l’installer : touchez « Installer ».</p>
+   <a class="btn sec" style="text-decoration:none;display:block;text-align:center" target="_blank" rel="noopener" href="${esc(o.info.apk)}">Télécharger avec le navigateur</a>
+   <button class="btn sec" onclick="majRevoir()">Vérifier à nouveau</button>
+   ${wa?`<a class="btn sec" style="text-decoration:none;display:block;text-align:center" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent('Bonjour, je n’arrive pas à mettre à jour MAGAZA.')}">Besoin d’aide ? WhatsApp</a>`:''}</div>`;
+  if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
 // Émojis de l'interface → icônes SVG (une seule règle pour tout l'écran, les fenêtres et les messages).
 // Les champs de saisie ne sont jamais touchés ; dans les listes déroulantes et les indications on retire simplement l'émoji.
 const EMO={'✅':'ok','⚠':'alert','❌':'xc','⛔':'ban','🚫':'ban','🗑':'trash','📅':'cal','📆':'cal','💰':'wallet','🌙':'moon','☀':'sun','◀':'chevl','▶':'chev',
@@ -2448,7 +2490,7 @@ async function creerEssai(code){if(essaiFait===code)return;essaiFait=code;
   try{const c=await db().doc('config/magaza').get({source:'server'});if(c.exists)localStorage.setItem('magaza_cfg',JSON.stringify(c.data()))}catch(e){}
   const T=firebase.firestore.Timestamp,d=Math.max(DEBUT_MIN,Math.min(debutApp(),Date.now()));
   db().doc('abonnements/'+code).set({statut:'essai',plan:'essai',debut:T.fromMillis(d),fin:T.fromMillis(d+essaiJ()*864e5)}).catch(e=>{if(e&&e.code!=='permission-denied')setTimeout(()=>{essaiFait=''},6e4)})}
-function lireCfg(){if(!navigator.onLine)return;db().doc('config/magaza').get().then(d=>{if(!d.exists)return;try{localStorage.setItem('magaza_cfg',JSON.stringify(d.data()))}catch(e){}planRender()}).catch(()=>{})}
+function lireCfg(){if(!navigator.onLine)return;db().doc('config/magaza').get().then(d=>{if(!d.exists)return;try{localStorage.setItem('magaza_cfg',JSON.stringify(d.data()))}catch(e){}planRender();majBarre()}).catch(()=>{})}
 // Le patron passe : dernière activité, version et quelques chiffres pour la page d'administration (au plus 2 fois par jour)
 async function majVu(code){if(!estProprio()||!navigator.onLine)return;const k='magaza_vu_'+code+'_'+fbUser.uid;if(Date.now()-(+localStorage.getItem(k)||0)<12*36e5)return;
   try{localStorage.setItem(k,String(Date.now()))}catch(e){}
