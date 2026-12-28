@@ -66,6 +66,8 @@ label{display:block;font-size:13px;font-weight:550;color:var(--mut);margin:10px 
 .tile .ico{font-size:26px;width:48px;height:48px;border-radius:14px;background:var(--bg);display:grid;place-items:center}
 .tile .nm{font-size:13px;font-weight:650;margin-top:7px;line-height:1.2;color:var(--ink)}
 .tile .pr{font-size:11.5px;color:var(--mut);margin-top:2px}
+.tile .temp{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empl{font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 .tile.low{border-color:#fdb022}.tile.low::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:#f79009}
 .tile.out{opacity:.45}
 /* Cartes */
@@ -450,7 +452,7 @@ const lg=(op,s=22)=>`<img src="${OPS[op].img}" alt="${OPS[op].nom}" width="${s}"
 const PAY={cash:'💵 Espèces',momo:`<span style="display:inline-flex;align-items:center;gap:6px">${lg('airtel',18)}Airtel Money</span>`,om:`<span style="display:inline-flex;align-items:center;gap:6px">${lg('moov',18)}Moov Money</span>`,credit:'📒 Crédit'};
 
 // ===================== NAVIGATION =====================
-let tab='accueil',cat='Tout',search='',cart=[];
+let tab='accueil',cat='Tout',search='',cart=[],empF='';
 // Icônes (traits fins, style application pro)
 const ICO={
  lock:'<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
@@ -534,17 +536,17 @@ function vVendre(){
   $('#app').innerHTML=`
    <div class="segc" style="grid-template-columns:1fr 1fr;margin:0 0 10px"><button class="${modeV==='vente'?'on':''}" onclick="choisirModeV('vente')">Vente</button><button class="${modeV==='devis'?'on':''}" onclick="choisirModeV('devis')">Devis${nDv?' ('+nDv+')':''}</button></div>
    ${modeV==='devis'?`<div class="panel" style="margin:0 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:180px"><b>${dE?'Modification du devis '+esc(dE.num||''):'Nouveau devis'}</b><div class="mut">Choisissez les articles. Rien n’est encaissé, le stock et la caisse ne bougent pas.</div></div><button class="btn sec" style="flex:0 0 auto" onclick="mListeDevis()">${ic('doc')} Devis enregistrés</button></div>`:''}
-   <div class="search">${ic('search')}<input id="srch" placeholder="Chercher un produit…" value="${esc(search)}" oninput="search=this.value;vVendreGrid()">${peutScan()?`<button class="scanb" onclick="scanVendre()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
+   <div class="search">${ic('search')}<input id="srch" placeholder="Chercher un produit ou un emplacement…" value="${esc(search)}" oninput="search=this.value;vVendreGrid()">${peutScan()?`<button class="scanb" onclick="scanVendre()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
    <div class="chips">${['Tout',...cats()].map(c=>`<button class="chip ${c===cat?'on':''}" onclick="cat='${c}';render()">${c}</button>`).join('')}</div>
    <div class="grid" id="pgrid"></div>`;
   vVendreGrid();
 }
 function vVendreGrid(){
-  const ps=S.produits.filter(p=>(cat==='Tout'||p.cat===cat)&&p.nom.toLowerCase().includes(search.toLowerCase()));
+  const ps=S.produits.filter(p=>(cat==='Tout'||p.cat===cat)&&chProd(p,search));
   $('#pgrid').innerHTML=`<div class="tile" onclick="mDivers()" style="background:#fef3c7"><div class="ico">✏️</div><div class="nm">Divers</div><div class="pr">taper un montant</div></div>`+
    ps.map(p=>`<div class="tile ${p.service?'':p.stock<=0?'out':p.stock<=p.seuil?'low':''}" onclick="mProduit('${p.id}')">
      <div class="ico">${vign(p)}</div><div class="nm">${esc(p.nom)}</div>
-     <div class="pr">${p.formats.map(f=>f.prix).sort((a,b)=>a-b).slice(0,3).join(' · ')} F</div></div>`).join('');
+     <div class="pr">${p.formats.map(f=>f.prix).sort((a,b)=>a-b).slice(0,3).join(' · ')} F</div>${(e=>e?`<div class="pr temp">📍 ${esc(e)}</div>`:'')(String(p.emp||'').trim()||(String(p.res||'').trim()?'Réserve : '+String(p.res).trim():''))}</div>`).join('');
 }
 function modal(html){$('#modalRoot').innerHTML=`<div class="modal" onclick="if(event.target===this)closeM()"><div class="sheet">${html}</div></div>`}
 function closeM(){$('#modalRoot').innerHTML=''}
@@ -554,6 +556,7 @@ function mProduit(id){if(roStop())return;
   const p=prod(id);mq=1;
   modal(`${phUrl(p.photo)?`<img src="${phUrl(p.photo)}" alt="" onclick="voirPhoto('${p.photo}')" style="width:100%;max-height:190px;object-fit:cover;border-radius:16px;margin-bottom:10px">`:''}<h2>${phUrl(p.photo)?'':(p.ico||'')} ${esc(p.nom)}</h2>
    ${p.service?'<div class="mut">Prestation (sans stock)</div>':`<div class="mut">Stock : <b class="${p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b></div>`}
+   ${empHtml(p)?`<div class="empl" style="margin-top:4px">${empHtml(p)}</div>`:''}
    <div class="qty"><button onclick="mq=Math.max(1,mq-1);$('#mq').textContent=mq">−</button><span id="mq">1</span><button onclick="mq++;$('#mq').textContent=mq">+</button></div>
    <div class="fmts">${p.formats.map(f=>`<div class="fmt" onclick="addCart('${p.id}','${f.id}')">${F(f.prix)}<small>${esc(f.label)}</small></div>`).join('')}</div>
    <label>💰 Vendre au montant (« donne-moi pour 150 »)</label>
@@ -593,7 +596,7 @@ function renderCart(){
 }
 function mPanier(){
   const pp=peutPrix();
-  modal(`<h2>🧺 Panier</h2>${pp&&cart.some(l=>l.fid)?`<div class="mut">Touchez « prix » pour noter un autre prix de vente.</div>`:''}<div class="list">${cart.map((l,i)=>`<div class="it"><div><b>${l.n} × ${esc(l.nom)}</b><div class="mut">${esc(l.label)}${l.prix0?` · <span class="${l.prix>l.prix0?'grn':'red'}">${F(l.prix)} au lieu de ${F(l.prix0)}</span>`:''}</div>${pp&&l.fid?`<button class="chip" style="font-size:12px;padding:4px 10px;margin-top:6px;display:inline-flex;align-items:center;gap:4px" onclick="mPrixLigne(${i})">${ic('pen').replace('<svg','<svg width=13 height=13')} prix</button>`:''}</div><div class="row" style="flex:0;white-space:nowrap"><b>${F(l.prix*l.n)}</b><button class="x" onclick="cart.splice(${i},1);cart.length?mPanier():closeM();renderCart();if(!cart.length&&tab==='vendre')render()">×</button></div></div>`).join('')}</div>
+  modal(`<h2>🧺 Panier</h2>${pp&&cart.some(l=>l.fid)?`<div class="mut">Touchez « prix » pour noter un autre prix de vente.</div>`:''}<div class="list">${cart.map((l,i)=>`<div class="it"><div><b>${l.n} × ${esc(l.nom)}</b><div class="mut">${esc(l.label)}${l.prix0?` · <span class="${l.prix>l.prix0?'grn':'red'}">${F(l.prix)} au lieu de ${F(l.prix0)}</span>`:''}</div>${(p=>p&&empHtml(p)?`<div class="empl">${empHtml(p)}</div>`:'')(l.pid&&prod(l.pid))}${pp&&l.fid?`<button class="chip" style="font-size:12px;padding:4px 10px;margin-top:6px;display:inline-flex;align-items:center;gap:4px" onclick="mPrixLigne(${i})">${ic('pen').replace('<svg','<svg width=13 height=13')} prix</button>`:''}</div><div class="row" style="flex:0;white-space:nowrap"><b>${F(l.prix*l.n)}</b><button class="x" onclick="cart.splice(${i},1);cart.length?mPanier():closeM();renderCart();if(!cart.length&&tab==='vendre')render()">×</button></div></div>`).join('')}</div>
    <div class="row" style="margin-top:12px"><button class="btn red" onclick="cart=[];closeM();renderCart();if(tab==='vendre')render()">Vider</button>${modeV==='devis'?`<button class="btn" onclick="mFaireDevis()">Faire le devis</button>`:`<button class="btn" onclick="mEncaisser()">Encaisser</button>`}</div>`);
 }
 let payMode='cash',payCli='',remise=0;const totalNet=()=>Math.max(0,cartTotal()-remise);
@@ -770,16 +773,28 @@ function vStock(){
    <div class="kgrid" style="margin-bottom:12px"><div class="kcard"><span>Valeur du stock</span><b>${F(val)}</b></div><div class="kcard" onclick="mCourses()" style="cursor:pointer"><span>À racheter · 🛒 liste</span><b class="${low.length?'org':''}">${low.length}</b></div></div>
    ${patron()?`<button class="btn full" style="margin-bottom:12px" onclick="mCourses()">🛒 Liste de courses</button>`:''}
    ${(()=>{const J=S.reglages?.joursExp??30,ex=S.produits.filter(p=>p.exp&&p.stock>0&&joursRest(p.exp)<=J).sort((a,b)=>a.exp.localeCompare(b.exp));
-     return ex.length?`<div class="card"><div style="display:flex;align-items:center;gap:10px"><span class="ai t-red" style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center">${ic('cal')}</span><b>Expiration proche</b><span class="mut">moins de ${J} jours</span></div><div class="list">${ex.map(p=>{const j=joursRest(p.exp);return`<div class="it" onclick="mEditProd('${p.id}')"><span>${esc(p.nom)} <span class="mut">${fq(p,p.stock)}</span></span><b class="${j<=7?'red':'org'}">${j<0?'PÉRIMÉ':j===0?"aujourd'hui":j+' j'} <span class="mut">${new Date(p.exp).toLocaleDateString('fr-FR')}</span></b></div>`}).join('')}</div></div>`:''})()}
+     return ex.length?`<div class="card"><div style="display:flex;align-items:center;gap:10px"><span class="ai t-red" style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center">${ic('cal')}</span><b>Expiration proche</b><span class="mut">moins de ${J} jours</span></div><div class="list">${ex.map(p=>{const j=joursRest(p.exp);return`<div class="it" onclick="mEditProd('${p.id}')"><span>${esc(p.nom)} <span class="mut">${fq(p,p.stock)}</span>${empHtml(p)?`<div class="empl">${empHtml(p)}</div>`:''}</span><b class="${j<=7?'red':'org'}">${j<0?'PÉRIMÉ':j===0?"aujourd'hui":j+' j'} <span class="mut">${new Date(p.exp).toLocaleDateString('fr-FR')}</span></b></div>`}).join('')}</div></div>`:''})()}
    <div class="row" style="margin-bottom:10px"><button class="btn" onclick="mEditProd()">+ Produit</button><button class="btn sec" onclick="mArrivage()">${ic('truck').replace('<svg','<svg width=18 height=18')} Arrivage</button></div>
-   <div class="search">${ic('search')}<input placeholder="Chercher un produit…" oninput="search=this.value;vStockList()" value="${esc(search)}">${peutScan()?`<button class="scanb" onclick="scanStock()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
+   <div class="search">${ic('search')}<input placeholder="Chercher un produit ou un emplacement…" oninput="search=this.value;vStockList()" value="${esc(search)}">${peutScan()?`<button class="scanb" onclick="scanStock()" aria-label="Scanner">${ic('scan')}</button>`:''}</div>
+   ${(()=>{const L=empListe();if(empF&&empF!==EMP0&&!L.some(x=>empN(x)===empN(empF)))empF='';return L.length?`<select id="empSel" aria-label="Emplacement" style="margin-top:8px" onchange="empF=this.value;vStockList()"><option value="">📍 Tous les emplacements</option>${L.map(x=>`<option value="${esc(x)}" ${empF&&empF!==EMP0&&empN(x)===empN(empF)?'selected':''}>${esc(x)}</option>`).join('')}<option value="${EMP0}" ${empF===EMP0?'selected':''}>Sans emplacement (où le prendre)</option></select>`:''})()}
    <div class="card list" id="slist" style="margin-top:10px"></div>`;
   vStockList();
 }
+// ---- Emplacement des produits : p.emp = où on le prend pour vendre (rayon, étagère…), p.res = réserve (où est le reste) ----
+const EMP0='__sans__';
+function empN(x){return String(x||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ')}
+function empListe(){const m=new Map();S.produits.forEach(p=>[p.emp,p.res].forEach(x=>{x=String(x||'').trim().replace(/\s+/g,' ');if(x&&!m.has(empN(x)))m.set(empN(x),x)}));
+  return[...m.values()].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}))}
+function empHtml(p){const e=String(p.emp||'').trim(),r=String(p.res||'').trim();if(!e&&!r)return'';
+  return '📍 '+(e?'<b>'+esc(e)+'</b>'+(r?' <span class="mut">· réserve : '+esc(r)+'</span>':''):'<span class="mut">Réserve :</span> <b>'+esc(r)+'</b>')}
+// recherche par nom ou par emplacement (sans tenir compte des accents)
+function chProd(p,q){q=empN(q);return !q||empN(p.nom).includes(q)||empN(p.emp).includes(q)||empN(p.res).includes(q)}
 function vStockList(){
-  const ps=S.produits.filter(p=>p.nom.toLowerCase().includes(search.toLowerCase())).sort((a,b)=>(a.stock/(a.seuil||1))-(b.stock/(b.seuil||1)));
-  $('#slist').innerHTML=ps.map(p=>`<div class="it" onclick="mEditProd('${p.id}')"><div class="lft"><span class="pico">${vign(p)}</span><div style="min-width:0;overflow-wrap:anywhere"><b>${esc(p.nom)}</b><div class="mut">${esc(p.cat)} · ${p.formats.length} format(s)${p.exp?' · exp. '+new Date(p.exp).toLocaleDateString('fr-FR'):''}</div></div></div>
-   <div style="text-align:right;flex:none"><b class="${p.stock<=0?'red':p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b>${detailEmb(p,p.stock)?`<div class="mut" style="font-size:11px;max-width:min(170px,34vw)">${esc(detailEmb(p,p.stock))}</div>`:''}${p.stock<=0?'<div><span class="badge b-red">fini</span></div>':p.stock<=p.seuil?'<div><span class="badge b-org">à racheter</span></div>':''}</div></div>`).join('')||'<div class="mut">Aucun produit</div>';
+  const EL=empListe();if(empF&&empF!==EMP0&&!EL.some(x=>empN(x)===empN(empF)))empF='';
+  const fE=p=>!empF||(empF===EMP0?!empN(p.emp):empN(p.emp)===empN(empF)||empN(p.res)===empN(empF));
+  const ps=S.produits.filter(p=>chProd(p,search)&&fE(p)).sort(empF?(a,b)=>a.nom.localeCompare(b.nom,'fr',{numeric:true}):(a,b)=>(a.stock/(a.seuil||1))-(b.stock/(b.seuil||1)));
+  $('#slist').innerHTML=ps.map(p=>`<div class="it" onclick="mEditProd('${p.id}')"><div class="lft"><span class="pico">${vign(p)}</span><div style="min-width:0;overflow-wrap:anywhere"><b>${esc(p.nom)}</b><div class="mut">${esc(p.cat)} · ${p.formats.length} format(s)${p.exp?' · exp. '+new Date(p.exp).toLocaleDateString('fr-FR'):''}</div>${empHtml(p)?`<div class="empl">${empHtml(p)}</div>`:''}</div></div>
+   <div style="text-align:right;flex:none"><b class="${p.stock<=0?'red':p.stock<=p.seuil?'org':''}">${fq(p,p.stock)}</b>${detailEmb(p,p.stock)?`<div class="mut" style="font-size:11px;max-width:min(170px,34vw)">${esc(detailEmb(p,p.stock))}</div>`:''}${p.stock<=0?'<div><span class="badge b-red">fini</span></div>':p.stock<=p.seuil?'<div><span class="badge b-org">à racheter</span></div>':''}</div></div>`).join('')||(empF||search?'<div class="mut">Aucun produit ici</div>':'<div class="mut">Aucun produit</div>');
 }
 let ef=[],nv=[],nvAncre=null,nvAutres=[],nvFixe=false,nvTouche=false,nvStN={},nvSt0=0;
 // ---- Produit : achat et vente par niveaux (grand carton › mini-carton › douzaine › pièce…, sans limite) ----
@@ -849,6 +864,9 @@ function mEditProd(id,code){if(roStop())return;
    <div id="e_stl" class="stg"></div><div class="sttot" id="e_sti"></div>
    <div class="row"><div><label>Alerte si moins de (<span class="un"></span>)</label><input id="e_se" type="number" inputmode="decimal" step="any" value="${p.seuil}"></div>
    <div><label>📅 Date d'expiration</label><input id="e_ex" type="date" value="${p.exp||''}"></div></div>
+   <label>📍 Emplacement <span class="mut">(où le prendre pour vendre)</span></label><input id="e_emp" list="dl_emp" maxlength="80" value="${esc(p.emp||'')}" placeholder="ex. Rayon 3, étagère du haut">
+   <label>Réserve <span class="mut">(où est rangé le reste, facultatif)</span></label><input id="e_res" list="dl_emp" maxlength="80" value="${esc(p.res||'')}" placeholder="ex. Dépôt, au fond à gauche">
+   <datalist id="dl_emp">${empListe().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
    ${modules().pharmacie?`<label>N° de lot</label><input id="e_lot" value="${esc(p.lot||'')}">`:''}
    ${modules().services?`<label class="opt" style="border:0"><input type="checkbox" id="e_svc" ${p.service?'checked':''}><div><b>Prestation / service</b><div class="mut">Pas de stock : la quantité n’est jamais comptée ni alertée.</div></div></label>`:''}
    <div class="row" style="margin-top:14px">${id?`<button class="btn red" style="flex:0" onclick="ask('Supprimer ce produit ?').then(o=>{if(o){phDel(prod('${id}').photo);S.produits=S.produits.filter(x=>x.id!=='${id}');save();closeM();render()}})">🗑</button>`:''}
@@ -935,7 +953,7 @@ function saveProd(id){
     .concat(nvAutres.filter(e=>!lv.some(x=>x.id===e.id)).map(e=>({...e,sous:'',par:e.qte}))).sort((a,b)=>a.qte-b.qte);
   const pr=pr0,svc=$('#e_svc')?.checked;
   const d={niveaux:lv.map(({pv,...x})=>x),emb,code:$('#e_code').value.trim(),photo:finPhoto('prod',pr?.photo||''),nom,ico:$('#e_ico').value||'',cat:$('#e_cat').value,unite:$('#e_un').value,
-    stock:svc?0:nvStockTot(),seuil:svc?0:+$('#e_se').value||0,cout:garde&&pr.cout>0?pr.cout:cout||0,exp:$('#e_ex').value||'',lot:$('#e_lot')?$('#e_lot').value.trim():(pr?.lot||''),service:$('#e_svc')?svc:!!pr?.service,formats:fs};
+    stock:svc?0:nvStockTot(),seuil:svc?0:+$('#e_se').value||0,cout:garde&&pr.cout>0?pr.cout:cout||0,exp:$('#e_ex').value||'',emp:$('#e_emp').value.trim().replace(/\s+/g,' ').slice(0,80),res:$('#e_res').value.trim().replace(/\s+/g,' ').slice(0,80),lot:$('#e_lot')?$('#e_lot').value.trim():(pr?.lot||''),service:$('#e_svc')?svc:!!pr?.service,formats:fs};
   if(id)Object.assign(prod(id),d);else S.produits.push({id:uid(),...d});
   save();closeM();render();toast('✅ Enregistré');
 }
@@ -976,10 +994,11 @@ function arrInfo(reset){
   {const c=$('#a_c'),px=+($('#a_u').selectedOptions[0]?.dataset.px||0),q=+$('#a_q').value||0;// auto : 1 = champ libre, 2 = total calculé par l'appli
    if(c.dataset.auto){if(px&&q){c.value=px*q;c.dataset.auto=2}else if(c.dataset.auto==='2'){c.value='';c.dataset.auto=1}}}
   const base=(+$('#a_q').value||0)*(+$('#a_u').value),cost=+$('#a_c').value||0;
-  if(!base){$('#a_info').innerHTML=`Stock actuel : <b>${fq(p,p.stock)}</b>`;return}
+  const ou=empHtml(p)?`<div class="empl" style="margin-top:6px">${empHtml(p)}</div>`:'';
+  if(!base){$('#a_info').innerHTML=`Stock actuel : <b>${fq(p,p.stock)}</b>`+ou;return}
   const best=[...p.formats].sort((a,b)=>a.qte-b.qte)[0];
   const ca=base*best.prix/best.qte;
-  $('#a_info').innerHTML=`= <b>${fq(p,base)}</b> ajoutés${detailEmb(p,base)?' <span class="mut">('+esc(detailEmb(p,base))+')</span>':''}<br>Si tout est vendu en « ${esc(best.label)} » : <b>${F(ca)}</b>`+(cost?`<br>Bénéfice prévu : <b class="${ca-cost>0?'grn':'red'}">${F(ca-cost)}</b>`:'');
+  $('#a_info').innerHTML=`= <b>${fq(p,base)}</b> ajoutés${detailEmb(p,base)?' <span class="mut">('+esc(detailEmb(p,base))+')</span>':''}<br>Si tout est vendu en « ${esc(best.label)} » : <b>${F(ca)}</b>`+(cost?`<br>Bénéfice prévu : <b class="${ca-cost>0?'grn':'red'}">${F(ca-cost)}</b>`:'')+ou;
 }
 function saveArr(){
   const p=prod($('#a_p').value),base=(+$('#a_q').value||0)*(+$('#a_u').value),cost=+$('#a_c').value||0;
@@ -1118,9 +1137,9 @@ function mBon(cid,vid){if(roStop())return;
   bonList('');
 }
 function bonList(q){
-  $('#bonL').innerHTML=S.produits.filter(p=>p.nom.toLowerCase().includes(q.toLowerCase())).map(p=>{const b=bon[p.id];return`
+  $('#bonL').innerHTML=S.produits.filter(p=>chProd(p,q)).map(p=>{const b=bon[p.id];return`
    <div class="it"><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--txt);font-size:15px;flex:1">
-    <input type="checkbox" style="width:24px;height:24px" ${b?'checked':''} onchange="bonTog('${p.id}',this.checked)">${esc(p.nom)}</label>
+    <input type="checkbox" style="width:24px;height:24px" ${b?'checked':''} onchange="bonTog('${p.id}',this.checked)"><span>${esc(p.nom)}${empHtml(p)?`<div class="empl mut">${empHtml(p)}</div>`:''}</span></label>
     ${b?`<select style="width:auto;padding:6px" onchange="bon['${p.id}'].fid=this.value;bonTot()">${p.formats.map(f=>`<option value="${f.id}" ${f.id===b.fid?'selected':''}>${esc(f.label)} ${F(f.prix)}</option>`).join('')}</select>
     <input type="number" min="1" value="${b.n}" style="width:60px;padding:6px" oninput="bon['${p.id}'].n=Math.max(1,+this.value||1);bonTot()">`:''}</div>`}).join('');
   bonTot();
